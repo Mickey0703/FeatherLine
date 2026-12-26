@@ -44,6 +44,7 @@ namespace FeatherLine
         void Rematch(int seed)
         {
             duel=new Singles(true,seed){AwayStyle=OpponentStyle,Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
+            if(touring && !watching)duel.Brain.Recall(tour.lateral[farId],tour.shortBias[farId]);
             practice=duel.Home;Equip(practice);ResetAim();lag=0;paused=false;
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;Present(true);
         }

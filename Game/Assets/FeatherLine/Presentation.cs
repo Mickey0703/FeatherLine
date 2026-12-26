@@ -144,7 +144,7 @@ namespace FeatherLine {
             cam.LookAt(new Vector3(0,.92f,7.4f-4.35f*u));eye.fieldOfView=34+18*u;
         }else{
             if(cup==null)CreateCup();
-            cup.gameObject.SetActive(!touring || tourMatch%7==6);
+            cup.gameObject.SetActive(!touring || tourRound==6);
             var pose=new CupPose(t-Lead);
             float lift=pose.lift;
             bool won=duel.Score.GamesA==2;
@@ -199,7 +199,7 @@ namespace FeatherLine {
             Part(cup,"Handle",gold,sign*(.105f+.075f*Mathf.Sin(a)),.138f+.078f*Mathf.Cos(a),0,.024f,.026f,.024f);
         }
     }
-    string EventName=>touring?WorldTour.Stops[dressedStop]+"  /  "+WorldTour.Round(tourMatch%7):campusPlay?"校队联赛":duel.Friends?"好友对战":"单打比赛";
+    string EventName=>touring?WorldTour.Stops[dressedStop]+"  /  "+WorldTour.Round(tourRound):campusPlay?"校队联赛":duel.Friends?"好友对战":"单打比赛";
     void ShowHud(){
         float w=canvasW,h=canvasH,t=duel.ShowTime;
         var scene=duel.Show;
@@ -214,9 +214,10 @@ namespace FeatherLine {
         Type(x+20,y+7,600,33,EventName,17,ui,Ice);
         Type(x+556,y+7,256,33,replay?"REPLAY   /   0.55×":award?"VICTORY":"COURT   01",20,codeFont,Frost,TextAnchor.MiddleRight);
         if(scene==Segment.Entrance){
+            if(touring && !watching)Type(x+14,y+111,540,34,"交手记录    "+RivalLine(farId),17,ui,Ivory);
             for(int i=0;i<2;i++){
                 float a=x+20+435*i;
-                Fill(a,y+51,5,38,TeamColor(i));AssociationFlag(a+16,y+57,touring?(i==0?nearId:farId):0);
+                Fill(a,y+51,5,38,TeamColor(i));AssociationFlag(a+16,y+57,touring?WorldTour.Association(i==0?nearId:farId):0);
                 Type(a+62,y+39,308,60,(i==0?PlayerTag:FriendTag)+(touring?"  "+(i==0?nearRank:farRank):""),32,brand,Ivory);
             }
             Type(x+386,y+39,64,60,"VS",24,codeFont,Frost,TextAnchor.MiddleCenter);

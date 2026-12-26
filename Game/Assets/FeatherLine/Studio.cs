@@ -54,7 +54,7 @@ namespace FeatherLine {
         p.LeftHanded=Look?.hand==1;
         p.Professional=professional && !watching && (link==null || link.Host);
         p.PowerFactor=normal?1:activeCard.Power;p.CostFactor=normal?1:activeCard.Cost;p.MovementFactor=normal?1:activeCard.Pace;
-        if(touring && !watching)p.PowerFactor*=1+tour.skill*.004;
+        if(touring && !watching){p.PowerFactor*=1+tour.skill*.004;p.CostFactor*=1+tour.fatigue*.003;}
         if(campusPlay){p.PowerFactor*=1+season.skill*.004;p.CostFactor*=1+season.fatigue*.003;}
     }
     void EnterStudio(){

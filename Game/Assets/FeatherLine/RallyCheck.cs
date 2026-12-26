@@ -60,9 +60,12 @@ namespace FeatherLine {
             resolutionMode=0;ApplyOptions(false);instantKeys=true;quiet=true;
             for(int i=0;i<6;i++){
                 tour=WorldTour.Start(activeCard.tag,JsonUtility.ToJson(activeCard),76,null);
-                while(tour.Stop<i)tour.Simulate(tour.serial);
-                while(!tour.PlayerMatch)tour.Simulate(tour.serial);
-                tourRow=tourTab=0;Open(Page.Tour);SetVenue(i);
+                while(tour.Stop<i || !tour.PlayerMatch){
+                    Check(tour.serial<82,"fixture not reached");
+                    if(i==5 && tour.PlayerMatch)tour.Settle(tour.serial,2,0);
+                    else tour.Simulate(tour.serial);
+                }
+                ResetTourPage();tourTab=0;Open(Page.Tour);SetVenue(i);
                 if(i==0)Capture("StartTour");
                 BeginTourFixture();
                 Check(duel.Level==4 && duel.ErrorTier==4 && duel.Home.Professional,"tour difficulty and mode");

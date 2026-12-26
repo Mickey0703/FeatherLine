@@ -38,12 +38,12 @@ namespace FeatherLine {
     }
     void DressForPlay(){
         displayCard=campusPlay||touring?activeCard:PlayerLook(link!=null,link==null||link.Host);
-        human.Dress(displayCard,touring?nearId:0);
+        human.Dress(displayCard,touring?WorldTour.Association(nearId):0);
         if(link==null && opponent!=null){
             int id=touring?farId:campusPlay?fixtureRival:1;
             int kit=id%4;
             if(kit==displayCard.kit)kit=(kit+1)%4;
-            opponent.Dress(new PlayerCard{tag=FriendTag,kit=kit,bat=id%3,build=1+id%2},touring?farId:0);
+            opponent.Dress(new PlayerCard{tag=FriendTag,kit=kit,bat=id%3,build=1+id%2},touring?WorldTour.Association(farId):0);
         }
     }
     void BeginName(int id){

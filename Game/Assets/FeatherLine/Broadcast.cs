@@ -117,7 +117,7 @@ namespace FeatherLine {
         for(int i=0;i<2;i++){
             float top=y+RowHeight*i;
             Fill(x,top,TeamStripWidth,RowHeight,TeamColor(i));
-            AssociationFlag(x+18,top+(RowHeight-25.5f)/2,ranked?(i==0?nearId:farId):0);
+            AssociationFlag(x+18,top+(RowHeight-25.5f)/2,ranked?WorldTour.Association(i==0?nearId:farId):0);
             float width=i==0?nearWidth:farWidth;
             Type(x+64,top-1,width,RowHeight,i==0?PlayerTag:other,NameSize,brand,Color.white);
             if(ranked)Type(x+68+width,top,40,RowHeight,i==0?nearRank:farRank,22,codeFont,new Color32(206,229,251,255));

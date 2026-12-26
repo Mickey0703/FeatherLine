@@ -2,6 +2,18 @@
 
 一款以预判、跑位、击球时机和落点为核心的 Windows 和 macOS 羽毛球单打游戏。玩家用三种基本击球打完整场比赛，再逐渐掌握假动作和节奏变化。
 
+## v0.9.5（v1.0-rc.1）预发布 · 职业巡回赛
+
+[Windows x64](https://github.com/Mickey0703/FeatherLine/releases/download/v0.9.5/FeatherLine-v0.9.5-Windows-x64.zip) · [macOS Universal](https://github.com/Mickey0703/FeatherLine/releases/download/v0.9.5/FeatherLine-v0.9.5-macOS-Universal.zip) · [完整更新日志与旧档回退方法](Docs/RELEASE-v0.9.5.md)
+
+完整解压后，Windows 运行 `FeatherLine.exe`，macOS 打开 `FeatherLine.app`。Mac 版支持 macOS 12 及以上，未使用 Developer ID 签名或公证，尚未完成真机测试。建议升级前备份巡回赛存档。
+
+在主菜单选择「国际巡回赛」。前五站每站 16 人，上海年终总决赛只邀请当季积分前八。轮到自己出场时，可以先选「赛前备战」。每场限一次，确认后自动保存。
+
+- 左右键、Q / E 或点击页签切换视图。使用鼠标滚轮或 Page Up / Page Down 翻签表、查看世界榜与赛季榜、切换赛季或对手。
+- 「职业生涯」显示技术、疲劳、收支、赛季目标与上海入围情况。「交手记录」按 R 翻页，查看逐场比分和对方从实战中观察到的线路习惯。
+- 旧档沿用当前签表。首次写入新版进度前，游戏会把原文件另存为 `tour-档位.json.v094`。旧版只保留累计交手胜负，无法恢复的明细不会补写。详见[生涯说明](Docs/CAREER.md)。
+
 ## v0.9.4 · 赛事转播、球员动作与场馆
 
 [Windows x64](https://github.com/Mickey0703/FeatherLine/releases/download/v0.9.4/FeatherLine-v0.9.4-Windows-x64.zip) · [macOS Universal](https://github.com/Mickey0703/FeatherLine/releases/download/v0.9.4/FeatherLine-v0.9.4-macOS-Universal.zip) · [完整更新日志](Docs/RELEASE-v0.9.4.md)

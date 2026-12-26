@@ -73,6 +73,7 @@ namespace FeatherLine
             double rest=State==RallyState.BetweenGames?8:State==RallyState.Interval?4:0;
             Home.Rest(pause,rest);Away.Rest(pause,rest);
             ReadyHome=ReadyAway=false;
+            RemoteX=RemoteZ=0;RemoteSprint=false;
             baited=false;
             int sign=Score.ServeRight?1:-1;
             Place(Home,Score.AServes,sign);Place(Away,!Score.AServes,sign);
@@ -185,6 +186,10 @@ namespace FeatherLine
             int level=tier;
             if(level>=3 && Math.Abs(other.VX)>2.5 && other.VX*other.X<0 && rand.NextDouble()<.55)
                 direction=-Math.Sign(other.X);
+            // Counter a familiar short pattern with depth, and play behind the
+            // receiver when a previous side preference is confirmed by movement.
+            if(self==Away && Math.Abs(Brain.FamiliarSide)>.12 && other.VX*Brain.FamiliarSide<0 && roll<Math.Abs(Brain.FamiliarSide))
+                direction=Math.Sign(other.VX);
             double x=direction*Math.Min(2.44,.78+.34*level+rand.NextDouble()*.91);
             // Attack high returns immediately. Vary the line, including attacks at the moving player's body.
             double aggression=.15+.18*level;
@@ -200,7 +205,10 @@ namespace FeatherLine
             // Follow a weak reply, but recover on a low or stretched contact.
             if(self.AttackRun>0 && self.Energy>30 && hit.Y>1.65 && hit.Z>-4.4){
                 aggression+=style==Attack?.18:.10;
-                if(Math.Abs(other.VX)>2.4)direction=-Math.Sign(other.VX);
+                if(Math.Abs(other.VX)>2.4){
+                    direction=Math.Sign(other.VX);
+                    x=direction*Math.Abs(x);
+                }
             }
             if(level>=3 && (pressure||other.Energy<38))aggression+=.09;
             // Only inside the short service line. Preserve every decision behind it.
@@ -259,6 +267,7 @@ namespace FeatherLine
                 self.Request(Shot.Clear,direction*.85,6.1);return;
             }
             double dropChance=(depth>4.3?.38:.12)+.08*level;
+            if(self==Away)dropChance-=Brain.FamiliarDepth*.22;
             if(style==NetPlay || (style==RallyControl && depth>=3.85))dropChance+=.32;
             if((self.Energy>24 || level>=2) && hit.Y>1.1 && rand.NextDouble()<dropChance){
                 choice=Shot.Drop;

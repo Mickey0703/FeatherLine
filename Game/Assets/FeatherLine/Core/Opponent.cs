@@ -5,12 +5,20 @@ namespace FeatherLine
     public sealed class Opponent
     {
         double shortBias,lateral;
-        int observations,run;
+        int observations,run,sideSum,depthSum;
+        double previousSide,previousDepth;
+        public int Observations {get{return observations;}}
+        public double MatchSide {get{return (double)sideSum/Math.Max(1,observations);}}
+        public double MatchDepth {get{return (double)depthSum/Math.Max(1,observations);}}
+        public void Recall(double side,double depth){
+            previousSide=side*.65;previousDepth=depth*.65;
+        }
+        double Prior {get{return Math.Max(0,1-observations/16.0);}}
         public int Adjustment {get;private set;}
         public bool Fooled {get;private set;}
         public int WrongSteps;
-        public double SideBias {get{return observations<3?0:lateral;}}
-        public double DepthBias {get{return observations<3?0:shortBias;}}
+        public double SideBias {get{return previousSide*Prior+(observations<3?0:lateral)*(1-Math.Abs(previousSide)*Prior);}}
+        public double DepthBias {get{return previousDepth*Prior+(observations<3?0:shortBias)*(1-Math.Abs(previousDepth)*Prior);}}
         static readonly double[] errorRate={.027,.018,.011,.005,0};
         public static double ErrorRate(int tier,Practice p){
             // Fatigue and a stretched contact reduce control, even on a safe line.
@@ -19,10 +27,12 @@ namespace FeatherLine
             return errorRate[tier]*(1+.35*reach+.45*tired);
         }
         public void Observe(V3 opponentEnd,Shot kind){
-            observations++;
+            observations++;sideSum+=Math.Sign(opponentEnd.X);depthSum+=kind==Shot.Drop?1:-1;
             lateral=.73*lateral+.27*Math.Sign(opponentEnd.X);
             shortBias=.73*shortBias+.27*(kind==Shot.Drop?1:-1);
         }
+        public double FamiliarSide {get{return previousSide*Prior;}}
+        public double FamiliarDepth {get{return previousDepth*Prior;}}
         public void BetweenPoints(bool playerWin,bool dynamic){
             if(!dynamic){run=Adjustment=0;return;}
             int d=playerWin?1:-1;

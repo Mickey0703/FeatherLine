@@ -48,7 +48,9 @@ namespace FeatherLine {
         static void Vector(BinaryWriter w,V3 p){w.Write(p.X);w.Write(p.Y);w.Write(p.Z);}
         static V3 Vector(BinaryReader r){return new V3(Bound(r.ReadDouble(),1000),Bound(r.ReadDouble(),1000),Bound(r.ReadDouble(),1000));}
         static void Athlete(BinaryWriter w,Practice p){
-            foreach(double d in new[]{p.X,p.Z,p.VX,p.VZ,p.Height,p.Time,p.Clock,p.Stride,p.Swing,p.Jump,p.Energy,p.Reserve,p.AimX,p.AimZ})w.Write(d);
+            w.Write(p.X);w.Write(p.Z);w.Write(p.VX);w.Write(p.VZ);w.Write(p.Height);w.Write(p.Time);
+            w.Write(p.Clock);w.Write(p.Stride);w.Write(p.Swing);w.Write(p.Jump);
+            w.Write(p.Energy);w.Write(p.Reserve);w.Write(p.AimX);w.Write(p.AimZ);
             Vector(w,p.Contact);Vector(w,p.Landing);
             w.Write((byte)p.Phase);w.Write((byte)(p.Style>Variant.Cross?Variant.Basic:p.Style));w.Write((byte)p.Stroke);
             w.Write(p.Armed.HasValue?(byte)p.Armed.Value:(byte)255);
@@ -180,8 +182,7 @@ namespace FeatherLine {
             long remaining=r.BaseStream.Length-r.BaseStream.Position;
             Show=Segment.Live;ShowTime=0;
             bool? highlight=null;
-            if(State!=RallyState.Play && State!=RallyState.Serve && before==RallyState.Play && Home.Path!=null)
-                Film.RemoteSample(this,true);
+            long heatMapOffset=-1;
             if(remaining>15){
                 if(r.ReadInt32()!=0x34564654)throw new InvalidDataException();
                 Show=(Segment)r.ReadByte();ShowTime=(float)Bound(r.ReadSingle(),30);
@@ -192,7 +193,11 @@ namespace FeatherLine {
             if(remaining>15 && r.ReadInt32()==0x34545346){
                 GameStats.Read(r);AllStats.Read(r);
                 if(State==RallyState.Final)
-                    for(int i=0;i<40;i++)Film.PositionTime[i/20,i%20]=Bound(r.ReadSingle(),100000);
+                    {
+                        heatMapOffset=r.BaseStream.Position;
+                        r.BaseStream.Position+=40*sizeof(float);
+                        if(r.BaseStream.Position>r.BaseStream.Length)throw new InvalidDataException();
+                    }
                 remaining=r.BaseStream.Length-r.BaseStream.Position;
             }
             if(remaining==12 || remaining==13 || remaining==15)
@@ -208,7 +213,15 @@ namespace FeatherLine {
             if(State==RallyState.Serve)Home.Path=Away.Path=null;
             else if(Home.Path==null)throw new InvalidDataException();
             else if(State==RallyState.Play)Film.RemoteSample(this,false);
-            else if(before==RallyState.Play && highlight.HasValue)Film.Current.highlight=highlight.Value;
+            else if(before==RallyState.Play){
+                // Record after restoring shot flags, then replace sampled heat with the host totals.
+                Film.RemoteSample(this,true);
+                if(highlight.HasValue)Film.Current.highlight=highlight.Value;
+            }
+            if(heatMapOffset>=0){
+                r.BaseStream.Position=heatMapOffset;
+                for(int i=0;i<40;i++)Film.PositionTime[i/20,i%20]=Bound(r.ReadSingle(),100000);
+            }
         }
     }
 }

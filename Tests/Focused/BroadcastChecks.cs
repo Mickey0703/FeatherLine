@@ -1,9 +1,21 @@
 using System;
 using FeatherLine;
 class BroadcastChecks {
-    static void Check(bool ok,string what){if(!ok)throw new Exception(what);}
+    static void Check(bool ok,string what){if(!ok){Console.WriteLine("FAIL "+what);Environment.Exit(1);}}
     static void Main(){
         foreach(bool sync in new[]{false,true}){
+            var defender=new Singles{SyncChances=sync,Rally=2};
+            var viewer=new Singles();
+            defender.FriendMatch(2);viewer.FriendMatch(2);
+            defender.Away.Style=Variant.Block;defender.Away.Backhand=true;
+            defender.Away.Stroke=Shot.Drop;defender.Away.Contact=new V3(-.45,1.35,-2.6);
+            defender.Away.AimX=1;defender.Away.AimZ=1.6;
+            defender.StartFlight(false,defender.Away.ReturnFlight());
+            viewer.Mirror(defender.Snapshot());
+            while(defender.State==RallyState.Play)defender.Step(0,0,false);
+            viewer.Mirror(defender.Snapshot());
+            var end=viewer.Film.At(viewer.Film.Duration);
+            Check(end.A.Style==Variant.Block && end.A.Backhand,"last frame shot details");
             var host=new Singles{SyncChances=sync};host.FriendMatch(1);
             var peer=new Singles();peer.FriendMatch(1);
             host.Show=Segment.Entrance;host.ShowTime=1.5f;peer.Mirror(host.Snapshot());
@@ -22,6 +34,7 @@ class BroadcastChecks {
                         host.Step(1,0,false);
                         if(host.State==RallyState.Play)peer.Mirror(host.Snapshot());
                     }
+                    host.RemoteX=1;host.RemoteSprint=true;
                     host.BeginHighlight();host.ShowTime=2;
                     peer.Mirror(host.Snapshot());peer.Mirror(host.Snapshot());
                     Check(host.ReplaySpan>0 && host.ReplaySpan<3.52 && peer.ReplaySpan==host.ReplaySpan,"short replay timing");
@@ -33,10 +46,11 @@ class BroadcastChecks {
                         Check(peer.GameStats.Rallies==point+1 && peer.GameStats.Longest==5,"game totals");
                     }
                     host.Show=Segment.Live;
-                    if(host.State!=RallyState.Final){host.Continue();peer.Mirror(host.Snapshot());}
+                    if(host.State!=RallyState.Final){host.Continue();Check(host.RemoteX==0 && !host.RemoteSprint,"clear previous rally movement");peer.Mirror(host.Snapshot());}
                 }
             }
             host.Show=Segment.Award;peer.Mirror(host.Snapshot());
+            for(int i=0;i<40;i++)Check(Math.Abs(peer.Film.PositionTime[i/20,i%20]-host.Film.PositionTime[1-i/20,i%20])<.001,"heat map");
             Check(peer.Show==Segment.Award && peer.AllStats.Rallies==30 && peer.Film.Highlight(-1,1)==0,"award");
             var next=new Singles();next.FriendMatch(2);peer.Mirror(next.Snapshot());
             Check(peer.Film.Total==0 && peer.AllStats.Rallies==0,"rematch");
