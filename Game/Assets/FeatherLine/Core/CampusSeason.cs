@@ -38,6 +38,8 @@ namespace FeatherLine
         }
         public bool Valid(){
             return version==1 && !string.IsNullOrEmpty(athlete) && week>=1 && week<=Weeks+1 && seed>=0 &&
+                potential>=0 && potential<=15+3*talent && skill>=0 && skill<=potential &&
+                (!pro || (qualified && Done)) && (!qualified || week>=10) &&
                 cash>=0 && fatigue>=0 && fatigue<=100 && sponsor>=0 && sponsor<=2 && talent==seed%3 &&
                 points!=null && points.Length==4 && form!=null && form.Length==4 &&
                 wins!=null && wins.Length==5 && losses!=null && losses.Length==5 &&
@@ -60,6 +62,8 @@ namespace FeatherLine
             int before=cash;
             string news;
             bool played=action==WeekAction.Match;
+            // Winning a trial changes starter and therefore Trial during settlement.
+            bool leagueFixture=League && played && !Trial;
             bool win=played && a==2;
             if(played){
                 if(Math.Max(a,b)!=2 || Math.Min(a,b)<0 || a==b)return false;
@@ -93,7 +97,7 @@ namespace FeatherLine
             fatigue=Math.Min(100,fatigue);
             if(League){
                 int other=week/2-1;
-                if(played && !Trial)points[win?0:other]+=3;
+                if(leagueFixture)points[win?0:other]+=3;
                 else {points[other]+=3;news+="   缺赛";}
                 int j=other%3+1,k=j%3+1;
                 int edge=(j+1)%3==k%3?2:-2;

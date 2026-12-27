@@ -89,7 +89,7 @@ namespace FeatherLine {
             if(!duel.ReadyHome && duel.Film.Highlight(-1,1)>=0)hints+="      G 精彩回放";
             Keys(x,y+h-105,w,38,"Tab "+(chart==0?"落点分布":chart==1?"跑位热力图":"技术统计")+"      "+hints,18,ui,Frost,TextAnchor.MiddleCenter);
         }else Fill(x,y+h-4,w*Mathf.Clamp01(1-(float)(duel.Timer-Singles.BreakIntro)/duel.BreakSeconds),4,Mint);
-        string prompt=final?(touring?(saveFailed?"保存失败，按 Enter 重试":"Enter 返回巡回赛"):campusPlay?CampusPrompt:duel.Friends?(duel.ReadyHome?"等待好友     Esc 退出":"Enter 再来一场     Esc 退出"):"Enter 再来一场     F1 训练     Esc 主菜单"):duel.Friends && duel.ReadyHome?"等待好友":"Enter 提前继续";
+        string prompt=final?(touring?(saveFailed?FailedPrompt:"Enter 返回巡回赛"):campusPlay?CampusPrompt:duel.Friends?(duel.ReadyHome?"等待好友     Esc 退出":"Enter 再来一场     Esc 退出"):"Enter 再来一场     F1 训练     Esc 主菜单"):duel.Friends && duel.ReadyHome?"等待好友":"Enter 提前继续";
         Keys(x,y+h-60,w,40,prompt,19,ui,Ivory,TextAnchor.MiddleCenter);
         paintAlpha=1;
     }

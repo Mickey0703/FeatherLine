@@ -145,6 +145,7 @@ namespace FeatherLine
             if(Array.IndexOf(args,"--broadcast-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(BroadcastCheck());}
             if(Array.IndexOf(args,"--movement-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(CheckMovement());}
             if(probeRoom)StartCoroutine(RoomProbe());
+            if(Array.IndexOf(args,"--match-soak")>=0){StartCoroutine(MatchSoak());return;}
             InitFeature();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());
             if(Array.IndexOf(args,"--transition-check")>=0)StartCoroutine(TransitionCheck());

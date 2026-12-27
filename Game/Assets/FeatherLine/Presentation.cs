@@ -67,6 +67,11 @@ namespace FeatherLine {
         }
     }
     void Scored(){
+        // Persist the final rally before the replay or awards can be interrupted.
+        if(duel.State==RallyState.Final){
+            if(touring && tour.serial==tourMatch)SaveTourResult();
+            if(campusPlay && season.week==fixtureWeek)SaveCampusResult();
+        }
         if(verify && !probeRoom)return;
         var film=duel.Film;
         skipPending=false;

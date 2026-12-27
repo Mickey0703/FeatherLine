@@ -14,7 +14,7 @@ namespace FeatherLine {
         readonly List<IPAddress> addresses=new List<IPAddress>();
         int adapter;
         bool backgroundBefore,holdInput,peerSeen;
-        float exitUntil,nextPacket;
+        float exitUntil,nextPacket,lastGuestInput;
         Shot? guestShot,pendingStroke;
         int strokeSequence,jumpSequence;
         double pendingJump;
@@ -145,7 +145,8 @@ namespace FeatherLine {
                         LeaveRoom("");return;
                     }
                     if(typingCode){
-                        bool paste=(Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl)) && Input.GetKeyDown(KeyCode.V);
+                        bool paste=(Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl)||
+                            Input.GetKey(KeyCode.LeftCommand)||Input.GetKey(KeyCode.RightCommand)) && Input.GetKeyDown(KeyCode.V);
                         if(paste)digits="";
                         string input=paste?GUIUtility.systemCopyBuffer:Input.inputString;
                         foreach(char c in input){
@@ -190,6 +191,7 @@ namespace FeatherLine {
                     if(probeRoom && duel.Points==0 && duel.Rally==1 && !duel.Away.Armed.HasValue)
                         Debug.Log("FIRST_INPUT "+duel.Timer.ToString("F3"));
                     duel.AcceptControls(packet);
+                    lastGuestInput=NowUI;
                 }
                 else duel.Mirror(packet);
             }
@@ -211,9 +213,14 @@ namespace FeatherLine {
                 if(!host && NowUI>=nextPacket){
                     link.Send(duel.Controls(0,0,false,false,false,null,0,0));nextPacket=NowUI+.08f;
                 }
-                DirectShow(host);
+                // Guest sends inputs every 80 ms even during replay. If its main
+                // thread stalls, hold the wipe while WebRTC attempts relay recovery.
+                float silence=NowUI-lastGuestInput;
+                bool holdReplay=host && duel.Show==Segment.Replay && duel.PointSettled &&
+                    silence>.5f && silence<6f && !Input.GetKeyDown(KeyCode.Space) && !Input.GetKeyDown(KeyCode.Return);
+                DirectShow(host && !holdReplay);
                 if(host && (NowUI>=nextPacket || duel.Show==Segment.Live)){
-                    link.Send(duel.Snapshot());nextPacket=NowUI+1f/30;
+                    link.Send(duel.Snapshot());nextPacket=NowUI+(holdReplay?.1f:1f/30);
                 }
                 return;
             }

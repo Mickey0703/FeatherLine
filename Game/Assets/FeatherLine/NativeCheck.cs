@@ -7,6 +7,51 @@ using UnityEngine.Rendering.Universal;
 namespace FeatherLine {
  public sealed partial class CourtView {
     bool nativeCheck;
+    // Repeated full matches in one Unity player. Accelerate the simulation only;
+    // sample the renderer, replay and results on the normal frame loop.
+    IEnumerator MatchSoak(){
+        verify=true;Application.runInBackground=true;
+        yield return null;
+        Begin(true);
+        int points=0,frames=0;
+        for(int n=0;n<24;n++){
+            Rematch(100+n);duel.Difficulty=n%5;duel.AwayStyle=n%7;
+            int steps=0;
+            while(duel.State!=RallyState.Final && steps<720000){
+                for(int i=0;i<144 && duel.State!=RallyState.Final;i++){
+                    if(duel.BreakSeconds>0)duel.SkipBreak();
+                    duel.SpectateStep((n+1)%5,(n+3)%7);steps++;
+                }
+                Present(false);frames++;
+                yield return null;
+            }
+            if(!duel.Score.Finished || duel.Film.Total!=duel.Points || duel.AllStats.Rallies!=duel.Points){
+                Debug.LogError("SOAK_FAIL match "+n);Application.Quit(5);yield break;
+            }
+            points+=duel.Points;
+            duel.Timer=2;
+            for(chart=0;chart<3;chart++)yield return null;
+            chart=0;
+            EnterFilm();
+            for(int i=0;i<=16;i++){
+                playhead=duel.Film.Duration*i/16;ShowFrame();yield return null;
+            }
+            LeaveFilm();
+            if(n%4==3){
+                long withFilm=GC.GetTotalMemory(true);
+                Open(Page.Home);
+                yield return null;
+                if(duel.Film.Total!=0 || duel.Points!=0 || chartMatch!=null || pointDuel!=null || reviewMatch!=null){
+                    Debug.LogError("SOAK_FAIL stale replay");Application.Quit(5);yield break;
+                }
+                long managed=GC.GetTotalMemory(true);
+                long allocated=UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
+                Debug.Log($"SOAK matches={n+1} points={points} frames={frames} withFilm={withFilm} menu={managed} unity={allocated} ui={items.Count}");
+                Begin(true);
+            }
+        }
+        Debug.Log("SOAK_PASS");Application.Quit();
+    }
     // Use the normal player window and the real singles simulation, without readbacks.
     IEnumerator NativeMatch(){
         Application.runInBackground=true;

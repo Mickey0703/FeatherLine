@@ -137,8 +137,8 @@ namespace FeatherLine {
         }
         public void Mirror(byte[] msg){
             var r=new BinaryReader(new MemoryStream(msg));
-            var before=State;
             int round=r.ReadInt32();
+            int previousPoints=round==Round?Points:0;
             if(round!=Round){Film=new RallyFilm();GameStats=new MatchStats();AllStats=new MatchStats();}
             var state=(RallyState)r.ReadByte();
             if(state!=State || round!=Round)ReadyHome=false;
@@ -213,7 +213,7 @@ namespace FeatherLine {
             if(State==RallyState.Serve)Home.Path=Away.Path=null;
             else if(Home.Path==null)throw new InvalidDataException();
             else if(State==RallyState.Play)Film.RemoteSample(this,false);
-            else if(before==RallyState.Play){
+            else if(Points>previousPoints){
                 // Record after restoring shot flags, then replace sampled heat with the host totals.
                 Film.RemoteSample(this,true);
                 if(highlight.HasValue)Film.Current.highlight=highlight.Value;

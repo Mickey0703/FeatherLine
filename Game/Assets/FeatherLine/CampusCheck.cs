@@ -40,7 +40,8 @@ namespace FeatherLine
                         if(duel.BreakSeconds>0)duel.SkipBreak();
                         duel.Step(0,0,false);
                     }
-                    Check(CampusFinished() && season.week==3,"final");
+                    Scored();
+                    Check(ReadSeason(SeasonPath).week==3 && CampusFinished() && season.week==3,"saved before ceremony");
                     CampusFinished();Check(season.week==3,"duplicate");
                     BackToCalendar();Capture("CampusOffers");
                     CampusAction(3);Check(season.sponsor==1,"contract");

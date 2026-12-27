@@ -114,18 +114,30 @@ namespace FeatherLine {
                 if(draw[i]<0 || draw[i]>=(legacyStops>champions.Length?8:16) || (mask&(1<<draw[i]))!=0)return false;
                 mask|=1<<draw[i];
             }
+            for(int i=0;i<scores.Length;i++){
+                if(i>=match){if(draw[Size+i]!=-1 || scores[i]!=0)return false;continue;}
+                int a=scores[i]/10,b=scores[i]%10;
+                if(!ScoreOk(a,b) || draw[Size+i]!=draw[2*i+(a>b?0:1)])return false;
+            }
             if(Stop==5){
+                // Recover the ranking at the end of Paris. Shanghai adds world points
+                // but cannot change qualification. Legacy finals keep their original draw.
+                if(legacyStops<=champions.Length){
+                    var prior=(int[])points.Clone();
+                    for(int i=0;i<match;i++){
+                        int winner=draw[Size+i];
+                        prior[winner]-=Weight*(i<4?100:200);
+                        if(prior[winner]<0)return false;
+                    }
+                    var qualified=Rank(true,prior);
+                    for(int i=0;i<16;i++)if(qualified[i]!=finalOrder[i])return false;
+                }
                 int seen=0;
                 for(int i=0;i<16;i++){
                     int n=finalOrder[i];
                     if(n<0 || n>=16 || (seen&(1<<n))!=0 || (i<8 && (mask&(1<<n))==0))return false;
                     seen|=1<<n;
                 }
-            }
-            for(int i=0;i<scores.Length;i++){
-                if(i>=match){if(draw[Size+i]!=-1 || scores[i]!=0)return false;continue;}
-                int a=scores[i]/10,b=scores[i]%10;
-                if(!ScoreOk(a,b) || draw[Size+i]!=draw[2*i+(a>b?0:1)])return false;
             }
             if(prepared!=0 && !PlayerMatch)return false;
             for(int i=0;i<Math.Min(serial,news.Length);i++)if(news[i]==null)return false;
@@ -134,10 +146,13 @@ namespace FeatherLine {
         }
         public int[] Order(bool season=false){
             if(season && finalOrder.Length==16)return (int[])finalOrder.Clone();
+            return Rank(season,points);
+        }
+        int[] Rank(bool season,int[] world){
             var order=new int[16];for(int i=0;i<16;i++)order[i]=i;
             Array.Sort(order,delegate(int a,int b){
                 int cmp=season?race[b].CompareTo(race[a]):0;
-                if(cmp==0)cmp=points[b].CompareTo(points[a]);
+                if(cmp==0)cmp=world[b].CompareTo(world[a]);
                 if(cmp==0)cmp=titles[b].CompareTo(titles[a]);
                 return cmp!=0?cmp:a.CompareTo(b);
             });

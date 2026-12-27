@@ -55,7 +55,9 @@ def start(role):
  log=base/(args.label+'-'+role+'.log')
  return sp.Popen([str(folder/'FeatherLine.exe'),'--friend-'+role+'-check','--local-relay',*flags,'-screen-fullscreen','0','-screen-width','960','-screen-height','600','-logFile',str(log)],startupinfo=info,cwd=folder,env=env),log
 async def main():
- if lab:threading.Thread(target=mapping,daemon=True).start()
+ if lab:
+  mapper=threading.Thread(target=mapping,daemon=True)
+  mapper.start()
  jobs=[]
  try:
   async with serve(relay,'127.0.0.1',8787,compression=None):
@@ -74,8 +76,10 @@ async def main():
   for q,_ in jobs:
    if q.poll() is None:q.terminate();q.wait()
   stop.set()
-  if lab:lab.close()
- ok=len(jobs)==2
+  if lab:
+   mapper.join()
+   lab.close()
+ ok=len(jobs)==2 and (not lab or min(lab.dtls)>15)
  for q,f in jobs:
   lines=f.read_text(encoding='utf8',errors='replace').splitlines()
   print(f.name,q.returncode)

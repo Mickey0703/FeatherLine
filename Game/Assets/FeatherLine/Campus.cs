@@ -13,7 +13,15 @@ namespace FeatherLine
         string SeasonPath=>Path.Combine(checkFolder??Application.persistentDataPath,"campus-"+activeSlot+".json");
         int OpponentStyle=>touring?WorldTour.Style(farId):campusPlay?fixtureRival%WorldTour.Styles.Length:rivalStyle;
         int OpponentLevel=>!watching && difficulty==4?4:touring?(watching?tour.Level(farId,nearId):Mathf.Clamp(difficulty+tour.Level(farId,0)-2,0,4)):campusPlay?Mathf.Clamp(difficulty+(season.Strength(fixtureRival)-1)/2,0,4):difficulty;
-        string CampusPrompt=>saveFailed?"保存失败    Enter 重试":"已保存    Enter 返回周历";
+        float discardUntil=-1;
+        string FailedPrompt=>NowUI<discardUntil?"进度未保存    Esc 再按一次放弃本场    Enter 重试":
+            "保存失败    Enter 重试    Esc 放弃本场";
+        bool DiscardResult(){
+            if(!saveFailed || !Input.GetKeyDown(KeyCode.Escape))return false;
+            if(NowUI<discardUntil){discardUntil=-1;return true;}
+            discardUntil=NowUI+4;return false;
+        }
+        string CampusPrompt=>saveFailed?FailedPrompt:"已保存    Enter 返回周历";
         CampusSeason ReadSeason(string path){
             if(!File.Exists(path))return null;
             try{
@@ -58,11 +66,11 @@ namespace FeatherLine
         void StartFixture(){
             fixtureWeek=season.week;
             fixtureRival=season.Rival;
-            campusPlay=true;saveFailed=false;
+            campusPlay=true;saveFailed=false;discardUntil=-1;
             Begin(fixtureWeek!=1);
         }
         void BackToCalendar(){
-            campusPlay=false;campusRow=0;Open(Page.Campus);
+            campusPlay=false;saveFailed=false;campusRow=0;Open(Page.Campus);
             if(stands!=null)stands.Stop();
         }
         CampusSeason SeasonCopy()=>JsonUtility.FromJson<CampusSeason>(JsonUtility.ToJson(season));
@@ -71,14 +79,19 @@ namespace FeatherLine
             if(!next.Finish(campusPlay?fixtureWeek:season.week,action,a,b) || !StoreSeason(next))return false;
             campusRow=0;return true;
         }
+        void SaveCampusResult(){
+            discardUntil=-1;
+            saveFailed=singles?!ResolveWeek(WeekAction.Match,duel.Score.GamesA,duel.Score.GamesB):
+                !ResolveWeek(WeekAction.Test,practice.Targets);
+        }
         bool CampusFinished(){
             if(singles?duel.State!=RallyState.Final:!practice.Complete)return false;
             bool enter=Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter);
             if(season.week==fixtureWeek && (!saveFailed||enter)){
-                saveFailed=singles?!ResolveWeek(WeekAction.Match,duel.Score.GamesA,duel.Score.GamesB):
-                    !ResolveWeek(WeekAction.Test,practice.Targets);
+                SaveCampusResult();
                 return true;
             }
+            if(DiscardResult()){BackToCalendar();return true;}
             if(singles && duel.Timer<.82)UpdateRally(Math.Min(.05,Time.deltaTime),0,0,false);
             else if(!saveFailed && (enter||Input.GetKeyDown(KeyCode.Escape)))BackToCalendar();
             return true;

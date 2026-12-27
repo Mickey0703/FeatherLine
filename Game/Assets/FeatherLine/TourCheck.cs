@@ -18,13 +18,24 @@ namespace FeatherLine {
             void Check(bool ok,string msg){if(!ok)throw new Exception("Tour "+msg+" "+tourNote);}
             if(!restore){
                 foreach(string suffix in new[]{"",".bak",".tmp",".v094"})File.Delete(TourFile+suffix);
+                var currentFile=Path.Combine(Application.dataPath,"../Tour095Fixture.json");
+                if(File.Exists(currentFile)){
+                    File.Copy(currentFile,TourFile);
+                    var prior=ReadTour(TourFile);
+                    Check(prior!=null && prior.serial==84 && prior.Year==2029,"0.9.5 import");
+                    Check(WriteTour(prior),"0.9.5 save");
+                    SimTourGuarded();
+                    Check(ReadTour(TourFile).serial==85 && File.ReadAllText(TourFile+".bak")==File.ReadAllText(currentFile),"0.9.5 backup");
+                    File.Delete(TourFile);File.Delete(TourFile+".bak");
+                    Debug.Log("TOUR_095_PASS");
+                }
                 var legacyFile=Path.Combine(Application.dataPath,"../Tour094Fixture.json");
                 if(File.Exists(legacyFile)){
                     File.Copy(legacyFile,TourFile);
                     var imported=ReadTour(TourFile);
                     Check(imported!=null && imported.serial==44 && imported.Size==8 && imported.Year==2029 &&
                         imported.champions.Length==6 && imported.cash==4500 && imported.losses[1]==4,"legacy JSON");
-                    Check(WriteTour(imported) && ReadTour(TourFile).serial==44,"convert");
+                    Check(WriteTour(imported) && ReadTour(TourFile).serial==44 && JsonUtility.FromJson<Tour094>(File.ReadAllText(TourFile)).version==2,"convert");
                     while(tour.serial<49)SimTourGuarded();
                     Check(tour.Size==16 && tour.Stop==1,"expanded draw");
                     Check(File.ReadAllText(TourFile+".v094")==File.ReadAllText(legacyFile),"preserved original");
@@ -59,12 +70,22 @@ namespace FeatherLine {
                     if(duel.BreakSeconds>0)duel.SkipBreak();
                     duel.Step(0,0,false);
                 }
-                Check(FinishTour() && tour.serial==1,"settlement");
+                // Hold the temporary file open to emulate a write failure, without touching real saves.
+                using(File.Open(TourFile+".tmp",FileMode.Create,FileAccess.Write,FileShare.None)){
+                    Scored();
+                    Check(saveFailed && tour.serial==0 && ReadTour(TourFile).prepared==1,"failed write preserves prep");
+                }
+                SaveTourResult();
+                Check(!saveFailed && ReadTour(TourFile).serial==1 && FinishTour() && tour.serial==1 && tour.cash==150 && tour.expenses==150 && tour.meetings.Length==1,"settlement");
+                Debug.Log("TOUR_RETRY_PASS");
                 FinishTour();Check(tour.serial==1,"duplicate");
                 EnterFilm(true);
                 Check(duel.Film.Current.won==false && duel.Film.Total==duel.Points,"coach");
                 Capture("Coach09");var drill=duel.Film.Current.drill;CoachTraining();
-                Check(!touring && !singles && practice.Mode==drill,"coach training");Open(Page.Home);SelectItem(5);
+                Check(!touring && !singles && practice.Mode==drill,"coach training");
+                SetSingles(true);
+                Check(duel.Points==0 && duel.Film.Total==0 && duel.State==RallyState.Serve,"F1 cannot restore a closed tour match");
+                Open(Page.Home);SelectItem(5);
                 Check(!tour.PlayerMatch,"pair");
                 StartTourMatch();Check(watching,"spectate");
                 // The first exchange can last longer than 24 seconds. Let it finish
@@ -78,7 +99,7 @@ namespace FeatherLine {
                     if(duel.BreakSeconds>0)duel.SkipBreak();
                     duel.SpectateStep(tour.Level(nearId,farId),WorldTour.Style(nearId));
                 }
-                Check(FinishTour() && tour.serial==2,"AI finish");ReturnTour();
+                Scored();Check(ReadTour(TourFile).serial==2 && FinishTour() && tour.serial==2,"AI finish");ReturnTour();
                 while(tour.serial<75)SimTourGuarded();
                 Check(tour.Size==8 && tour.Stop==5,"finals");
                 tourTab=0;Capture("Shanghai95");

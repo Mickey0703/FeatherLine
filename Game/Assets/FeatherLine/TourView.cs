@@ -42,7 +42,7 @@ namespace FeatherLine {
             if(ReadTour(temp)==null || File.ReadAllText(temp)!=raw)throw new IOException("Invalid tour");
             if(File.Exists(file)){
                 var previous=ReadTour(file);
-                if(previous!=null && JsonUtility.ToJson(previous)==raw)File.Delete(temp);
+                if(previous!=null && File.ReadAllText(file)==raw)File.Delete(temp);
                 else File.Replace(temp,file,previous!=null?file+".bak":null);
             }
             else File.Move(temp,file);
@@ -90,7 +90,7 @@ namespace FeatherLine {
         var ranking=tour.Order();
         nearRank="("+(Array.IndexOf(ranking,nearId)+1)+")";
         farRank="("+(Array.IndexOf(ranking,farId)+1)+")";
-        watching=!tour.PlayerMatch;touring=true;watchSpeed=1;saveFailed=false;
+        watching=!tour.PlayerMatch;touring=true;watchSpeed=1;saveFailed=false;discardUntil=-1;
         if(watching){
             activeCard=new PlayerCard{tag=tour.names[nearId],kit=nearId%4,style=nearId%3};
             human.Dress(activeCard);
@@ -105,13 +105,19 @@ namespace FeatherLine {
         }while(toPlayer && !next.PlayerMatch && next.champions.Length==stop);
         if(WriteTour(next)){SetVenue(tour.Stop);ResetTourPage();}
     }
+    void SaveTourResult(){
+        discardUntil=-1;
+        var next=JsonUtility.FromJson<WorldTour>(JsonUtility.ToJson(tour));
+        saveFailed=!next.Settle(tourMatch,duel.Score.GamesA,duel.Score.GamesB,duel)||!WriteTour(next);
+    }
     bool FinishTour(){
         if(duel.State!=RallyState.Final)return false;
         bool enter=Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter);
         if(tour.serial==tourMatch && (!saveFailed||enter)){
-            var next=JsonUtility.FromJson<WorldTour>(JsonUtility.ToJson(tour));
-            saveFailed=!next.Settle(tourMatch,duel.Score.GamesA,duel.Score.GamesB,duel)||!WriteTour(next);
+            SaveTourResult();
+            return true;
         }
+        if(DiscardResult()){ReturnTour();return true;}
         if(duel.Timer<.82)UpdateRally(Math.Min(.05,Time.deltaTime),0,0,false);
         else if(!saveFailed && (enter||Input.GetKeyDown(KeyCode.Escape)))ReturnTour();
         return true;

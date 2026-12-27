@@ -31,8 +31,21 @@ static class TourChecks {
         }
         Check(season.goalMoney==1500 && season.seasonTitles==5 && season.Size==8 && season.meetings.Length==20,"goals");
         int[] locked=season.Order(true);
+        int excluded=locked[8],qualified=locked[7];
+        int slot=Array.IndexOf(season.draw,qualified,0,8);
+        season.draw[slot]=excluded;season.finalOrder[7]=excluded;season.finalOrder[8]=qualified;
+        Check(!season.Valid(),"ineligible finalist");
+        season.draw[slot]=qualified;season.finalOrder=locked;
+        Check(season.Valid(),"correct field");
         for(int j=0;j<8;j++)Check(Array.IndexOf(season.draw,locked[j],0,8)>=0,"top 8");
-        for(int j=0;j<6;j++)season.Settle(season.serial,0,2);
+        for(int j=0;j<6;j++){
+            season.Settle(season.serial,0,2);
+            int winner=season.draw[season.Size+j];
+            season.draw[season.Size+j]=-1;
+            Check(!season.Valid(),"reject missing winner without indexing a bad slot");
+            season.draw[season.Size+j]=winner;
+            Check(season.Valid(),"ranking after each Shanghai win");
+        }
         for(int j=0;j<8;j++)Check(season.Order(true)[j]==locked[j],"frozen race");
         season.Simulate(81);
         Check(season.Year==2029 && season.race[0]==0 && season.fatigue==0 && season.skill==1 && season.meetCount[rival]==1 &&

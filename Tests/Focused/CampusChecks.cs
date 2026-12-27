@@ -5,6 +5,15 @@ static class CampusChecks
 {
     static void Check(bool ok,string name){if(!ok){Console.WriteLine("FAIL "+name);Environment.Exit(1);}}
     static void Main(){
+        foreach(int week in new[]{4,6,8}){
+            var sub=CampusSeason.Create("card",4,false,false,false);
+            sub.Finish(1,WeekAction.Test,8,0);
+            while(sub.week<week)sub.Finish(sub.week,WeekAction.Rest,0,0);
+            int opponent=week/2-1,prior=sub.points[opponent];
+            Check(sub.Finish(week,WeekAction.Match,2,0) && sub.starter && sub.wins[4]==1,"selection won");
+            Check(sub.points[0]==0 && sub.points[opponent]==prior+3 && sub.reports[week-1].Contains("缺赛"),"trial cannot win league");
+            sub.skill=sub.potential+1;Check(!sub.Valid(),"invalid skill");
+        }
         for(int seed=0;seed<100;seed++){
             var s=CampusSeason.Create("card",seed,false,true,true);
             Check(!s.Sign(1) && !s.Finish(1,WeekAction.Rest,0,0) && !s.Finish(1,WeekAction.Test,11,0),"test required");

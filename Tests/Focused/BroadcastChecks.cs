@@ -16,6 +16,11 @@ class BroadcastChecks {
             viewer.Mirror(defender.Snapshot());
             var end=viewer.Film.At(viewer.Film.Duration);
             Check(end.A.Style==Variant.Block && end.A.Backhand,"last frame shot details");
+            // A dropped play packet followed by a full resync must not lose or duplicate a point.
+            var offline=new Singles();offline.FriendMatch(2);
+            defender.RefreshFlight();
+            offline.Mirror(defender.Snapshot());offline.Mirror(defender.Snapshot());
+            Check(offline.Film.Total==1 && offline.Film.Current.a==0 && offline.Film.Current.b==0,"resync at end");
             var host=new Singles{SyncChances=sync};host.FriendMatch(1);
             var peer=new Singles();peer.FriendMatch(1);
             host.Show=Segment.Entrance;host.ShowTime=1.5f;peer.Mirror(host.Snapshot());

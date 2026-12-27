@@ -71,11 +71,11 @@ namespace FeatherLine
             resolutionMode=Mathf.Clamp(PlayerPrefs.GetInt(pref+"sr",0),0,13);
             bool highDisplay=Display.main.systemWidth>=3000 && Display.main.systemHeight>=2000;
             sizeIndex=Mathf.Clamp(PlayerPrefs.GetInt(pref+"size041",highDisplay?WidePreset:PlayerPrefs.GetInt(pref+"size",1)),0,sizes.Length-1);
-            aimMode=PlayerPrefs.GetInt(pref+"aimMode",0);
+            aimMode=Mathf.Clamp(PlayerPrefs.GetInt(pref+"aimMode",0),0,aimNames.Length-1);
             full=PlayerPrefs.GetInt(pref+"full041",highDisplay?1:PlayerPrefs.GetInt(pref+"full",0))==1;
             difficulty=Mathf.Clamp(PlayerPrefs.GetInt(pref+"tier05",PlayerPrefs.GetInt(pref+"level",1)),0,4);
             adaptive=PlayerPrefs.GetInt(pref+"adaptive",0)==1;
-            volume=PlayerPrefs.GetInt(pref+"volume",7);
+            volume=Mathf.Clamp(PlayerPrefs.GetInt(pref+"volume",7),0,10);
             for(int i=0;i<hints.Length;i++)hints[i]=PlayerPrefs.GetInt(pref+"hint"+i,i<4?1:0)==1;
             if(!profileTest && Array.IndexOf(Environment.GetCommandLineArgs(),"--native-quality")>=0){
                 Preset(2);sizeIndex=8;full=true;
@@ -182,6 +182,11 @@ namespace FeatherLine
             for(int i=itemCount;i<items.Count;i++)if(items[i].gameObject.activeSelf)items[i].gameObject.SetActive(false);
         }
         void Open(Page next){
+            // F1 is a temporary switch. Only returning to a menu abandons the match.
+            if((page==Page.Play || page==Page.Pause) && (next==Page.Home || next==Page.Campus || next==Page.Tour) && duel!=null){
+                ResetMatch(Environment.TickCount);
+                if(singles)practice=duel.Home;
+            }
             if(next==Page.Help||next==Page.Settings)back=page;
             if(next==Page.Settings){SwitchTab(0);instantKeys=false;}
             page=next;opened=NowUI;paintedSelection=-1;selected=0;paused=next==Page.Pause||((next==Page.Help||next==Page.Settings)&&back==Page.Pause);

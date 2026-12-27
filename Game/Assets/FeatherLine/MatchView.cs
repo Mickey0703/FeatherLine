@@ -23,7 +23,7 @@ namespace FeatherLine
         {
             hallA=EndPanel(false);hallB=EndPanel(true);
             training=practice;
-            duel=new Singles(true,Environment.TickCount){AwayStyle=OpponentStyle,Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
+            ResetMatch(Environment.TickCount);
             SetSingles(true);
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--singles-test")>=0){
                 verify=true;Application.runInBackground=true;StartCoroutine(CheckSingles());
@@ -41,9 +41,16 @@ namespace FeatherLine
             if(active)Present(true);
             else{hallA.gameObject.SetActive(false);hallB.gameObject.SetActive(false);Pose();SetCamera(true);DrawBall();}
         }
+        void ResetMatch(int seed)
+        {
+            // HUD caches otherwise retain the entire previous match and its replay frames.
+            pointDuel=chartMatch=reviewMatch=null;
+            reviewed=timedShot=null;lastSpeed=chart=0;
+            duel=new Singles(true,seed){AwayStyle=OpponentStyle,Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
+        }
         void Rematch(int seed)
         {
-            duel=new Singles(true,seed){AwayStyle=OpponentStyle,Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
+            ResetMatch(seed);
             if(touring && !watching)duel.Brain.Recall(tour.lateral[farId],tour.shortBias[farId]);
             practice=duel.Home;Equip(practice);ResetAim();lag=0;paused=false;
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;Present(true);

@@ -65,13 +65,13 @@ namespace FeatherLine
                 return true;
             }
             if(!viewing){
+                if(duel.State==RallyState.Final && ((touring && tour.serial==tourMatch)||(campusPlay && season.week==fixtureWeek)))return false;
                 if(Input.GetKeyDown(KeyCode.G) && duel.State==RallyState.Final && duel.Film.Highlight(-1,1)>=0){
                     QueueHighlights(true);return true;
                 }
                 if(duel.Friends)return false;
                 bool coach=!watching && Input.GetKeyDown(KeyCode.C);
                 if((!coach && !Input.GetKeyDown(KeyCode.V)) || duel.Film.Count==0)return false;
-                if(duel.State==RallyState.Final && ((touring && tour.serial==tourMatch)||(campusPlay && season.week==fixtureWeek)))return false;
                 EnterFilm(coach);return true;
             }
             if(Input.GetKeyDown(KeyCode.V)||Input.GetKeyDown(KeyCode.Escape)){if(highlightOnly)QueueHighlights(false);else LeaveFilm();return true;}

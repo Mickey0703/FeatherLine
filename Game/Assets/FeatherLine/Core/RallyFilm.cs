@@ -35,7 +35,11 @@ namespace FeatherLine
         public int Selected {get;private set;}
         public int Total {get{return points.Count;}}
         public Point Current {get{return points[Selected];}}
-        public int Samples(Drill drill){return points.FindAll(p=>!p.won && p.drill==drill).Count;}
+        public int Samples(Drill drill){
+            int count=0;
+            foreach(var point in points)if(!point.won && point.drill==drill)count++;
+            return count;
+        }
         public int Suggest(){
             int best=-1,highest=0;
             foreach(Drill drill in new[]{Drill.Corners,Drill.Short,Drill.Deep,Drill.Sideline,Drill.Alternate}){
@@ -157,7 +161,7 @@ namespace FeatherLine
             foreach(var frame in last){
                 if(frame.Rally==seen)continue;
                 seen=frame.Rally;
-                var hit=frame.A.Phase==Stage.Returning?frame.A:frame.B;
+                var hit=frame.A.Phase==Stage.Rest?attacker:frame.A.Phase==Stage.Returning?frame.A:frame.B;
                 peak=Math.Max(peak,Singles.SmashSpeed(hit,hit.Path,seen==1));
                 chain|=hit.AttackRun>=2;
                 skill|=hit.Style==Variant.Spin || hit.Style==Variant.Cross || hit.Style==Variant.Block;
