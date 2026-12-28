@@ -5,14 +5,14 @@ namespace FeatherLine {
     public sealed partial class CourtView {
         readonly string[] tabs={"通用","玩法","击球辅助","画质","球员"};
         readonly int[][] pages={
-            new[]{0,1,21,22,4,16},new[]{30,3,31,14,13,32,33},new[]{5,6,7,8,9,10,11},new[]{2,15,28,29,17,18,19,20,23},new[]{24,25,26,27}
+            new[]{0,1,21,22,4,16},new[]{30,3,31,14,13,32,33},new[]{5,6,7,8,9,10,11},new[]{2,15,28,29,17,18,19,20,23,34},new[]{24,25,26,27}
         };
         readonly string[] labels08={"分辨率","显示模式","画质预设","电脑难度","主音量",
             "来球落点","击球时机","回球目标","球路拖尾","击球范围","界外提示","击球质量","返回",
-            "落点控制","动态难度","NVIDIA DLSS","简化动效","渲染比例","多重采样抗锯齿","阴影距离","环境光遮蔽","帧率上限","垂直同步","场地附加阴影","单打姓名","单打球衣","联机姓名","联机球衣","AMD FSR","Apple MetalFX","击球模式","单打对手打法","精彩回放","杀球测速"};
+            "落点控制","动态难度","NVIDIA DLSS","简化动效","渲染比例","多重采样抗锯齿","阴影距离","环境光遮蔽","帧率上限","垂直同步","场地附加阴影","离线姓名","离线球衣","联机姓名","联机球衣","AMD FSR","Apple MetalFX","击球模式","对手打法","精彩回放","杀球测速","场地材质"};
         bool autoReplay=true,speedReadout=true;
         bool professional;
-        int rivalStyle;
+        int rivalStyle,courtDetail=1;
         readonly string[] reconstruction={"关闭","DLAA","质量","均衡","性能","超高性能"};
         readonly int[] scales={70,85,100},frameCaps={60,90,120,144,165,240,-1},distances={12,18,24,27};
         int tab,scaleIndex=2,samples=1,shadows=2,cap=2;
@@ -34,7 +34,7 @@ namespace FeatherLine {
                 case FsrRow:return fsrLabels.Length;
                 case MetalRow:return metalLabels.Length;
                 case 17:return scales.Length;
-                case 18:return 3;
+                case 18:case 34:return 3;
                 case 19:return distances.Length;
                 case 21:return frameCaps.Length;
                 default:return 2;
@@ -47,6 +47,7 @@ namespace FeatherLine {
                 case 0:return sizeIndex;
                 case 1:return full?1:0;
                 case 2:return quality;
+                case 34:return courtDetail;
                 case 32:return autoReplay?1:0;
                 case 33:return speedReadout?1:0;
                 case 30:return professional?1:0;
@@ -78,7 +79,7 @@ namespace FeatherLine {
                 case 25:case 27:return n==0?(id==25?"跟随工坊":"自动"):options[4][n-1];
                 case 0:return sizes[n].x+" × "+sizes[n].y;
                 case 1:return full?"无边框全屏":"窗口";
-                case 2:return modes[n];
+                case 2:case 34:return modes[n];
                 case 30:return n==1?"专业":"标准";
                 case 31:return WorldTour.Styles[n];
                 case 3:return levels[n];
@@ -97,12 +98,13 @@ namespace FeatherLine {
         void Preset(int n){
             quality=n;
             if(n==3)return;
-            scaleIndex=n==0?1:2;samples=n;shadows=n+1;
+            courtDetail=n;scaleIndex=n==0?1:2;samples=n;shadows=n+1;
             occlusion=extraShadow=n==2;
         }
         void ReadGraphics(){
             Preset(Mathf.Clamp(PlayerPrefs.GetInt(pref+"quality",1),0,3));
             if(quality==3){
+                courtDetail=Mathf.Clamp(PlayerPrefs.GetInt(pref+"courtDetail",1),0,2);
                 scaleIndex=Mathf.Clamp(PlayerPrefs.GetInt(pref+"scale",2),0,2);
                 samples=Mathf.Clamp(PlayerPrefs.GetInt(pref+"msaa",1),0,2);
                 shadows=Mathf.Clamp(PlayerPrefs.GetInt(pref+"shadow",2),0,3);
@@ -113,6 +115,7 @@ namespace FeatherLine {
             sync=PlayerPrefs.GetInt(pref+"sync",0)==1;
         }
         void WriteGraphics(){
+            PlayerPrefs.SetInt(pref+"courtDetail",courtDetail);
             PlayerPrefs.SetInt(pref+"scale",scaleIndex);PlayerPrefs.SetInt(pref+"msaa",samples);
             PlayerPrefs.SetInt(pref+"shadow",shadows);PlayerPrefs.SetInt(pref+"ao",occlusion?1:0);
             PlayerPrefs.SetInt(pref+"floor",extraShadow?1:0);PlayerPrefs.SetInt(pref+"cap",cap);
@@ -128,6 +131,7 @@ namespace FeatherLine {
                 case 0:sizeIndex=n;if(sizes[n].y>=Display.main.systemHeight)full=true;break;
                 case 1:full=n==1;break;
                 case 2:Preset(n);break;
+                case 34:courtDetail=n;quality=3;break;
                 case 32:autoReplay=n==1;break;
                 case 33:speedReadout=n==1;break;
                 case 30:professional=n==1;break;
@@ -153,7 +157,7 @@ namespace FeatherLine {
         float SettingsX=>canvasW*.5f-636;
         float SettingsY=>canvasH*.5f-391;
         Rect TabBox(int i)=>new Rect(SettingsX+i*215,SettingsY+87,208,50);
-        Rect OptionBox(int i)=>tab==3?new Rect(SettingsX,SettingsY+166+i*59,833,54):new Rect(SettingsX,SettingsY+172+i*74,833,66);
+        Rect OptionBox(int i)=>tab==3?new Rect(SettingsX,SettingsY+157+i*55,833,51):new Rect(SettingsX,SettingsY+172+i*74,833,66);
         Rect ExitBox=>new Rect(SettingsX,SettingsY+727,184,48);
         void SwitchTab(int n){tab=(n+tabs.Length)%tabs.Length;selected=0;lastMouse=Input.mousePosition;}
         void SettingsInput(){
@@ -163,7 +167,7 @@ namespace FeatherLine {
             if(Key(KeyCode.Escape)){Open(back);return;}
             if(Key(KeyCode.Q)||Key(KeyCode.PageUp)){SwitchTab(tab-1);return;}
             if(Key(KeyCode.E)||Key(KeyCode.PageDown)||Key(KeyCode.Tab)){SwitchTab(tab+1);return;}
-            int step=Key(KeyCode.UpArrow)?-1:Key(KeyCode.DownArrow)?1:0;
+            int step=MenuStep();
             if(step!=0)selected=(selected+step+CurrentRows.Length)%CurrentRows.Length;
             if(Key(KeyCode.F8)){Change(16,1);return;}
             int d=Key(KeyCode.LeftArrow)?-1:Key(KeyCode.RightArrow)||Key(KeyCode.Return)||Key(KeyCode.KeypadEnter)||Key(KeyCode.Space)?1:0;

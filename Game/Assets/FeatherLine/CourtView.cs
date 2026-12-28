@@ -91,8 +91,8 @@ namespace FeatherLine
             RenderSettings.ambientLight=new Color(.28f,.33f,.30f);
             Material white=Surface(0xF4FAF5),lime=Surface(0xC2F94F),slate=Surface(0x10251F);
             Material mesh=Surface(0x1B3027),metal=Surface(0xF2B852);
-            Box("Surround",slate,0,-.105f,0,40,.12f,45);
-            Box("Mat",Surface(0x07563D),0,-.024f,0,7.1f,.048f,14.5f);
+            Box("Surround",slate,0,-.067f,0,40,.12f,45);
+            Box("Mat",Surface(0x07563D),0,-.0035f,0,7.1f,.007f,14.5f);
             var dark=Surface(0x071511);
             var bright=new Material(lineShader){ color=new Color32(187,239,78,255) };
             var featherWhite=new Material(lineShader){ color=Color.white*1.55f };
@@ -136,6 +136,9 @@ namespace FeatherLine
             probeHost=Array.IndexOf(args,"--friend-host-check")>=0;
             probeRoom=probeHost || Array.IndexOf(args,"--friend-guest-check")>=0;
             if(probeRoom){verify=true;Application.runInBackground=true;}
+            if(Array.IndexOf(args,"--update-check")>=0){verify=true;Application.runInBackground=true;}
+            pairsCheck=Array.IndexOf(args,"--doubles-check")>=0;
+            if(pairsCheck){verify=true;Application.runInBackground=true;}
             StartUI();
             InitRoster(args);
             InitCampusCheck(args);
@@ -144,12 +147,15 @@ namespace FeatherLine
             if(Array.IndexOf(args,"--line-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(CheckLines());}
             if(Array.IndexOf(args,"--broadcast-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(BroadcastCheck());}
             if(Array.IndexOf(args,"--movement-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(CheckMovement());}
+            if(pairsCheck)StartCoroutine(PairProbe());
             if(probeRoom)StartCoroutine(RoomProbe());
             if(Array.IndexOf(args,"--match-soak")>=0){StartCoroutine(MatchSoak());return;}
             InitFeature();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());
             if(Array.IndexOf(args,"--transition-check")>=0)StartCoroutine(TransitionCheck());
             if(profileTest)StartCoroutine(CheckPreview());
+            if(Array.IndexOf(args,"--update-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(UpdateProbe());}
+            else StartCoroutine(StartupUpdate(args));
         }
         void Capture(string name)
         {
@@ -225,7 +231,11 @@ namespace FeatherLine
             if(UIInput())return;
             if(!touring && !campusPlay && Input.GetKeyDown(KeyCode.F2))SwitchLab();
             if(!lab){
-                if(!verify && !touring && !campusPlay && Input.GetKeyDown(KeyCode.F1))SetSingles(!singles);
+                if(!verify && !touring && !campusPlay && Input.GetKeyDown(KeyCode.F1)){
+                    SetSingles(!singles);
+                    if(singles && !duel.Tactical && duel.Points==0 && duel.State==RallyState.Serve)duel.BeginToss();
+                    return;
+                }
                 if(singles)PlaySingles();else Train();
                 return;
             }

@@ -37,7 +37,7 @@ namespace FeatherLine {
             };
             if(!p.Valid())return;
             if(friendFigure==null){
-                friendFigure=new Figure(this,false){Remote=true};
+                friendFigure=new Figure(this,false,4){Remote=true};
                 friendFigure.root.localRotation=Quaternion.Euler(0,180,0);
             }
             if(cpuFigure==null)cpuFigure=opponent;

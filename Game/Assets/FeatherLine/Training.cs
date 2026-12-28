@@ -94,7 +94,7 @@ namespace FeatherLine
         void SwitchLab()
         {
             lab=!lab;player.gameObject.SetActive(!lab);rig.gameObject.SetActive(!lab);
-            opponent.root.gameObject.SetActive(!lab && singles);
+            opponent.root.gameObject.SetActive(!lab && singles);SetLineup(!lab && singles);
             target.gameObject.SetActive(lab);shuttle.gameObject.SetActive(true);
             if(lab){SetView();Rebuild();}
             else if(singles)Present(true);
@@ -105,6 +105,7 @@ namespace FeatherLine
             if(snap && activeMode>0)eye.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().resetHistory=true;
             var m=practice;
             Vector3 ball=singles && duel.State==RallyState.Serve?HeldBall():World(m.Phase==Stage.Rest?m.Path.Last.P:m.Ball.P);
+            if(Pairs){PairCamera(ball,snap);return;}
             float rear=(float)m.Z;
             Vector3 dest=broadcast?new Vector3(0,7.2f,-14f):
                 new Vector3((float)m.X*.74f+.64f,2.72f,Mathf.Min(-7.75f,rear-4.45f));
@@ -151,7 +152,7 @@ namespace FeatherLine
             feedRing.position=World(m.Landing)+Vector3.up*.025f;
             aimRing.gameObject.SetActive(Hint(2) && (m.Phase==Stage.Returning || m.Phase==Stage.Incoming&&(Fine||m.Armed.HasValue)));
             aimRing.position=new Vector3(aim.x,.023f,aim.y);
-            int n=Hint(3) && (m.Phase==Stage.Incoming||m.Phase==Stage.Returning)?15:0;
+            int n=Hint(3) && (m.Phase==Stage.Incoming||m.Phase==Stage.Returning||m.Phase==Stage.Cover)?15:0;
             arc.positionCount=n;
             for(int i=0;i<n;i++)arc.SetPosition(i,World(m.Path.At(m.Time-i*.006).P));
         }

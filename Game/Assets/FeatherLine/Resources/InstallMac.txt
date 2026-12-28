@@ -1,0 +1,33 @@
+#!/bin/sh
+# Working directory is the private staging folder beside the application.
+set -eu
+job=$(basename "$PWD")
+case "$job" in .featherline-update-*) ;; *) exit 2 ;; esac
+case "$1" in ""|*[!0-9]*) exit 2 ;; esac
+app=../FeatherLine.app
+[ -d "$app" ] && [ ! -L "$app" ] && [ -x "next/FeatherLine.app/Contents/MacOS/FeatherLine 6.7" ] || exit 3
+mkdir previous
+touch waiting
+i=0
+while kill -0 "$1" 2>/dev/null; do
+    i=$((i+1))
+    [ "$i" -lt 120 ] || exit 4
+    sleep 1
+done
+restore() {
+    if [ -d "$app" ]; then mv "$app" next/; fi
+    mv previous/FeatherLine.app "$app"
+    /usr/bin/open -n "$app" --args --fl-restored "$job"
+    exit 1
+}
+mv "$app" previous/ || { /usr/bin/open -n "$app" --args --fl-restored "$job"; exit 1; }
+mv next/FeatherLine.app "$app" || restore
+/usr/bin/open -n -W "$app" --args --fl-updated "$job" &
+launch=$!
+i=0
+while [ ! -f started ]; do
+    kill -0 "$launch" 2>/dev/null || { [ -f started ] || restore; }
+    i=$((i+1))
+    [ "$i" -lt 120 ] || exit 6
+    sleep 1
+done

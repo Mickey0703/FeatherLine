@@ -103,10 +103,11 @@ namespace FeatherLine {
     void ScoreGraphic(float x,float y,int a,int b,int server,bool exhibition,float pulse){
         int previous=exhibition?0:duel.PreviousGames;
         bool lastComplete=exhibition?a==21:duel.Score.GameOver;
-        string other=exhibition?"LIN":FriendTag;
+        string other=exhibition?"LIN":AwayTeam;
         bool ranked=touring && !exhibition;
-        float nearWidth=NameWidth(PlayerTag),farWidth=NameWidth(other);
-        float column=x+65+Mathf.Max(nearWidth,farWidth)+(ranked?40:0)+70;
+        float nearWidth=NameWidth(HomeTeam),farWidth=NameWidth(other);
+        bool cards=!exhibition && (duel.CallA>=DelayCall.Yellow || duel.CallB>=DelayCall.Yellow);
+        float column=x+65+Mathf.Max(nearWidth,farWidth)+(ranked?40:0)+(cards?98:70);
         const float widthLive=60;
         float right=column+previous*54+widthLive;
         KeyPoint(x,ref y,exhibition?(a==20?"GAME POINT":""):duel.Score.Banner,exhibition);
@@ -119,8 +120,9 @@ namespace FeatherLine {
             Fill(x,top,TeamStripWidth,RowHeight,TeamColor(i));
             AssociationFlag(x+18,top+(RowHeight-25.5f)/2,ranked?WorldTour.Association(i==0?nearId:farId):0);
             float width=i==0?nearWidth:farWidth;
-            Type(x+64,top-1,width,RowHeight,i==0?PlayerTag:other,NameSize,brand,Color.white);
+            Type(x+64,top-1,width,RowHeight,i==0?HomeTeam:other,NameSize,brand,Color.white);
             if(ranked)Type(x+68+width,top,40,RowHeight,i==0?nearRank:farRank,22,codeFont,new Color32(206,229,251,255));
+            if(cards)DisciplineCard(column-76,top+10,i==0?duel.CallA:duel.CallB);
             if(!lastComplete && server==i)Art(serveMark,column-25-i*16,top+(RowHeight-24)/2,16,24,Wire);
         }
         // One column per finished game; the cyan column is always the current score.

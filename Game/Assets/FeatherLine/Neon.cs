@@ -31,10 +31,6 @@ namespace FeatherLine {
             }
             vignette=SurfaceMap(w,h,colors);
         }
-        void Theatre(){
-            Art(vignette,0,0,canvasW,canvasH,Color.white);
-            Art(fade,0,0,Mathf.Max(860,canvasW*.67f),canvasH,new Color(.022f,.024f,.054f,.94f));
-        }
         void Portrait(float t){
             float slide=quiet?0:Mathf.Sin(t*.63f);
             Vector3 center=player.position+Vector3.up*1.26f;
@@ -53,7 +49,7 @@ namespace FeatherLine {
                     a="输出分辨率";b=Screen.width+" × "+Screen.height;
                     c=sync?"垂直同步已开启":frameCaps[cap]<0?"帧率不限":"帧率上限    "+frameCaps[cap]+" FPS";break;
                 case 1:
-                    a="单打比赛";b=levels[difficulty];c=adaptive?"电脑会根据连续得分调整难度。":"电脑使用固定难度。";break;
+                    a="人机比赛";b=levels[difficulty];c=adaptive?"电脑会根据连续得分调整难度。":"电脑使用固定难度。";break;
                 case 2:
                     int n=0;foreach(bool on in hints)if(on)n++;
                     a="击球辅助";b="已开启 "+n+" 项";c="比赛中按 H 可显示或隐藏辅助提示。";break;
@@ -110,11 +106,10 @@ namespace FeatherLine {
         }
         void SettingsPanel(){
             float x=SettingsX,y=SettingsY;
-            Theatre();
             Fill(0,0,canvasW,canvasH,new Color(.027f,.04f,.076f,.956f));
             Grid(x+886,y+173,386,328,.11f);
             Type(x,y,310,61,"设置",43,ui,Ivory,TextAnchor.MiddleLeft,true);
-            Type(x+112,y+10,380,42,"FeatherLine    /    "+Application.version,18,codeFont,Frost);
+            Type(x+112,y+10,380,42,"FeatherLine    /    v"+DisplayVersion,18,codeFont,Frost);
             Keys(x+820,y+8,451,42,"Q   /   E    切换分类",19,ui,Ice,TextAnchor.MiddleRight);
             Fill(x,y+67,1272,1,Alpha(Frost,.28f));Glow(x,y+66,46,Wire,.45f);
             for(int i=0;i<tabs.Length;i++){
@@ -149,7 +144,7 @@ namespace FeatherLine {
             Type(right+reveal,y+190,386,54,labels08[key],27,ui,Ivory,TextAnchor.MiddleLeft,true);
             if(key==24 || key==26 || key==32){
                 string[] lines=key==32?new[]{"精彩回合结束后自动播放慢镜头。","好友对战由房主控制。关闭后仍可","在赛后按 G 回看。"}:
-                    new[]{key==24?"单打和自由训练使用这个名字。":"好友会在比分牌和球衣上看到名字。","输入 1 至 10 个英文字母。","按 Enter 保存，清空后按 Enter 恢复默认。"};
+                    new[]{key==24?"单打、双打和自由训练使用这个名字。":"好友会在比分牌和球衣上看到名字。","输入 1 至 10 个英文字母。","按 Enter 保存，清空后按 Enter 恢复默认。"};
                 for(int i=0;i<lines.Length;i++)Keys(right+reveal,y+262+i*36,380,34,lines[i],19,ui,Frost);
             }else{
             var help=Block<Text>(right+reveal,y+262,380,229,Frost);

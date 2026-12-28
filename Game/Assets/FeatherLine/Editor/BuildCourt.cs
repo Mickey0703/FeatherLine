@@ -127,7 +127,7 @@ namespace FeatherLine.Editor
         public static void Mac(){
             var args=Environment.GetCommandLineArgs();
             string directory=Array.IndexOf(args,"-rallyPreview")>=0?"RallyMac":
-                Array.IndexOf(args,"-upscalePreview")>=0?"MetalFX09":"Mac100";
+                Array.IndexOf(args,"-upscalePreview")>=0?"MetalFX09":"Mac110";
             string folder=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Builds",directory));
             Directory.CreateDirectory(folder);
 #if UNITY_STANDALONE_OSX
@@ -172,14 +172,28 @@ namespace FeatherLine.Editor
             PlayerSettings.defaultScreenHeight=900;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
-            PlayerSettings.bundleVersion="1.0.0";
-            string target="Release100";
+            PlayerSettings.bundleVersion="1.1.0";
+            string target="Release110";
             string dir=Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds",target));
             Directory.CreateDirectory(dir);
             BuildReport report=BuildPipeline.BuildPlayer(new[]{ScenePath}, Path.Combine(dir,"FeatherLine.exe"),
                 BuildTarget.StandaloneWindows64, BuildOptions.None);
             if (report.summary.result!=BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
+            CompileUpdateHost(dir);
             Debug.Log("FeatherLine_BUILD_OK "+report.summary.outputPath);
+        }
+        static void CompileUpdateHost(string dir){
+            var compiler=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                "Microsoft.NET/Framework64/v4.0.30319/csc.exe");
+            string source=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Tools/UpdateHost.cs"));
+            var info=new System.Diagnostics.ProcessStartInfo(compiler,
+                "/nologo /codepage:65001 /target:winexe /optimize+ /out:FeatherLineUpdate.exe \""+source+"\""){
+                UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=dir,RedirectStandardOutput=true
+            };
+            using(var child=System.Diagnostics.Process.Start(info)){
+                string log=child.StandardOutput.ReadToEnd();child.WaitForExit();
+                if(child.ExitCode!=0)throw new Exception("Update helper: "+log);
+            }
         }
     }
 }

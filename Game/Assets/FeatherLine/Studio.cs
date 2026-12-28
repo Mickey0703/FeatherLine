@@ -136,8 +136,7 @@ namespace FeatherLine {
             return;
         }
         if(esc){human.Dress(activeCard);Open(Page.Home);return;}
-        if(Input.GetKeyDown(KeyCode.UpArrow))studioRow=(studioRow+12)%13;
-        if(Input.GetKeyDown(KeyCode.DownArrow))studioRow=(studioRow+1)%13;
+        studioRow=(studioRow+13+MenuStep())%13;
         int dir=Input.GetKeyDown(KeyCode.LeftArrow)?-1:Input.GetKeyDown(KeyCode.RightArrow)?1:0;
         if(dir!=0){
             if(studioRow>=10)studioRow=10+(studioRow-10+dir+3)%3;
@@ -239,7 +238,7 @@ namespace FeatherLine {
             }
             if(activeSlot!=1 || activeCard.tag!="ABCDEFGHIJ" || activeCard.hand!=1 || activeCard.line!=2 || activeCard.tension!=3)
                 throw new Exception("slot");
-            Open(Page.Home);SelectItem(0);
+            Open(Page.Home);SelectItem(0);SelectItem(0);
             if(duel.Home.PowerFactor<1.08 || PlayerTag!="ABCDEFGHIJ")throw new Exception("loadout");
             Capture("PlayerServe");
             Open(Page.Home);SelectItem(3);StudioAction(11,1);

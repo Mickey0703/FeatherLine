@@ -28,7 +28,11 @@ namespace FeatherLine
         public double RemoteX,RemoteZ;
         public void RemoteHit(Shot shot,double x,double z){
             if(!Friends)return;
-            if(State==RallyState.Serve && !Score.AServes)StartServe(shot==Shot.Clear);
+            if(State==RallyState.Serve && !Score.AServes && Toss==TossPhase.Done){
+                if(Tactical){
+                    if(z>=.01)RequestService(ServeType(shot,RemoteSprint),new V3(x,0,z));
+                }else StartServe(shot==Shot.Clear);
+            }
             else if(State==RallyState.Play)Away.Request(shot,x,z);
         }
         public bool Adaptive;
@@ -53,10 +57,18 @@ namespace FeatherLine
         int nearLevel=-1,nearStyle;
         bool judged,leave;
 
-        public Singles(bool aServes=true,int seed=47)
+        public Singles(bool aServes=true,int seed=47,Discipline discipline=Discipline.Standard,bool playFront=false)
         {
             Film=new RallyFilm();Score=new Match(aServes);
             Away.Guided=false;
+            Event=discipline;PlayFront=playFront;
+            Tactical=Event!=Discipline.Standard;
+            Tune(Home);Tune(Away);
+            if(Event>=Discipline.MensDoubles){
+                Partner=new Practice{Guided=false};RivalPartner=new Practice{Guided=false};
+                Home.Width=Away.Width=Partner.Width=RivalPartner.Width=Flight.DoublesWidth;
+                Tune(Partner);Tune(RivalPartner);
+            }
             preparation=new Random(seed^0x3471);rand=new Random(seed);execution=new Random(seed^0x51ae19);
             Prepare();
         }
@@ -69,6 +81,7 @@ namespace FeatherLine
         }
         void Prepare()
         {
+            ResetReadiness();
             double pause=State==RallyState.BetweenGames?42:State==RallyState.Interval?28:8;
             double rest=State==RallyState.BetweenGames?8:State==RallyState.Interval?4:0;
             Home.Rest(pause,rest);Away.Rest(pause,rest);
@@ -76,7 +89,13 @@ namespace FeatherLine
             RemoteX=RemoteZ=0;RemoteSprint=false;
             baited=false;
             int sign=Score.ServeRight?1:-1;
-            Place(Home,Score.AServes,sign);Place(Away,!Score.AServes,sign);
+            if(Doubles)PreparePairs(pause,rest,sign);
+            else {Place(Home,Score.AServes,sign);Place(Away,!Score.AServes,sign);}
+            if(Tactical)Receiver.Z=ReadyDepth;
+            if(Tactical && !Friends && Receiver!=Home){
+                Receiver.Z+=(rand.NextDouble()-.5)*.48;
+                Receiver.X=sign*(.85+rand.NextDouble()*.6);
+            }
             State=RallyState.Serve;Rally=0;Timer=0;Service=false;
         }
 
@@ -89,7 +108,10 @@ namespace FeatherLine
 
         public void Input(Shot shot,double x,double z)
         {
-            if(State==RallyState.Serve && Score.AServes)StartServe(shot==Shot.Clear);
+            if(Serving){
+                if(Tactical)Serve(ServeType(shot,false),new V3(x,0,z));
+                else StartServe(shot==Shot.Clear);
+            }
             else if(State==RallyState.Play)Home.Request(shot,x,z);
         }
         void StartServe(bool deep)
@@ -100,20 +122,29 @@ namespace FeatherLine
             p.Contact=path.Path[0].P;p.Stroke=deep?Shot.Clear:Shot.Drop;p.Swing=0;
             StartFlight(a,path);
         }
-        internal void StartFlight(bool a,Flight path)
+        internal void StartFlight(bool a,Flight path,Practice actor=null)
         {
             if(Rally==0)Film.Begin();
             State=RallyState.Play;LastA=a;Timer=0;Service=Rally==0;
             Rally++;Longest=Math.Max(Longest,Rally);
-            var striker=a?Home:Away;var receiver=a?Away:Home;
+            var striker=actor??(a?Home:Away);
+            if(Doubles)path.OnCourt(Width);
+            var incoming=path.Opposite();
+            hitter=striker;
+            receiver=Doubles?PickReceiver(incoming):a?Away:Home;
+            if(Doubles){
+                Cover(Other(striker),path);Cover(Other(receiver),incoming);
+                nearX=wantX=receiver.X;nearZ=wantZ=receiver.Z;
+            }
             TrackStroke(striker,path);
             receiver.NewBall();
-            striker.Path=path;receiver.Path=path.Opposite();
+            striker.Path=path;receiver.Path=incoming;
             striker.Phase=Stage.Returning;receiver.Phase=Stage.Incoming;
             receiver.Landing=receiver.Path.Last.P;
             striker.Time=receiver.Time=0;striker.Armed=receiver.Armed=null;
-            judged=leave=false;delay=.27+rand.NextDouble()*.12+(1-(!a && nearLevel>=0?nearLevel:Level))*.073;
+            judged=leave=false;delay=Reaction(receiver,receiver==Partner?PartnerLevel:!a && nearLevel>=0?nearLevel:Level);
             Film.Record(this,true);
+            if(Doubles)return;
             // A deep or wide recovery costs time. The computer must brake after its swing.
             if(nearLevel>=0 && (a || Service)){nearX=Home.X*.33;nearZ=-3.65;}
             if(!a || Service){wantX=Away.X*.33;wantZ=-3.65;}
@@ -122,10 +153,12 @@ namespace FeatherLine
         // Observe a launched shuttle only after the reaction delay. No player aim or queued strokes.
         void Track(Practice self,Practice other,Opponent brain,int tier,ref double wantX,ref double wantZ)
         {
-            int style=self==Home?nearStyle:AwayStyle;
+            int style=self==Home || self==Partner?nearStyle:AwayStyle;
             if(self.Phase==Stage.Returning && self.Swing>(style==Speed||style==NetPlay?.17:.28)){
                 wantX=brain.SideBias*(.22+.26*tier);
                 wantZ=brain.ReadDepth(other.Visible,tier);
+                if(Event==Discipline.MensSingles)wantZ-=.39;
+                if(Event==Discipline.WomensSingles)wantZ+=.32;
                 if(self.AttackRun>0 && self.Energy>24){
                     wantZ+=style==Attack?.95:.23;
                     if(self.AttackRun>=2)wantZ+=.18;
@@ -141,7 +174,8 @@ namespace FeatherLine
                 var forecast=Flight.Launch(s.P,s.V);
                 var estimate=forecast.Last.P;
                 double margin=(4-tier)*.012;
-                leave=Math.Abs(estimate.X)>Flight.HalfWidth+margin || estimate.Z< -Flight.End-margin || forecast.Result==Verdict.Net;
+                leave=Math.Abs(estimate.X)>Width+margin || estimate.Z< -Flight.End-margin || forecast.Result==Verdict.Net;
+                if(Tactical && Service && !InServiceBox(other.Path.Last.P))leave=true;
                 if(!Service && !leave && estimate.Z<0){
                     brain.Resolve(other.Deceived,self.VZ,wantZ,estimate.Z);
                     baited|=brain.Fooled;
@@ -180,6 +214,7 @@ namespace FeatherLine
             double direction=Math.Abs(other.X)>.75?Math.Sign(other.X):(rand.Next(2)==0?-1:1);
             double depth=-other.Z;
             double roll=rand.NextDouble();
+            if(Event!=Discipline.Standard && EventReply(self,other,rand.NextDouble(),tier))return;
             Shot choice=Shot.Clear;
             double z=5.15+rand.NextDouble()*.98;
             bool pressure=Math.Max(Score.A,Score.B)>=13;
@@ -190,7 +225,15 @@ namespace FeatherLine
             // receiver when a previous side preference is confirmed by movement.
             if(self==Away && Math.Abs(Brain.FamiliarSide)>.12 && other.VX*Brain.FamiliarSide<0 && roll<Math.Abs(Brain.FamiliarSide))
                 direction=Math.Sign(other.VX);
-            double x=direction*Math.Min(2.44,.78+.34*level+rand.NextDouble()*.91);
+            double x=direction*Math.Min(Width-.15,.78+.34*level+rand.NextDouble()*.91+(Doubles?.46:0));
+            // A pair can cover both back corners. Change depth and attack the
+            // tramlines instead of feeding the two waiting defenders.
+            if(Doubles && hit.Y>1.18 && roll>.87){
+                double line=(rand.Next(2)==0?-1:1)*(2.48+.42*rand.NextDouble());
+                if(hit.Y>=2.12 && self.Energy>18)self.Request(Shot.Smash,line,3.75+rand.NextDouble());
+                else self.Request(Shot.Drop,line,.58+.48*rand.NextDouble());
+                return;
+            }
             // Attack high returns immediately. Vary the line, including attacks at the moving player's body.
             double aggression=.15+.18*level;
             bool stretched=Math.Abs(other.X)>1.45 || other.Energy<35;
@@ -284,18 +327,41 @@ namespace FeatherLine
             self.Request(choice,x,z);
         }
 
-        internal Flight BotReturn(Practice player,int tier){
-            int control=nearLevel<0 && ErrorTier>=0?ErrorTier:tier;
+        // Both defenders must be deep before a floating stop is worth the risk.
+        internal bool ProtectNet(Practice striker,Practice rival){
+            if(striker.Armed!=Shot.Drop)return false;
+            double depth=-rival.Z;
+            if(Doubles)depth=Math.Min(depth,-Other(rival).Z);
+            if(depth>=5.35)return false;
+            var contact=striker.Ball.P;
+            if(depth<2.5){
+                // Play through or over the waiting net player.
+                if(contact.Y>1.42)striker.Request(Shot.Smash,striker.AimX,4.85);
+                else striker.Request(Shot.Clear,striker.AimX*.84,6.32);
+                return false;
+            }
+            striker.AimZ=Math.Max(striker.AimZ,depth<3?2.78:contact.Y<1.32?2.34:1.72);
+            return true;
+        }
+        internal Flight BotReturn(Practice player,int tier,bool fastDrop=false){
+            int control=nearLevel<0 && ErrorTier>=0 && player!=Partner?ErrorTier:tier;
             if(control<4 && execution.NextDouble()<Opponent.ErrorRate(control,player)){
                 // Miss the intended line before launch. The receiver can still play the shuttle.
                 double excess=.04+.22*execution.NextDouble();
                 if(player.AimZ>=5.4 && execution.NextDouble()<.65)player.AimZ=Flight.End+excess;
-                else player.AimX=(player.AimX<0?-1:1)*(Flight.HalfWidth+excess);
-                return Flight.Guided(player.Contact,player.Stroke,player.AimX,player.AimZ);
+                else player.AimX=(player.AimX<0?-1:1)*(Width+excess);
+                return Flight.StrokePath(player.Contact,player.Stroke,player.AimX,player.AimZ,true,0,null,Width);
+            }
+            if(fastDrop){
+                // Solve a low crossing rather than lofting a short target over the tape.
+                var drop=Flight.FlatReturn(player.Contact,Shot.Drop,player.AimX,player.AimZ,Variant.Basic,player.Backhand,Width);
+                if(drop.Clearance<=.28 && drop.Last.Time<1.15)return drop;
+                player.AimZ=3.38;player.Style=Variant.Block;
+                return Flight.FlatReturn(player.Contact,Shot.Drop,player.AimX,player.AimZ,Variant.Block,player.Backhand,Width);
             }
             Flight path=player.ReturnFlight();
             if(path.Result==Verdict.In && path.Clearance>=.025)return path;
-            return Flight.Guided(player.Contact,player.Stroke,player.AimX,player.AimZ);
+            return Flight.StrokePath(player.Contact,player.Stroke,player.AimX,player.AimZ,true,0,null,Width);
         }
 
         public void SkipBreak(){
@@ -304,15 +370,15 @@ namespace FeatherLine
 
         public void Continue()
         {
-            if(Home.Height>0 || Away.Height>0)return;
-            if(State==RallyState.BetweenGames){Score.NextGame();GameStats=new MatchStats();}
+            if(!Landed)return;
+            if(State==RallyState.BetweenGames){Score.NextGame();homeRight=awayRight=true;GameStats=new MatchStats();}
             else if(State!=RallyState.Interval && State!=RallyState.Point)return;
             Prepare();
         }
 
         void FinishPoint(Flight path)
         {
-            bool valid=Legal(path,Service,Score.ServeRight);
+            bool valid=Service && Tactical?path.Result==Verdict.In && InServiceBox(path.Last.P):Legal(path,Service,Score.ServeRight);
             WonA=LastA==valid;
             Reason=valid?Finish.Winner:path.Result==Verdict.Net?Finish.Net:
                 path.Result==Verdict.Out?Finish.Out:Finish.ServiceFault;
@@ -322,8 +388,16 @@ namespace FeatherLine
             Film.Complete(this,Reason,Level,baited);
             LastInsight=Film.Explanation;
             Brain.BetweenPoints(WonA,Adaptive);
-            Score.Point(WonA);Timer=0;
+            if(Doubles){
+                RotatePair();
+                Partner.Phase=RivalPartner.Phase=Stage.Rest;Partner.Armed=RivalPartner.Armed=null;
+            }
             Home.Phase=Away.Phase=Stage.Rest;Home.Armed=Away.Armed=null;
+            ReadySeconds=ReadyLimit;
+            AwardPoint();
+        }
+        void AwardPoint(){
+            Score.Point(WonA);Timer=0;
             if(Score.GameOver){
                 Games.Add(new GameScore(Score.A,Score.B));
                 State=Score.Finished?RallyState.Final:RallyState.BetweenGames;
@@ -337,18 +411,34 @@ namespace FeatherLine
         }
         public void Step(double x,double z,bool sprint)
         {
+            if(Toss!=TossPhase.Done)return;
             Timer+=Practice.Tick;
             if(State==RallyState.Serve){
-                if(!Friends && (!Score.AServes || nearLevel>=0) && Timer>=1.45)StartServe(rand.NextDouble()<.54);
+                if(Tactical)ServiceStep(x,z);
+                else if(!Friends && (!Score.AServes || nearLevel>=0) && Timer>=1.45)StartServe(rand.NextDouble()<.54);
                 return;
             }
             if(State!=RallyState.Play){
                 // Score is locked. Both players still need to land and finish their swings.
-                Home.Move(0,0,false);Away.Move(0,0,false);
+                SettlePlayers();
                 if((State==RallyState.Point && Timer>=1.55) ||
                     (BreakSeconds>0 && Remaining==0))Continue();
                 return;
             }
+            if(Doubles)PairStep(x,z,sprint);
+            else SingleStep(x,z,sprint);
+            Film.Record(this,false);
+            var last=Hitter;
+            if(Timer>=last.Path.Last.Time){FinishPoint(last.Path);return;}
+            var next=Defender;
+            int botLevel=next==Home?nearLevel:next==Partner?PartnerLevel:Friends?-1:Level;
+            if(botLevel>=0 && judged && !leave && next.Reached)Reply(next,last,botLevel,LastA?AwayStyle:nearStyle);
+            bool fastDrop=botLevel>=0 && next.Reached && ProtectNet(next,last);
+            if(!next.TryContact())return;
+            Flight path=botLevel>=0?BotReturn(next,botLevel,fastDrop):next.ReturnFlight();
+            StartFlight(!LastA,path,next);
+        }
+        void SingleStep(double x,double z,bool sprint){
             double ax=Home.X,az=Home.Z,bx=Away.X,bz=Away.Z;
             if(nearLevel>=0)Track(Home,Away,nearBrain,nearLevel,ref nearX,ref nearZ);
             else Home.Move(x,z,sprint);
@@ -356,15 +446,6 @@ namespace FeatherLine
             double da=Travel(Home,ax,az),db=Travel(Away,bx,bz);
             GameStats.A.Metres+=da;AllStats.A.Metres+=da;
             GameStats.B.Metres+=db;AllStats.B.Metres+=db;
-            Film.Record(this,false);
-            var hitter=LastA?Home:Away;
-            if(Timer>=hitter.Path.Last.Time){FinishPoint(hitter.Path);return;}
-            var next=LastA?Away:Home;
-            int botLevel=next==Home?nearLevel:Friends?-1:Level;
-            if(botLevel>=0 && judged && !leave && next.Reached)Reply(next,hitter,botLevel,next==Home?nearStyle:AwayStyle);
-            if(!next.TryContact())return;
-            Flight path=botLevel>=0?BotReturn(next,botLevel):next.ReturnFlight();
-            StartFlight(next==Home,path);
         }
     }
 }

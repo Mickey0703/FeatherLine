@@ -1,0 +1,187 @@
+using UnityEngine;
+using System.Collections;
+
+namespace FeatherLine {
+ public sealed partial class CourtView {
+    bool pairsCheck;
+    bool HasCaption(string value){
+        for(int i=0;i<itemCount;i++)
+            if(items[i] is UnityEngine.UI.Text t && t.text.Contains(value))return true;
+        return false;
+    }
+    IEnumerator PairProbe(){
+        var test=ProbePairs();
+        for(;;){
+            try{if(!test.MoveNext())yield break;}
+            catch(System.Exception ex){Debug.LogException(ex);Application.Quit(6);yield break;}
+            yield return test.Current;
+        }
+    }
+    void CheckFraming(){
+        void Visible(Vector3 point){
+            var v=eye.WorldToViewportPoint(point);
+            if(v.z<=0 || v.x<.01f || v.x>.99f || v.y<.01f || v.y>.99f)
+                throw new System.Exception("camera "+point+" -> "+v);
+        }
+        foreach(bool wide in new[]{false,true}){
+            broadcast=wide;
+            foreach(float aspect in new[]{1.3333f,1.6f,1.7778f}){
+                eye.aspect=aspect;
+                var path=Flight.Guided(Flight.Origin,Shot.Clear,3.03,6.6);
+                var incoming=path.Opposite();
+                foreach(Flight f in new[]{path,incoming}){
+                    for(double t=0;t<f.Last.Time;t+=.035){
+                        Vector3 p=World(f.At(t).P);PairCamera(p,t==0);
+                        Visible(p);
+                        foreach(float x in new[]{-3.45f,3.45f}){
+                            Visible(new Vector3(x,0,-7.28f));Visible(new Vector3(x,2.64f,7.28f));
+                        }
+                    }
+                }
+            }
+        }
+        eye.ResetAspect();broadcast=false;Present(true);Debug.Log("PAIR_FRAMING_PASS");
+    }
+    void CheckMenus(){
+        quiet=false;demoClock=10;
+        if(RepeatRow(1,0,true)!=1 || RepeatRow(1,.3f,false)!=0 || RepeatRow(1,.35f,false)!=1 ||
+           RepeatRow(1,.4f,false)!=0 || RepeatRow(1,.46f,false)!=1 || RepeatRow(-1,.47f,true)!=-1 ||
+           RepeatRow(0,.48f,false)!=0)throw new System.Exception("repeat");
+        foreach(Page test in new[]{Page.Quick,Page.Home,Page.Settings,Page.Home,Page.Help,Page.Home,Page.Career,Page.Home}){
+            Open(test);demoClock+=.1f;PaintUI();
+            if(!sliding || currentPage.alpha<=0 || previousPage.alpha<=0 ||
+               ((RectTransform)currentPage.transform).anchoredPosition!=Vector2.zero || backdrop.GetSiblingIndex()!=0 || !backdrop.gameObject.activeSelf)
+                throw new System.Exception("transition "+test);
+            demoClock+=.2f;PaintUI();
+            if(sliding || currentPage.alpha!=1 || previousPage.gameObject.activeSelf)throw new System.Exception("settle");
+        }
+        demoClock=-1;quiet=true;Debug.Log("NAVIGATION_PASS");
+    }
+    void PortraitCheck(int mode){
+        overlay.enabled=false;
+        int i=0;
+        foreach(var actor in new[]{human,partnerFigure,opponent,rivalFigure}){
+            var face=actor.root.Find("Head");
+            eye.transform.position=face.position+face.forward*.72f+face.right*.15f;
+            eye.transform.LookAt(face.position);eye.fieldOfView=32;
+            Capture("Portrait"+mode+"-"+(++i));
+        }
+        overlay.enabled=true;Present(true);
+    }
+    IEnumerator ProbePairs(){
+        yield return new WaitForSecondsRealtime(.65f);
+        quiet=true;instantKeys=true;pref="fl110.test.";
+        Open(Page.Home);Measure();yield return null;yield return null;Capture("Menu110");
+        Open(Page.Settings);SwitchTab(3);selected=9;yield return null;yield return null;Capture("FloorOptions");Open(Page.Home);CheckMenus();
+        SelectItem(4);yield return null;Capture("Career110");SelectItem(2);
+        if(page!=Page.Home || selected!=4)throw new System.Exception("career return");
+        SelectItem(0);yield return null;Capture("Quick110");SelectItem(5);
+        if(page!=Page.Home || selected!=0)throw new System.Exception("quick return");
+        for(int mode=1;mode<=4;mode++){
+            SelectItem(0);
+            selected=Mathf.Min(4,mode+1);playFront=mode==4;
+            if(mode==4){Lobby();Capture("Mixed110");}
+            SelectItem(selected);
+            if(!Pairs || duel.Toss!=TossPhase.Free || (mode==2)!=WomensEvent || (mode>=3)!=Mixed ||
+                duel.FrontPlayer(practice)!=playFront)throw new System.Exception("menu");
+            if(mode==1)CheckFraming();
+            yield return null;
+            Capture("Toss"+mode);
+            duel.Choose(duel.HomeChooses,duel.HomeChooses?TossChoice.Serve:TossChoice.Receive);
+            duel.Choose(duel.HomeChooses,TossChoice.EndB);
+            Present(true);UpdateBoards();yield return null;Capture("Serve"+mode);
+            if(mode==1){
+                if(clockLast!=25 || !clockAtlas)throw new System.Exception("clock");
+                quiet=false;clockFade=0;UpdateBoards(.16f);
+                if(Mathf.Abs(clockFade-.5f)>.001f)throw new System.Exception("fade in");
+                UpdateBoards(.16f);quiet=true;
+                for(int k=0;k<3;k++){
+                    courtDetail=k;ApplyOptions(false);Capture("Floor"+k);
+                    if(perimeter.GetFloat("_DetailLevel")!=k || rubber.GetFloat("_DetailLevel")!=k)throw new System.Exception("floor");
+                }
+                duel.AdvanceClock(12);UpdateBoards();Capture("Ready13");
+                eye.transform.position=new Vector3(0,3.6f,8.9f);
+                eye.transform.LookAt(new Vector3(0,1.1f,0));Capture("ClockReverse");
+                Present(true);
+                duel.AdvanceClock(13);UmpireUpdate();
+                if(umpire.clip!=rulings[0])throw new System.Exception("reminder");
+                duel.AdvanceClock(5);UmpireUpdate();UpdateBoards();Capture("Yellow");
+                if(umpire.clip!=rulings[1])throw new System.Exception("warning");
+                if(!duel.AdvanceClock(5))throw new System.Exception("penalty");
+                UmpireUpdate();
+                if(umpire.clip!=rulings[2])throw new System.Exception("fault");
+                quiet=false;Present(true);UpdateBoards(.16f);Capture("FadeHalf");
+                if(clockTile!=5 || Mathf.Abs(clockFade-.5f)>.001f)throw new System.Exception("fade");
+                UpdateBoards(.16f);Capture("Red");
+                foreach(var board in serviceScreens)if(board.HasPropertyBlock())throw new System.Exception("ad restore");
+                if(serviceScreens.Count!=3)throw new System.Exception("screen count");
+                var local=duel;
+                var host=new Singles();host.FriendMatch(1);host.BeginToss(true);
+                host.Choose(true,TossChoice.Serve);host.Choose(false,TossChoice.EndA);
+                duel=new Singles();duel.FriendMatch(1);
+                foreach(var delay in new[]{25,5,5}){
+                    host.AdvanceClock(delay);
+                    byte[] state=host.Snapshot();duel.Mirror(state);
+                    if(!UmpireUpdate() || announcedHome)throw new System.Exception("guest call");
+                    duel.Mirror(state);
+                    if(UmpireUpdate())throw new System.Exception("duplicate call");
+                }
+                duel=local;umpire.Stop();
+                Debug.Log("UMPIRE_SCREEN_PASS");
+                quiet=true;
+                duel.Continue();Present(true);
+                if(duel.Score.B!=1 || duel.Film.Total!=0)throw new System.Exception("penalty score");
+                Rematch(47);Present(true);UpdateBoards();
+                Debug.Log("CLOCK_VIEW_PASS");
+            }
+            if(mode<=2)PortraitCheck(mode);
+            if(!duel.Serving || !HasCaption("偷后场"))throw new System.Exception("strip");
+            Hit(Shot.Drop);Present(false);PaintUI();
+            if(System.Math.Abs(LiveRate-.85)>.001)throw new System.Exception("pair rate");
+            if(HasCaption("偷后场") || duel.State!=RallyState.Play)throw new System.Exception("stale strip");
+            // End the serve unreturned to exercise a second serve from the other court.
+            duel.Timer=duel.Hitter.Path.Last.Time;
+            duel.Step(0,0,false);duel.Continue();
+            Present(true);PaintUI();
+            if(!duel.Serving || duel.Score.ServeRight || !HasCaption("偷后场"))throw new System.Exception("repeat");
+            Hit(Shot.Clear);
+            duel.StartFlight(false,Flight.Guided(Flight.Origin,Shot.Clear,-2.38,mode==3?1.4:5.1));
+            if(duel.Defender!=duel.Partner)throw new System.Exception("cover");
+            Present(true);Capture("Cover"+mode);
+            if(!HasCaption("搭档接球") || HasCaption("偷后场"))throw new System.Exception("partner HUD");
+            EnterFilm();Capture("Film"+mode);LeaveFilm();
+            Open(Page.Home);
+            if(Pairs || partnerFigure.root.gameObject.activeSelf || rivalFigure.root.gameObject.activeSelf)
+                throw new System.Exception("pair cleanup");
+            Debug.Log("PAIR_VIEW_PASS "+mode);
+            yield return null;
+        }
+        SelectItem(0);SelectItem(1);
+        if(Pairs || !WomensEvent || FirstRival!="MEI")throw new System.Exception("women");
+        Open(Page.Home);
+        SelectItem(0);SelectItem(0);
+        if(Pairs || duel.Toss!=TossPhase.Free)throw new System.Exception("singles");
+        duel.Choose(duel.HomeChooses,duel.HomeChooses?TossChoice.Serve:TossChoice.Receive);
+        duel.Choose(duel.HomeChooses,TossChoice.EndA);Present(true);UpdateBoards();Capture("Singles110");
+        if(clockLast!=25)throw new System.Exception("singles clock");
+        var expected=new Vector3((float)practice.X*.74f+.64f,2.72f,Mathf.Min(-7.75f,(float)practice.Z-4.45f));
+        if(Vector3.Distance(expected,eye.transform.position)>.001f || eye.fieldOfView<60.999f)
+            throw new System.Exception("singles baseline camera");
+        Debug.Log("SINGLES_BASELINE_PASS "+eye.transform.position+" fov="+eye.fieldOfView);
+        if(!HasCaption("偷后场"))throw new System.Exception("singles strip");
+        Hit(Shot.Smash);Present(false);PaintUI();
+        if(System.Math.Abs(LiveRate-.85)>.001)throw new System.Exception("single rate");
+        if(HasCaption("偷后场"))throw new System.Exception("singles flight");
+        duel.StartFlight(false,Flight.Guided(Flight.Origin,Shot.Clear,0,5.1));
+        duel.Timer=duel.Hitter.Path.Last.Time;duel.Step(0,0,false);duel.Continue();
+        for(int tick=0;tick<60;tick++)duel.Step(1,1,false);
+        Present(true);UpdateBoards();Capture("Receive110");
+        var feet=new Vector4[2];human.Feet(feet,0);
+        if(feet[0].x>=-.11f || feet[1].x>=-.11f || HasCaption("偷后场") ||
+           !HasCaption("调整接发站位") || practice.Z<=-3.42)
+            throw new System.Exception("receive position");
+        Debug.Log("DOUBLES_VIEW_PASS");
+        Application.Quit(0);
+    }
+ }
+}

@@ -137,7 +137,7 @@ namespace FeatherLine
             Measure();Lobby();
             if(Input.GetKeyDown(KeyCode.Escape)){if(confirmRestore){confirmRestore=false;campusNotice="";}else LeaveCampus();return;}
             int old=campusRow;
-            int d=Input.GetKeyDown(KeyCode.UpArrow)?-1:Input.GetKeyDown(KeyCode.DownArrow)?1:0;
+            int d=MenuStep();
             campusRow=(campusRow+d+CampusRows)%CampusRows;
             bool click=Input.GetMouseButtonDown(0),go=Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter);
             var m=Input.mousePosition;

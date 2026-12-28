@@ -139,7 +139,8 @@ namespace FeatherLine
                 for(int i=-18;i<=18;i++)if(i%8!=0)Crowd(new Vector3(.55f*i,y,z));
             }
             Box("Rear fascia",dark,0,.48f,-10.64f,21,.96f,.22f);
-            for(int i=-4;i<=4;i++)Board(transform,i*2.16f,.48f,-10.51f,2.14f,.84f,180,i%2==0?"Final":"Club");
+            for(int i=-4;i<=4;i++)
+                Board(transform,i*2.16f,.48f,-10.51f,2.14f,.84f,180,i%2==0?"Final":"Club",i==-2);
             Box("Rear guide",blue,0,4.65f,-14.96f,21,.04f,.08f);
             foreach(var group in seating){
                 var mesh=new Mesh{indexFormat=IndexFormat.UInt32};

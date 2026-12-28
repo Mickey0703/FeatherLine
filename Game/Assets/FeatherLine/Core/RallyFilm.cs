@@ -6,7 +6,9 @@ namespace FeatherLine
     {
         public struct Frame
         {
-            public Practice A,B;
+            public Practice A,B,Partner,RivalPartner;
+            public Practice Striker {get{return A.Phase==Stage.Returning?A:B.Phase==Stage.Returning?B:
+                Partner!=null && Partner.Phase==Stage.Returning?Partner:RivalPartner??B;}}
             public double Time;
             public int Rally;
         }
@@ -28,7 +30,7 @@ namespace FeatherLine
         public Point Get(int i){return points[i];}
         public readonly double[,] PositionTime=new double[2,20];
         void AddTime(int side,Practice p,double seconds){
-            int column=Math.Max(0,Math.Min(3,(int)((p.X/5.18+.5)*4)));
+            int column=Math.Max(0,Math.Min(3,(int)((p.X/(2*p.Width)+.5)*4)));
             int row=Math.Max(0,Math.Min(4,(int)(-p.Z/6.7*5)));
             PositionTime[side,row*4+column]+=seconds;
         }
@@ -78,6 +80,7 @@ namespace FeatherLine
         public void Record(Singles game,bool strike){
             if(!strike && ++ticks%4!=0)return;
             tape.Add(new Frame{A=game.Home.Snapshot(),B=game.Away.Snapshot(),
+                Partner=game.Doubles?game.Partner.Snapshot():null,RivalPartner=game.Doubles?game.RivalPartner.Snapshot():null,
                 Time=ticks*Practice.Tick,Rally=game.Rally});
         }
         public Frame At(double seconds){return last[IndexAt(seconds)];}
@@ -95,10 +98,12 @@ namespace FeatherLine
             int i=IndexAt(seconds);
             var frame=last[i];
             frame.A=frame.A.Snapshot();frame.B=frame.B.Snapshot();
+            if(frame.Partner!=null){frame.Partner=frame.Partner.Snapshot();frame.RivalPartner=frame.RivalPartner.Snapshot();}
             if(i+1<Count){
                 var next=last[i+1];
                 double u=Math.Max(0,Math.Min(1,(seconds+last[0].Time-frame.Time)/Math.Max(.000001,next.Time-frame.Time)));
                 Blend(frame.A,next.A,u);Blend(frame.B,next.B,u);
+                if(frame.Partner!=null){Blend(frame.Partner,next.Partner,u);Blend(frame.RivalPartner,next.RivalPartner,u);}
             }
             return frame;
         }
@@ -134,10 +139,10 @@ namespace FeatherLine
             Record(game,true);
             last=tape.ToArray();
             PlayedLevel=level;Misread=wrong;
-            var attacker=game.LastA?game.Home:game.Away;
-            var defender=game.LastA?game.Away:game.Home;
+            var attacker=game.Hitter;
+            var defender=game.Defender;
             var path=attacker.Path;
-            double wide=Math.Abs(path.Last.P.X)-Flight.HalfWidth;
+            double wide=Math.Abs(path.Last.P.X)-game.Width;
             double deep=path.Last.P.Z-Flight.End;
             string who=game.LastA?"玩家":"电脑";
             if(reason==Finish.Net) Explanation=who+"下网，触网点低于网带 "+(-path.Clearance*100).ToString("F0")+" 厘米";
@@ -161,7 +166,7 @@ namespace FeatherLine
             foreach(var frame in last){
                 if(frame.Rally==seen)continue;
                 seen=frame.Rally;
-                var hit=frame.A.Phase==Stage.Rest?attacker:frame.A.Phase==Stage.Returning?frame.A:frame.B;
+                var hit=frame.A.Phase==Stage.Rest?attacker:frame.Striker;
                 peak=Math.Max(peak,Singles.SmashSpeed(hit,hit.Path,seen==1));
                 chain|=hit.AttackRun>=2;
                 skill|=hit.Style==Variant.Spin || hit.Style==Variant.Cross || hit.Style==Variant.Block;
@@ -169,6 +174,7 @@ namespace FeatherLine
             for(int i=1;i<last.Length;i++){
                 double dt=Math.Max(0,last[i].Time-last[i-1].Time);
                 AddTime(0,last[i-1].A,dt);AddTime(1,last[i-1].B,dt);
+                if(game.Doubles){AddTime(0,last[i-1].Partner,dt);AddTime(1,last[i-1].RivalPartner,dt);}
             }
             bool missedEasy=defender.HadWindow && !defender.Commanded && defender.Energy>25 &&
                 attacker.Stroke!=Shot.Smash && !wrong;

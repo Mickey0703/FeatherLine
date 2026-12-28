@@ -51,12 +51,12 @@ namespace FeatherLine {
         public void SettlePoint(double dt){
             if(State==RallyState.Play || State==RallyState.Serve)return;
             double end=Timer+dt;
-            while(Timer<end && (Timer<.35 || !Home.Settled || !Away.Settled)){
-                Home.Move(0,0,false);Away.Move(0,0,false);
+            while(Timer<end && !PointSettled){
+                SettlePlayers();
                 Timer+=Practice.Tick;
             }
         }
-        public bool PointSettled {get{return Timer>=.35 && Home.Settled && Away.Settled;}}
+        public bool PointSettled {get{return Timer>=.35 && Home.Settled && Away.Settled && (!Doubles || Partner.Settled && RivalPartner.Settled);}}
         public MatchStats GameStats=new MatchStats(),AllStats=new MatchStats();
         bool underPressure;
         public static int SmashSpeed(Practice hitter,Flight path,bool serve){

@@ -44,6 +44,7 @@ namespace FeatherLine {
             int kit=id%4;
             if(kit==displayCard.kit)kit=(kit+1)%4;
             opponent.Dress(new PlayerCard{tag=FriendTag,kit=kit,bat=id%3,build=1+id%2},touring?WorldTour.Association(farId):0);
+            if(singles && !lab && discipline!=Discipline.Standard)SetLineup(true);
         }
     }
     void BeginName(int id){

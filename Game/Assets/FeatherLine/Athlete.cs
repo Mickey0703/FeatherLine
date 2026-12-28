@@ -29,7 +29,7 @@ namespace FeatherLine
         void CreatePlayer()
         {
             human=new Figure(this,false);
-            opponent=new Figure(this,true);
+            opponent=new Figure(this,true,1);
             opponent.root.gameObject.SetActive(false);
         }
         sealed class Figure
@@ -78,12 +78,53 @@ namespace FeatherLine
             }
             return true;
         }
+        Transform tie,pony;
+        bool womenKit;
+        readonly int faceSlot;
+        Vector3 kitScale=Vector3.one;
+        public void MatchLook(CourtView court,bool women,bool bun){
+            womenKit=women;
+            if(previousTag!=null)model.Shape(previousTag,women,faceSlot);
+            body.localScale=women?new Vector3(.91f,1,.94f):kitScale;
+            head.localScale=women?new Vector3(.93f,.98f,.96f):Vector3.one;
+            if(women && tie==null){
+                tie=Joint(head,"Tied hair");
+                var hair=court.Surface(0x211E23,.14f);
+                court.Part(tie,"Gather",hair,0,.077f,-.076f,.155f,.14f,.124f);
+                court.Part(tie,"Tie",trim,0,.132f,-.122f,.106f,.06f,.087f);
+                if(bun)court.Part(tie,"Bun",hair,0,.158f,-.119f,.113f,.102f,.107f);
+                else {
+                    pony=Joint(tie,"Ponytail");
+                    pony.localPosition=new Vector3(0,.135f,-.132f);
+                    var tail=court.Part(pony,"Tail",hair,0,0,0,1,1,1);
+                    var mesh=Sections("Ponytail",new[]{
+                        new Vector3(-.275f,.004f,.006f),new Vector3(-.245f,.017f,.014f),
+                        new Vector3(-.19f,.028f,.024f),new Vector3(-.12f,.038f,.033f),
+                        new Vector3(-.065f,.044f,.042f),new Vector3(-.02f,.043f,.042f),
+                        new Vector3(.012f,.033f,.029f),new Vector3(.022f,.009f,.009f)},32);
+                    var vertices=mesh.vertices;
+                    for(int j=0;j<vertices.Length;j++){
+                        var v=vertices[j];
+                        float u=Mathf.Clamp01(-v.y/.275f);
+                        float fold=1+.055f*Mathf.Sin(j*2*Mathf.PI*9/32+u*3);
+                        v.x*=fold;
+                        v.z=v.z*fold-.045f*Mathf.Sin(2.25f*u)-.016f*Mathf.Sin(5*u);
+                        vertices[j]=v;
+                    }
+                    mesh.vertices=vertices;mesh.RecalculateNormals();mesh.RecalculateBounds();
+                    tail.GetComponent<MeshFilter>().sharedMesh=mesh;
+                }
+            }
+            if(tie!=null)tie.gameObject.SetActive(women);
+        }
         public void Dress(PlayerCard card,int association=0){
             var code=WorldTour.Countries[association];
             topKit.SetVector("_Association",new Vector4(code[0]-'A',code[1]-'A',code[2]-'A',association));
             left=card.hand==1;
-            body.localScale=new Vector3(1+card.build*.055f,1,1+card.build*.045f);
+            kitScale=new Vector3(1+card.build*.055f,1,1+card.build*.045f);
+            if(!womenKit)body.localScale=kitScale;
             if(previousTag==card.tag && previousBat==card.bat && previousLine==card.line && previousKit==card.kit)return;
+            model.Shape(card.tag,womenKit,faceSlot);
             previousTag=card.tag;previousBat=card.bat;previousLine=card.line;previousKit=card.kit;
             paint.color=new Color32[]{new Color32(235,249,108,255),new Color32(255,83,59,255),new Color32(71,238,255,255)}[card.bat];
             cord.color=new Color32[]{new Color32(241,244,250,255),new Color32(255,193,83,255),new Color32(123,245,222,255)}[card.line];
@@ -94,9 +135,9 @@ namespace FeatherLine
             topKit.SetVector("_Letters",ids[0]);topKit.SetVector("_LettersB",ids[1]);topKit.SetVector("_LettersC",ids[2]);
             topKit.SetFloat("_Length",card.tag.Length);
         }
-        public Figure(CourtView court,bool away)
+        public Figure(CourtView court,bool away,int slot=0)
         {
-            this.away=away;
+            this.away=away;faceSlot=slot;
             Transform player=root=Joint(court.transform,away?"Rival":"Athlete");
             if(away)player.localRotation=Quaternion.Euler(0,180,0);
             Material Surface(int rgb)=>court.Surface(rgb);
@@ -111,7 +152,7 @@ namespace FeatherLine
             body=Joint(player,"Chest");hip=Joint(player,"Hips");head=Joint(player,"Head");
             Part(hip,"Shorts",black,0,0,0,.39f,.30f,away?.29f:.265f);
             var portrait=Portrait("Complexion",0);
-            if(away)portrait.SetColor("_Tint",new Color(.90f,.82f,.77f));
+
             var shirt=Part(body,"Shirt",jersey,0,0,0,1,1,1);
             knit=new Knit(body,hip,shirt);
             // The pattern follows the actual jersey UVs, including the curved shoulder and hem.
@@ -119,9 +160,9 @@ namespace FeatherLine
             var cloth=new Material(fabric);cloth.color=Color.white;cloth.mainTexture=print;cloth.SetFloat("_Jersey",1);cloth.SetTexture("_Detail",weave);
             shirt.GetComponent<MeshRenderer>().sharedMaterial=cloth;
             neck=Joint(player,"Neck");
-            model=new HeadRig(head,body,portrait,away);
+            model=new HeadRig(head,body,portrait);
             if(away){
-                var band=Part(head,"Headband",black,0,.054f,-.006f,.193f,.028f,.237f,PrimitiveType.Cylinder);
+                var band=Part(head,"Headband",black,0,.056f,.002f,.201f,.021f,.248f,PrimitiveType.Cylinder);
                 band.localRotation=Quaternion.Euler(-4,0,0);
                 Part(band,"Binding",accent,0,.69f,0,1.008f,.066f,1.008f,PrimitiveType.Cylinder);
             }
@@ -298,6 +339,10 @@ namespace FeatherLine
                 head.localRotation=Quaternion.Slerp(head.localRotation,
                     Quaternion.Euler(Mathf.Clamp(pitch,-39,29),Mathf.Clamp(aim,-50,50),0),look*.74f);
             }
+            if(womenKit && pony!=null){
+                float sway=8*Mathf.Sin(phase)*gait-5*v.x;
+                pony.localRotation=Quaternion.Euler(18+3*v.z+14*jump,0,sway);
+            }
             if(trophy.HasValue)head.localRotation=Quaternion.Euler(10-25*raise.lift,raise.centre.x*130,0);
             if(idleTime.HasValue)head.localRotation=Quaternion.Euler(-7,20+9*Mathf.Sin(idleTime.Value*2),3);
             for(int i=0;i<2;i++){
@@ -327,8 +372,8 @@ namespace FeatherLine
                 foot.x=root.x+flat.x;foot.z=root.z+flat.y;
                 Vector3 kneePole=new Vector3(sign*.38f+direction.x*gait*.48f,0,1);
                 Vector3 knee=Bend(root,foot,.433f,kneePole);
-                l.legSkin.Fit(root,knee,foot,kneePole,Mathf.Clamp01(move*.56f+crouch+absorb));
-                Bone(l.thigh,root,Vector3.Lerp(root,knee,.61f),away?.18f:.172f);
+                l.legSkin.Fit(root,knee,foot,kneePole,Mathf.Clamp01(move*.56f+crouch+absorb),womenKit);
+                Bone(l.thigh,root,Vector3.Lerp(root,knee,womenKit?.54f:.61f),womenKit?.159f:away?.18f:.172f);
                 l.sock.localRotation=Quaternion.FromToRotation(Vector3.up,knee-foot);
                 l.sock.localPosition=Vector3.Lerp(foot,knee,.23f);
                 float cuff=.105f;
@@ -338,7 +383,7 @@ namespace FeatherLine
                 l.shoe.localRotation=l.sole.localRotation=Quaternion.Euler(toe+18*jump,
                     sign*(12+split*6)+direction.x*gait*22+handSide*prep*28,0);
                 l.sole.localPosition=l.shoe.localPosition-l.shoe.localRotation*Vector3.up*.051f;
-                Vector3 shoulder=body.localPosition+body.localRotation*new Vector3(.213f*sign,.405f,0);
+                Vector3 shoulder=body.localPosition+body.localRotation*new Vector3((womenKit?.192f:.213f)*sign,.405f,0);
                 bool hitting=i==(left?0:1);
                 if(hitting)shoulder+=stroke.extend*new Vector3(0,.054f*stroke.high,.063f);
                 Vector3 hand=shoulder+new Vector3(.136f*sign,-.207f-move*.084f,.394f+step*.152f);
@@ -379,7 +424,7 @@ namespace FeatherLine
                 Vector3 elbow=Bend(shoulder,hand,.322f,pole);
                 if(trophy.HasValue)Debug.Assert((hand-shoulder).sqrMagnitude<.64f*.64f,"Cup grip outside bent arm reach");
                 elbows[i]=elbow;
-                l.armSkin.Fit(shoulder,elbow,hand,pole,hitting?stroke.extend:prep);
+                l.armSkin.Fit(shoulder,elbow,hand,pole,hitting?stroke.extend:prep,womenKit);
                 l.shoulderPanel.Fit(shoulder,elbow);
                 l.band.localPosition=Vector3.Lerp(elbow,hand,.82f);
                 l.band.localRotation=Quaternion.FromToRotation(Vector3.up,hand-elbow);

@@ -9,7 +9,28 @@ namespace FeatherLine
         readonly AudioClip[] shoes=new AudioClip[8];
         readonly AudioClip[] reactions=new AudioClip[5];
         Transform reachZone;
-        AudioSource theme,stands;
+        AudioSource theme,stands,umpire;
+        AudioClip[] rulings;
+        DelayCall announced;
+        bool announcedHome;
+        int announcedRound;
+        bool UmpireUpdate(){
+            if(!umpire)return false;
+            if(!singles || duel==null || (page!=Page.Play && !paused)){
+                if(umpire.isPlaying)umpire.Stop();
+                announced=DelayCall.None;return false;
+            }
+            if(announcedRound!=duel.Round){
+                umpire.Stop();announced=DelayCall.None;announcedRound=duel.Round;
+            }
+            if(duel.Notice<=0){announced=DelayCall.None;return false;}
+            if(duel.LastCall==DelayCall.None || paused || viewing || lab || feature)return false;
+            // Repeated network snapshots must not restart an announcement.
+            if(announced==duel.LastCall && announcedHome==duel.CalledHome)return false;
+            announced=duel.LastCall;announcedHome=duel.CalledHome;
+            umpire.clip=rulings[(int)announced-1];umpire.Play();
+            return true;
+        }
         readonly Footfalls nearFoot=new Footfalls(),farFoot=new Footfalls();
         int applauseIndex,cheerIndex;
         static AudioClip Sound(string name){
@@ -28,6 +49,7 @@ namespace FeatherLine
             if(!theme || feature)return;
             float gain=paused?.19f:page==Page.Play?(singles?.29f:.39f):.73f;
             if(stands.isPlaying)gain*=.66f;
+            if(umpire.isPlaying)gain*=.4f;
             theme.volume=Mathf.MoveTowards(theme.volume,gain,Time.unscaledDeltaTime*.68f);
         }
         sealed class Footfalls{
@@ -98,6 +120,9 @@ namespace FeatherLine
             string[] names={"ClapsA","ClapsB","CheerA","CheerB","Final"};
             for(int i=0;i<names.Length;i++)reactions[i]=Sound(names[i]);
             stands=gameObject.AddComponent<AudioSource>();stands.playOnAwake=false;
+            umpire=gameObject.AddComponent<AudioSource>();umpire.playOnAwake=false;
+            umpire.volume=.84f;
+            rulings=new[]{Sound("UmpireReady"),Sound("UmpireYellow"),Sound("UmpireRed")};
             reachZone=Ring("Reach",Ink(0x73AE9C),1.05f);
         }
         void CourtSound(Practice p,float gain){

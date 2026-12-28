@@ -27,7 +27,7 @@ namespace FeatherLine
 
     public sealed class Flight
     {
-        public const double Step=1.0/240, Drag=0.205, HalfWidth=2.59, End=6.7;
+        public const double Step=1.0/240, Drag=0.205, HalfWidth=2.59, DoublesWidth=3.05, End=6.7, LongService=5.94, ShortService=1.98;
         public static readonly V3 Origin=new V3(0,2.82,-4.65);
         public readonly List<Sample> Path=new List<Sample>();
         public double Peak, Clearance=double.NaN;
@@ -43,7 +43,7 @@ namespace FeatherLine
         internal bool StandardFlight;
         public Verdict Result;
         public Sample Last { get { return Path[Path.Count-1]; } }
-        public static bool Inside(V3 p){return Math.Abs(p.X)<=HalfWidth && p.Z>0 && p.Z<=End;}
+        public static bool Inside(V3 p,double width=HalfWidth){return Math.Abs(p.X)<=width && p.Z>0 && p.Z<=End;}
         public static double Tape(double x){return 1.524+0.026*x*x/(3.05*3.05);}
 
         static V3 Accel(V3 v){return new V3(0,-9.81,0)+v*(-Drag*v.Norm);}
@@ -106,17 +106,17 @@ namespace FeatherLine
             double depth=Math.Min(1,(z-5.45)/.8),width=Math.Min(1,(Math.Abs(x)-1.35)/.85);
             return .29-.062*depth-.060*width+Math.Max(0,2.38-hit.Y)*.18;
         }
-        public static Flight StrokePath(V3 origin,Shot shot,double x,double z,bool guided,double pace,double? elevation)
+        public static Flight StrokePath(V3 origin,Shot shot,double x,double z,bool guided,double pace,double? elevation,double width=HalfWidth)
         {
             if(shot==Shot.Clear && !elevation.HasValue && CanPunch(origin,x,z))elevation=PunchAngle(origin,x,z);
-            if(!guided)return Solve(origin,shot,x,z,1,elevation,pace);
-            x=Math.Max(-Placement.MaxX,Math.Min(Placement.MaxX,x));
+            if(!guided)return Solve(origin,shot,x,z,1,elevation,pace).OnCourt(width);
+            x=Math.Max(-width-Placement.Margin,Math.Min(width+Placement.Margin,x));
             z=Math.Max(.01,Math.Min(Placement.MaxZ,z));
             // Reserve sub-millimetre tolerance on the intended side of each line.
-            x=Math.Sign(x)*LineTarget(Math.Abs(x),HalfWidth);
+            x=Math.Sign(x)*LineTarget(Math.Abs(x),width);
             z=LineTarget(z,End);
             Flight direct=Solve(origin,shot,x,z,1,elevation,pace);
-            if(direct.Clearance>=.105 && Matches(direct,x,z))return direct;
+            if(direct.Clearance>=.105 && Matches(direct,x,z))return direct.OnCourt(width);
             double depth=-origin.Z;
             double dx=x-origin.X,dz=z+depth;
             double d=Math.Sqrt(dx*dx+dz*dz);
@@ -130,19 +130,19 @@ namespace FeatherLine
             for(int i=0;i<11;i++){
                 angle=Math.Min(high,Math.Max(low,angle));
                 Flight candidate=Solve(origin,shot,x,z,1,angle);
-                if(candidate.Clearance>=.085 && Matches(candidate,x,z))return candidate;
+                if(candidate.Clearance>=.085 && Matches(candidate,x,z))return candidate.OnCourt(width);
                 if(candidate.Result!=Verdict.Net && !Matches(candidate,x,z))high=angle;
                 else low=angle;
                 angle=(low+high)*.5;
             }
             // A very tight net target can require a steeper descent than a flat
             // stroke can produce. Use a cut return with stronger forward drag.
-            return CutReturn(origin,x,z);
+            return CutReturn(origin,x,z).OnCourt(width);
         }
         // For flat exchanges, find the lowest playable launch angle at the
         // selected range. A defensive block trades pace for more tape clearance.
-        internal static Flight FlatReturn(V3 hit,Shot shot,double x,double z,Variant kind,bool backhand){
-            x=Math.Sign(x)*LineTarget(Math.Min(Math.Abs(x),Placement.MaxX),HalfWidth);
+        internal static Flight FlatReturn(V3 hit,Shot shot,double x,double z,Variant kind,bool backhand,double width=HalfWidth){
+            x=Math.Sign(x)*LineTarget(Math.Min(Math.Abs(x),width+Placement.Margin),width);
             z=LineTarget(Math.Max(.01,Math.Min(Placement.MaxZ,z)),End);
             double gap=kind==Variant.Spin?.045:kind==Variant.Block?.17:.09;
             if(backhand && kind==Variant.Drive)gap+=.045;
@@ -157,9 +157,9 @@ namespace FeatherLine
                     hi=angle;best=f;
                 }else lo=angle;
             }
-            if(best==null)best=Guided(hit,shot,x,z);
+            if(best==null)best=StrokePath(hit,shot,x,z,true,0,null,width);
             best.Spinning=kind==Variant.Spin;
-            return best;
+            return best.OnCourt(width);
         }
         static Flight CutReturn(V3 origin,double x,double z)
         {
@@ -208,6 +208,29 @@ namespace FeatherLine
         }
         static bool Matches(Flight f,double x,double z){
             return f.Result!=Verdict.Net && (f.Result==Verdict.In)==Inside(new V3(x,0,z)) && Math.Abs(f.Last.P.X-x)<.002 && Math.Abs(f.Last.P.Z-z)<.002;
+        }
+        internal Flight OnCourt(double width){
+            if(Result!=Verdict.Net)Result=Inside(Last.P,width)?Verdict.In:Verdict.Out;
+            return this;
+        }
+        public static Flight Serve(bool right,ServeKind kind,V3 target,double width){
+            V3 hit=new V3(right?.85:-.85,1.09,-2.22);
+            double x=Math.Sign(target.X)*LineTarget(Math.Abs(target.X),width);
+            double z=LineTarget(target.Z,width==DoublesWidth?LongService:End);
+            if(Math.Abs(target.X)<=.02)x=Math.Sign(target.X)*Math.Min(.0199,Math.Abs(target.X));
+            if(Math.Abs(target.Z-ShortService)<1e-6)z=ShortService+.0001;
+            if(kind==ServeKind.High || kind==ServeKind.Flick)
+                return Solve(hit,Shot.Clear,x,z,1,kind==ServeKind.High?.86:.48).OnCourt(width);
+            // Find the lowest launch that clears the tape at the selected distance.
+            double lo=.08,hi=.8;
+            Flight best=null;
+            for(int i=0;i<10;i++){
+                double angle=(lo+hi)*.5;
+                var f=Solve(hit,Shot.Clear,x,z,1,angle);
+                if(f.Clearance>=(kind==ServeKind.Low?.065:.04)){hi=angle;best=f;}
+                else lo=angle;
+            }
+            return (best??Solve(hit,Shot.Clear,x,z,1,hi)).OnCourt(width);
         }
         public static Flight Serve(bool right,bool deep)
         {

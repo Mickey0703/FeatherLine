@@ -3,7 +3,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 namespace FeatherLine {
  public sealed partial class CourtView {
-    void Board(Transform parent,float x,float y,float z,float w,float h,float yaw,string id){
+    void Board(Transform parent,float x,float y,float z,float w,float h,float yaw,string id,bool serviceDisplay=false){
         var m=new Material(Resources.Load<Shader>("Signage"));
         var print=Resources.Load<Texture2D>(id);
         print.filterMode=FilterMode.Trilinear;print.anisoLevel=8;
@@ -13,13 +13,20 @@ namespace FeatherLine {
         q.localRotation=Quaternion.Euler(0,yaw,0);
         var screen=q.GetComponent<Renderer>();
         screen.shadowCastingMode=ShadowCastingMode.Off;
+        if(serviceDisplay)serviceScreens.Add(screen);
         if(parent!=transform && Mathf.Abs(x)<3)venueScreens.Add((screen,m,-1));
         else if(id=="Rail" || id=="Final")venueScreens.Add((screen,m,y>5?2:1));
     }
-    Material rubber;
-    readonly Vector4[] soles=new Vector4[4], torso=new Vector4[4];
+    Material rubber,perimeter;
+    readonly Vector4[] soles=new Vector4[8], torso=new Vector4[8];
     void FootShadows(){
         if(!rubber)return;
+        bool four=Pairs && !lab && partnerFigure!=null && partnerFigure.root.gameObject.activeSelf;
+        Shader.SetGlobalFloat("_FeatherFootCount",four?8:4);
+        if(four){
+            partnerFigure.Feet(soles,4);rivalFigure.Feet(soles,6);
+            partnerFigure.BodyShadow(torso,4);rivalFigure.BodyShadow(torso,6);
+        }
         human.Feet(soles,0);opponent.Feet(soles,2);
         Shader.SetGlobalVectorArray("_FeatherFeet",soles);
         human.BodyShadow(torso,0);opponent.BodyShadow(torso,2);
@@ -30,11 +37,13 @@ namespace FeatherLine {
         rubber.SetTexture("_Grain",Resources.Load<Texture2D>("Rubber"));
         transform.Find("Mat").GetComponent<Renderer>().sharedMaterial=rubber;
         var navy=apron=Surface(0x102C63,.24f);
+        perimeter=new Material(rubber);perimeter.SetFloat("_Perimeter",1);
+        perimeter.SetVector("_Tone",navy.color.linear);
         var steel=Surface(0x47516A,.48f);
         var led=Ink(0xffffff);led.color=new Color(3,3.6f,4);
         foreach(Transform t in transform){
             switch(t.name){
-                case "Surround":t.GetComponent<Renderer>().sharedMaterial=navy;break;
+                case "Surround":t.GetComponent<Renderer>().sharedMaterial=perimeter;break;
                 case "Stripe":case "Ribbon":case "Panel":case "Light rail":case "Vertical slat":case "Flood": t.gameObject.SetActive(false);break;
                 case "Baseline":case "Sideline":case "Service":
                     t.GetComponent<Renderer>().shadowCastingMode=ShadowCastingMode.Off;break;

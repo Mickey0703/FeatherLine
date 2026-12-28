@@ -19,12 +19,12 @@ namespace FeatherLine {
         public void FriendMatch(int round){
             Friends=true;Away.Guided=true;Away.Professional=Home.Professional;Round=round;
         }
-        public byte[] Controls(float x,float z,bool sprint,bool jump,bool held,Shot? shot,double u,double v){
+        public byte[] Controls(float x,float z,bool sprint,bool jump,bool held,Shot? shot,double u,double v,TossChoice? choice=null){
             var data=new MemoryStream();
             var w=new BinaryWriter(data);
             w.Write(Round);w.Write(Points);w.Write(Rally);w.Write((byte)State);
             w.Write(x);w.Write(z);w.Write(sprint);w.Write(jump);w.Write(held);
-            w.Write(shot.HasValue?(byte)shot.Value:(byte)255);w.Write(u);w.Write(v);
+            w.Write(choice.HasValue?(byte)(4+(int)choice.Value):shot.HasValue?(byte)shot.Value:(byte)255);w.Write(u);w.Write(v);
             w.Write(ReadyHome);w.Write(FastVersion);w.Write(++InputSequence);
             return data.ToArray();
         }
@@ -32,11 +32,14 @@ namespace FeatherLine {
             var r=new BinaryReader(new MemoryStream(msg));
             if(r.ReadInt32()!=Round || r.ReadInt32()!=Points || r.ReadInt32()!=Rally || r.ReadByte()!=(byte)State)return;
             RemoteX=Bound(r.ReadSingle(),1);RemoteZ=Bound(r.ReadSingle(),1);RemoteSprint=r.ReadBoolean();
-            if(r.ReadBoolean() && State==RallyState.Play)Away.Leap();
+            if(r.ReadBoolean()){if(State==RallyState.Play)Away.Leap();else ConfirmServer(false);}
             if(r.ReadBoolean())Away.Hold();
             int shot=r.ReadByte();
             double u=Bound(r.ReadDouble(),3),v=Bound(r.ReadDouble(),7);
-            if(shot<=2)RemoteHit((Shot)shot,u,v);
+            if(Toss!=TossPhase.Done){
+                if(shot>=4 && shot<=7)Choose(false,(TossChoice)(shot-4));
+                RemoteX=RemoteZ=0;RemoteSprint=false;
+            }else if(shot<=2)RemoteHit((Shot)shot,u,v);
             bool ready=r.ReadBoolean();
             if(BreakSeconds>0 || State==RallyState.Final)ReadyAway=ready;
             ReadVersion(r);
@@ -81,12 +84,15 @@ namespace FeatherLine {
         internal void RefreshFlight(){sent=null;}
         public byte[] Snapshot(){
             var data=new MemoryStream();var w=new BinaryWriter(data);
-            w.Write(Round);w.Write((byte)State);w.Write(Timer);w.Write(Rally);w.Write(Longest);
+            // The guest sees the opposite end and owns the opposite turn.
+            int state=(int)State;
+            if(Tactical)state|=64 | ((int)Toss<<3) | (HomeChooses?0:32);
+            w.Write(Round);w.Write((byte)state);if(Tactical)WriteReadiness(w);w.Write(Timer);w.Write(Rally);w.Write(Longest);
             w.Write(!LastA);w.Write(!WonA);w.Write(Service);w.Write((byte)Reason);
             w.Write(TotalB);w.Write(TotalA);w.Write(WinnersB);w.Write(WinnersA);
             w.Write(ReadyHome);
             w.Write((byte)Score.B);w.Write((byte)Score.A);w.Write(!Score.AServes);
-            w.Write(Score.Swapped);w.Write(Score.Interval);
+            w.Write(Tactical?!Score.Swapped:Score.Swapped);w.Write(Score.Interval);
             w.Write((byte)Games.Count);
             foreach(var g in Games){w.Write((byte)g.B);w.Write((byte)g.A);}
             Athlete(w,Away);Athlete(w,Home);
@@ -140,7 +146,13 @@ namespace FeatherLine {
             int round=r.ReadInt32();
             int previousPoints=round==Round?Points:0;
             if(round!=Round){Film=new RallyFilm();GameStats=new MatchStats();AllStats=new MatchStats();}
-            var state=(RallyState)r.ReadByte();
+            int header=r.ReadByte();
+            Tactical=(header&64)!=0;
+            if(Tactical)ReadReadiness(r);
+            Toss=(TossPhase)((header>>3)&3);HomeChooses=(header&32)!=0;
+            var state=(RallyState)(header&7);
+            if(header>=128 || (!Tactical && header>5) || (Toss!=TossPhase.Done && state!=RallyState.Serve))
+                throw new InvalidDataException();
             if(state!=State || round!=Round)ReadyHome=false;
             if(round!=Round)Score.RestoreChances(0,0,0,0);
             Round=round;State=state;Timer=Bound(r.ReadDouble(),100000);
@@ -210,7 +222,7 @@ namespace FeatherLine {
                     Home.Path.Spinning=Away.Path.Spinning=(LastA?Home:Away).Style==Variant.Spin;
             }
             ReadVersion(r);
-            if(State==RallyState.Serve)Home.Path=Away.Path=null;
+            if(State==RallyState.Serve || PenaltyPoint)Home.Path=Away.Path=null;
             else if(Home.Path==null)throw new InvalidDataException();
             else if(State==RallyState.Play)Film.RemoteSample(this,false);
             else if(Points>previousPoints){

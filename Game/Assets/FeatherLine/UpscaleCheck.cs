@@ -19,7 +19,7 @@ namespace FeatherLine {
                 Debug.LogError("SR_FAIL "+label);Application.Quit(5);throw new Exception(label);
             }
             Check(urp!=null && pipe!=null,"pipeline");
-            Open(Page.Home);SelectItem(7);SwitchTab(3);instantKeys=true;
+            Open(Page.Home);SelectItem(6);SwitchTab(3);instantKeys=true;
             Debug.Log("SR_REGISTERED "+string.Join(",",urp.availableUpscalerIds));
             if(restore){
                 int saved=PlayerPrefs.GetInt(pref+"sr",-1);

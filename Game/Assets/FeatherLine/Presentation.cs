@@ -62,7 +62,11 @@ namespace FeatherLine {
     }
     void Entrance(){
         pendingFilm=0;wasReplay=false;revealStart=-10;
-        if((!verify || probeRoom) && !quiet && (link==null || link.Host)){
+        tossIndex=0;lastToss=TossPhase.Done;
+        if((!verify || probeRoom || pairsCheck) && (link==null || link.Host)){
+            duel.BeginToss(probeRoom?true:(bool?)null);
+        }
+        if(!Pairs && (!verify || probeRoom) && !quiet && (link==null || link.Host)){
             duel.Show=Segment.Entrance;duel.ShowTime=0;
         }
     }
@@ -75,8 +79,8 @@ namespace FeatherLine {
         if(verify && !probeRoom)return;
         var film=duel.Film;
         skipPending=false;
-        if(autoReplay && film.Total>0 && film.Current.highlight)duel.BeginHighlight();
-        else if(duel.State==RallyState.Final && !quiet)duel.Show=Segment.Award;
+        if(!duel.PenaltyPoint && autoReplay && film.Total>0 && film.Current.highlight)duel.BeginHighlight();
+        else if(duel.State==RallyState.Final && !quiet && !Pairs)duel.Show=Segment.Award;
         duel.ShowTime=0;
     }
     void ClearScene(){
@@ -103,7 +107,7 @@ namespace FeatherLine {
         float limit=duel.Show==Segment.Entrance?3.7f:duel.Show==Segment.Replay?Lead+SlowTime:5.3f;
         if(skipPending || duel.ShowTime>=limit){
             skipPending=false;
-            bool award=duel.Show==Segment.Replay && duel.State==RallyState.Final && !quiet;
+            bool award=duel.Show==Segment.Replay && duel.State==RallyState.Final && !quiet && !Pairs;
             if(duel.Show==Segment.Replay && duel.State==RallyState.Point){
                 duel.Continue();
             }
@@ -204,7 +208,7 @@ namespace FeatherLine {
             Part(cup,"Handle",gold,sign*(.105f+.075f*Mathf.Sin(a)),.138f+.078f*Mathf.Cos(a),0,.024f,.026f,.024f);
         }
     }
-    string EventName=>touring?WorldTour.Stops[dressedStop]+"  /  "+WorldTour.Round(tourRound):campusPlay?"校队联赛":duel.Friends?"好友对战":"单打比赛";
+    string EventName=>discipline!=Discipline.Standard?eventNames[(int)discipline-1]:touring?WorldTour.Stops[dressedStop]+"  /  "+WorldTour.Round(tourRound):campusPlay?"校队联赛":duel.Friends?"好友对战":"单打比赛";
     void ShowHud(){
         float w=canvasW,h=canvasH,t=duel.ShowTime;
         var scene=duel.Show;
@@ -223,13 +227,13 @@ namespace FeatherLine {
             for(int i=0;i<2;i++){
                 float a=x+20+435*i;
                 Fill(a,y+51,5,38,TeamColor(i));AssociationFlag(a+16,y+57,touring?WorldTour.Association(i==0?nearId:farId):0);
-                Type(a+62,y+39,308,60,(i==0?PlayerTag:FriendTag)+(touring?"  "+(i==0?nearRank:farRank):""),32,brand,Ivory);
+                Type(a+62,y+39,308,60,(i==0?PlayerTag:FirstRival)+(touring?"  "+(i==0?nearRank:farRank):""),32,brand,Ivory);
             }
             Type(x+386,y+39,64,60,"VS",24,codeFont,Frost,TextAnchor.MiddleCenter);
         }else{
             bool a=award?duel.Score.GamesA==2:duel.WonA;
             Fill(x+20,y+51,5,38,TeamColor(a?0:1));
-            Type(x+43,y+39,340,60,a?PlayerTag:FriendTag,34,brand,Ivory);
+            Type(x+43,y+39,340,60,a?PlayerTag:FirstRival,34,brand,Ivory);
             string detail=award?"获胜    "+duel.Score.GamesA+"  –  "+duel.Score.GamesB:
                 "精彩回放     "+duel.Rally+" 拍"+(duel.Film.Total>0 && duel.Film.Current.peak>0?"     最高杀速 "+duel.Film.Current.peak+" km/h":"");
             Type(x+366,y+39,446,60,detail,21,ui,Ivory,TextAnchor.MiddleRight);

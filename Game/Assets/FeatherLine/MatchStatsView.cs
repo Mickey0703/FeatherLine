@@ -5,20 +5,21 @@ namespace FeatherLine {
     float speedAt;
     int lastSpeed;
     bool speedHome;
+    string speedName;
     void SpeedHud(){
         if(duel.State==RallyState.Serve){lastSpeed=0;timedShot=null;return;}
-        var hitter=duel.LastA?duel.Home:duel.Away;
+        var hitter=duel.Hitter;
         if(hitter.Path!=timedShot && duel.State==RallyState.Play){
             timedShot=hitter.Path;
             int kmh=Singles.SmashSpeed(hitter,timedShot,duel.Service);
-            if(kmh>0){lastSpeed=kmh;speedAt=NowUI;speedHome=duel.LastA;}
+            if(kmh>0){lastSpeed=kmh;speedAt=NowUI;speedHome=duel.LastA;speedName=NameOf(hitter);}
         }
         float t=NowUI-speedAt;
         if(!speedReadout || lastSpeed==0 || t>1.6f)return;
         paintAlpha=quiet?1:Mathf.Clamp01(Mathf.Min(t/.1f,(1.6f-t)/.22f));
         float x=26-(quiet?0:18*(1-paintAlpha)),y=54+2*RowHeight+BoardShift;
         Fill(x,y,188,82,new Color32(2,17,48,238));Fill(x,y,5,82,TeamColor(speedHome?0:1));
-        Type(x+16,y+2,159,29,speedHome?PlayerTag:FriendTag,18,codeFont,Ice);
+        Type(x+16,y+2,159,29,speedName,18,codeFont,Ice);
         Type(x+15,y+22,90,55,lastSpeed.ToString(),44,brand,Ivory);
         Type(x+104,y+37,75,34,"km/h",21,codeFont,Frost);
         paintAlpha=1;
@@ -32,14 +33,15 @@ namespace FeatherLine {
         float w=836,h=final?730:670,x=(canvasW-w)/2,y=(canvasH-h)/2+24*(1-alpha);
         Fill(0,0,canvasW,canvasH,new Color(0,.02f,.055f,.48f));
         Fill(x,y,w,h,new Color32(4,15,38,247));Fill(x,y,w,3,Ice);
-        string title=final?(s.GamesA==2?PlayerTag:FriendTag)+" 获胜":duel.State==RallyState.Interval?(duel.DeciderBreak?"决胜局间歇 · 交换场地":"局中间歇"):"本局结束 · 交换场地";
+        string title=final?(s.GamesA==2?HomeTeam:AwayTeam)+" 获胜":duel.State==RallyState.Interval?(duel.DeciderBreak?"决胜局间歇 · 交换场地":"局中间歇"):"本局结束 · 交换场地";
         Type(x+25,y+9,520,48,title,26,ui,Ivory);
         Type(x+535,y+9,275,48,final?"全场技术统计":"第 "+duel.Number+" 局     00:"+duel.Remaining.ToString("00"),22,ui,Ice,TextAnchor.MiddleRight);
         Fill(x+22,y+65,w-44,78,CompletedCell);
         for(int i=0;i<2;i++){
             float left=x+(i==0?22:w-27);
             Fill(left,y+65,5,78,TeamColor(i));
-            Type(x+(i==0?42:w-294),y+65,252,78,i==0?PlayerTag:FriendTag,32,brand,Ivory,i==0?TextAnchor.MiddleLeft:TextAnchor.MiddleRight);
+            DisciplineCard(x+(i==0?23:w-39),y+92,i==0?duel.CallA:duel.CallB);
+            Type(x+(i==0?42:w-294),y+65,252,78,i==0?HomeTeam:AwayTeam,Pairs?24:32,brand,Ivory,i==0?TextAnchor.MiddleLeft:TextAnchor.MiddleRight);
         }
         int games=duel.Number;
         for(int j=0;j<games;j++){
@@ -81,11 +83,11 @@ namespace FeatherLine {
         if(final)Row("全场局点兑现",s.Conversion(true,true),s.Conversion(false,true));
         Fill(x+26,top+5,w-52,1,Hairline);
         string summary="最长回合  "+data.Longest+" 拍       平均每分  "+((double)data.Shots/System.Math.Max(1,data.Rallies)).ToString("F1")+" 拍";
-        if(final && !duel.Friends && !watching)summary+="       诱导误判  "+duel.Brain.WrongSteps+" 次";
+        if(final && !duel.Friends && !watching && !Pairs)summary+="       诱导误判  "+duel.Brain.WrongSteps+" 次";
         Type(x,top+10,w,42,summary,18,ui,Ice,TextAnchor.MiddleCenter);
         }
         if(final){
-            string hints=duel.Friends?"":watching?"V 逐分回放":"C 教练建议      V 逐分回放";
+            string hints=duel.Friends?"":watching || Pairs?"V 逐分回放":"C 教练建议      V 逐分回放";
             if(!duel.ReadyHome && duel.Film.Highlight(-1,1)>=0)hints+="      G 精彩回放";
             Keys(x,y+h-105,w,38,"Tab "+(chart==0?"落点分布":chart==1?"跑位热力图":"技术统计")+"      "+hints,18,ui,Frost,TextAnchor.MiddleCenter);
         }else Fill(x,y+h-4,w*Mathf.Clamp01(1-(float)(duel.Timer-Singles.BreakIntro)/duel.BreakSeconds),4,Mint);

@@ -170,7 +170,7 @@ namespace FeatherLine {
             else if(Key(KeyCode.PageDown)||Input.mouseScrollDelta.y<0)TurnTourPage(1);
             if(tourTab==5 && Key(KeyCode.R))recordPage++;
         }
-        int d=Key(KeyCode.UpArrow)?-1:Key(KeyCode.DownArrow)?1:0;
+        int d=MenuStep();
         tourRow=(tourRow+TourRows+d)%TourRows;
         if(Key(KeyCode.Return)||Key(KeyCode.KeypadEnter)){TourAction(tourRow);return;}
         bool click=Input.GetMouseButtonDown(0);var m=Input.mousePosition;
@@ -191,7 +191,7 @@ namespace FeatherLine {
     }
     void TourPanel(){
         float x=CampusX,y=CampusY;
-        Theatre();Fill(x,y,1304,800,Solid);Glow(x,y,146,Wire,.7f);
+        Fill(x,y,1304,800,Solid);Glow(x,y,146,Wire,.7f);
         void Line(float dx,float dy,string value,int size,Color ink){
             float w=dx<520?504-dx:1274-dx;
             if(dy==747 || dy==372)Keys(x+dx,y+dy,w,39,value,size,ui,ink);

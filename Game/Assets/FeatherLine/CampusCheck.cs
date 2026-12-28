@@ -23,7 +23,7 @@ namespace FeatherLine
                     foreach(string suffix in new[]{"",".bak",".tmp"})File.Delete(SeasonPath+suffix);
                     activeCard=new PlayerCard{tag="YAN",bat=1,line=2,kit=2,drill=2};
                     instantKeys=true;selected=4;Capture("CampusHome");
-                    SelectItem(4);Check(page==Page.Campus,"menu");
+                    SelectItem(4);SelectItem(0);Check(page==Page.Campus,"menu");
                     CampusAction(0);CampusAction(0);
                     Check(campusPlay && practice.Mode==Drill.Alternate,"test route");
                     for(int i=0;i<6000 && !practice.Complete;i++){
@@ -52,7 +52,7 @@ namespace FeatherLine
                     Check(season.week==5 && season.points[0]==3,"league");
                     Debug.Log("CAMPUS_SAVED "+JsonUtility.ToJson(season));
                 }else{
-                    SelectItem(4);
+                    SelectItem(4);SelectItem(0);
                     Check(season.week==5 && season.sponsor==1 && season.points[0]==3 && season.wins[1]==1 &&
                         PlayerTag=="YAN" && activeCard.line==2 && activeCard.bat==1,"resume");
                     Debug.Log("CAMPUS_LOADED "+JsonUtility.ToJson(season));
@@ -67,7 +67,7 @@ namespace FeatherLine
                     File.WriteAllText(SeasonPath,"{");EnterCampus();
                     Check(season.week==10 && season.qualified,"backup");
                     Check(ResolveWeek(WeekAction.Match,2,1) && ReadSeason(SeasonPath).pro,"repair");
-                    LeaveCampus();SelectItem(0);
+                    LeaveCampus();SelectItem(0);SelectItem(0);
                     Check(!campusPlay && FriendTag=="LIN" && duel.Home.PowerFactor==activeCard.Power,"normal singles");
                     foreach(string suffix in new[]{"",".bak",".tmp"})File.Delete(SeasonPath+suffix);
                 }

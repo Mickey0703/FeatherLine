@@ -155,8 +155,7 @@ namespace FeatherLine {
                         }
                     }
                     int n=link==null?(typingCode?3:localRoom?4:5):link.Host?2:1;
-                    if(Input.GetKeyDown(KeyCode.DownArrow))selected=(selected+1)%n;
-                    if(Input.GetKeyDown(KeyCode.UpArrow))selected=(selected+n-1)%n;
+                    selected=(selected+n+MenuStep())%n;
                     Vector3 p=Input.mousePosition;
                     bool click=Input.GetMouseButtonDown(0);
                     if(click || (p-lastMouse).sqrMagnitude>1){
@@ -181,6 +180,7 @@ namespace FeatherLine {
         void PlayFriends(){
             bool host=link.Host;
             var before=duel.State;
+            bool choosing=duel.Toss!=TossPhase.Done;
             var previous=practice.Path;
             byte[] packet;bool received=false;
             double oldX=practice.X,oldZ=practice.Z;
@@ -226,6 +226,15 @@ namespace FeatherLine {
             }
             if(paintedSegment!=Segment.Live){ClearScene();Present(true);}
             if(duel.State!=RallyState.Final && viewing){viewing=highlightOnly=false;Present(true);}
+            if(choosing || duel.Toss!=TossPhase.Done){
+                var choice=duel.Toss==TossPhase.Done?(TossChoice?)null:ReadToss();
+                if(host && choice.HasValue)duel.Choose(true,choice.Value);
+                if(choice.HasValue || choosing!=(duel.Toss!=TossPhase.Done) || NowUI>=nextPacket){
+                    link.Send(host?duel.Snapshot():duel.Controls(0,0,false,false,false,null,0,0,choice));
+                    nextPacket=NowUI+.06f;
+                }
+                Present(true);return;
+            }
             CycleStats();
             if(duel.State==RallyState.Final && !duel.ReadyHome && !probeRoom && FilmInput()){
                 if(NowUI>=nextPacket){
@@ -247,13 +256,13 @@ namespace FeatherLine {
                 if(duel.Round==1 && duel.State==RallyState.Serve && duel.Score.AServes && NowUI>=nextPacket)Hit(Shot.Clear);
                 if(duel.BreakSeconds>0 || duel.State==RallyState.Final)enter=true;
             }
-            bool jump=!probeRoom && Input.GetKeyDown(KeyCode.Space) && duel.State==RallyState.Play;
+            bool jump=!probeRoom && Input.GetKeyDown(KeyCode.Space) && (duel.State==RallyState.Play || duel.Serving);
             if(enter && (duel.BreakSeconds>0 || duel.State==RallyState.Final))duel.ReadyHome=true;
             if(enter && duel.State==RallyState.Serve && duel.Score.AServes)Hit(Shot.Clear);
             if(!probeRoom && (duel.State==RallyState.Play || duel.State==RallyState.Serve))ReadStroke();
             float h=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
             float v=(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0);
-            bool sprint=Input.GetKey(KeyCode.LeftShift);
+            bool sprint=ShiftHeld;
             double dt=duel.BreakSeconds>0?Time.unscaledDeltaTime:Math.Min(.05,Time.deltaTime)*.85;
             if(probeRoom){
                 h=v=0;sprint=false;
@@ -264,10 +273,10 @@ namespace FeatherLine {
                     sprint=false;aim=new Vector2(1.25f,2.15f);if(NowUI>=nextPacket)guestShot=Shot.Drop;
                 }
             }
-            float cadence=ViaRelay?(duel.State==RallyState.Play?1f/30:.12f):1f/60;
+            float cadence=ViaRelay?(duel.State==RallyState.Play || duel.State==RallyState.Serve?1f/30:.12f):1f/60;
             // Send key edges promptly. Tiny analog changes use the normal cadence.
             var direction=new Vector2(Mathf.Round(h),Mathf.Round(v));
-            bool changed=duel.State==RallyState.Play && NowUI>=nextEdge &&
+            bool changed=(duel.State==RallyState.Play || duel.State==RallyState.Serve) && NowUI>=nextEdge &&
                 (direction!=lastDirection || sprint!=lastSprint || holdInput!=lastHold);
             if(changed){
                 lastDirection=direction;lastSprint=sprint;lastHold=holdInput;
@@ -275,7 +284,7 @@ namespace FeatherLine {
             }
             if(host){
                 if(probeRoom && duel.Points>0)dt=.18;
-                if(jump)practice.Leap();
+                if(jump){if(duel.Serving)duel.ConfirmServer(true);else practice.Leap();}
                 if(duel.ReadyHome && duel.ReadyAway){
                     if(duel.State==RallyState.Final){
                         int round=duel.Round+1;
@@ -300,7 +309,7 @@ namespace FeatherLine {
                     if(duel.FastPeer && guestShot.HasValue && practice.Phase==Stage.Incoming){
                         pendingStroke=guestShot;pendingAim=aim;strokeSequence=duel.InputSequence;
                     }
-                    if(duel.FastPeer && jump && practice.Jump>.72){
+                    if(duel.FastPeer && jump && duel.State==RallyState.Play && practice.Jump>.72){
                         pendingJump=0;jumpSequence=duel.InputSequence;
                     }
                     guestShot=null;nextPacket=NowUI+cadence;

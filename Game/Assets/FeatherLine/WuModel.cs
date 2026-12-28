@@ -34,24 +34,19 @@ namespace FeatherLine {
         readonly Vector3[] rest,posed;
         readonly int[] neck,lids;
         readonly Transform eyes;
-        public HeadRig(Transform head,Transform body,Material skin,bool rival){
+        readonly Mesh[] layers=new Mesh[4];
+        readonly Vector3[][] original=new Vector3[4][];
+        readonly Material complexion;
+        int count;
+        string identity;
+        bool female;
+        public HeadRig(Transform head,Transform body,Material skin){
         this.head=head;this.body=body;
+        complexion=skin;
         void Layer(string name,Material m,bool cast){
             var layer=Joint(head,name).gameObject;
             var surface=Anatomy(name);
-            if(rival){
-                // Deform matching landmarks on the face, brows, eyes and hair together.
-                var vertices=surface.vertices;
-                for(int i=0;i<vertices.Length;i++){
-                    var p=vertices[i];
-                    float jaw=Ease((-p.y+.012f)/.07f)*Ease((p.y+.15f)/.06f);
-                    p.x*=1.035f+.092f*jaw;
-                    p.z+=.006f*jaw*Ease((p.z-.03f)/.04f);
-                    if(name=="Hair" && p.y>.07f)p.y=.07f+(p.y-.07f)*.87f;
-                    vertices[i]=p;
-                }
-                surface.vertices=vertices;surface.RecalculateNormals();surface.RecalculateBounds();
-            }
+            layers[count]=surface;original[count++]=surface.vertices;
             layer.AddComponent<MeshFilter>().sharedMesh=surface;
             var r=layer.AddComponent<MeshRenderer>();r.sharedMaterial=m;
             if(!cast)r.shadowCastingMode=ShadowCastingMode.Off;
@@ -71,6 +66,54 @@ namespace FeatherLine {
         eyes=head.Find("Eyes");
         Layer("Brows",Portrait("Brow",2),false);
         Layer("Hair",Portrait("Crop",3),false);
+        }
+        // Start from the source geometry on every change. Warp all layers in
+        // the same coordinate system to keep eyes, brows and lids registered.
+        public void Shape(string tag,bool women,int slot){
+            if(identity==tag && female==women)return;
+            identity=tag;female=women;
+            int seed=71+slot*997+(women?3709:0);
+            foreach(char c in tag)seed=unchecked(seed*31+c);
+            var rng=new System.Random(seed);
+            float V()=>2*(float)rng.NextDouble()-1;
+            float jaw=.072f*V()+(women?-.043f:.016f);
+            float width=1+.051f*V(),chin=.006f*V()+(women?.003f:0);
+            float cheek=.043f*V(),bridge=.005f*V()-(women?.0015f:0);
+            float spacing=.004f*V(),brow=.005f*V()+(women?.002f:0);
+            float lip=.12f*V()+(women?.035f:0),hair=.008f+.009f*V(),sweep=.009f*V();
+            float eyesOpen=.13f*V()+(women?.18f:0),cant=.0025f*V();
+            float browAngle=.003f*V();
+            float tone=.86f+.16f*V();
+            complexion.SetColor("_Tint",new Color(tone+.055f,tone,tone-.036f));
+            for(int j=0;j<count;j++){
+                var source=original[j];
+                var shape=j==0?rest:layers[j].vertices;
+                for(int i=0;i<shape.Length;i++){
+                    var p=source[i];
+                    float x=Mathf.Abs(p.x),y=p.y;
+                    float front=Ease((p.z-.041f)/.048f);
+                    float lower=Ease((-y-.014f)/.052f)*Ease((y+.15f)/.052f);
+                    float temple=Ease((y+.135f)/.074f);
+                    float cheekbone=Ease(1-Mathf.Abs(y+.024f)/.04f)*Ease(x/.047f);
+                    float nose=Ease(1-x/.025f)*Ease(1-Mathf.Abs(y+.014f)/.046f);
+                    float mouth=Ease(1-Mathf.Abs(y+.053f)/.026f)*Ease(1-x/.052f);
+                    float eye=Ease(1-Mathf.Abs(y-.009f)/.035f)*Ease(x/.022f);
+                    p.x*=1+(width-1)*temple+jaw*lower+cheek*cheekbone+lip*mouth*front;
+                    p.x+=front*eye*spacing*Mathf.Sign(p.x);
+                    p.y+=front*(chin*lower+brow*Ease(1-Mathf.Abs(y-.036f)/.024f));
+                    float outer=Mathf.Clamp((x-.033f)/.022f,-1,1);
+                    p.y+=front*(eye*((y-.009f)*eyesOpen+outer*cant)+
+                        browAngle*outer*Ease(1-Mathf.Abs(y-.036f)/.019f));
+                    p.z+=front*(bridge*nose+.031f*cheek*cheekbone+.024f*jaw*lower);
+                    if(j==3 && y>.065f){
+                        float top=Ease((y-.065f)/.078f);
+                        p.y+=top*hair;p.x+=top*sweep;
+                    }
+                    shape[i]=p;
+                }
+                if(j==0)System.Array.Copy(rest,posed,rest.Length);
+                layers[j].vertices=shape;layers[j].RecalculateNormals();layers[j].RecalculateBounds();
+            }
         }
         public void Fit(float blink=0){
             var local=head.worldToLocalMatrix*body.localToWorldMatrix;
@@ -117,7 +160,7 @@ namespace FeatherLine {
             r.localBounds=new Bounds(Vector3.up*1.15f,new Vector3(3.6f,3.4f,3.6f));
         }
         static float Bell(float x){return Mathf.Exp(-x*x);}
-        public void Fit(Vector3 a,Vector3 joint,Vector3 b,Vector3 pole,float drive){
+        public void Fit(Vector3 a,Vector3 joint,Vector3 b,Vector3 pole,float drive,bool women){
             Vector3 first=(joint-a).normalized,second=(b-joint).normalized;
             float flex=Mathf.Clamp01((1-Vector3.Dot(first,second))*.66f);
             // The IK pole fixes the anatomical bend plane even at full extension.
@@ -137,7 +180,7 @@ namespace FeatherLine {
                 float sideScale=1+.062f*bulge;
                 float depth=p.z*(1+.11f*bulge)+(arm?1:-1)*.0042f*belly*load;
                 // Ease the hidden ends underneath the sleeve, shorts and socks.
-                float taper=profile[k].z;
+                float taper=profile[k].z*(women?(arm?.84f:.91f):1);
                 Vector3 offset=(side*(p.x*sideScale)+bend*depth)*taper;
                 if(arm && t<-.29f)offset=Vector3.ClampMagnitude(offset,.057f+.018f*Ease((t+.41f)/.12f));
                 shape[k]=axis+offset;

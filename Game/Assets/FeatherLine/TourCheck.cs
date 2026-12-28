@@ -42,7 +42,7 @@ namespace FeatherLine {
                     Debug.Log("TOUR_LEGACY_PASS");
                     foreach(string suffix in new[]{"",".bak",".tmp",".v094"})File.Delete(TourFile+suffix);
                 }
-                Open(Page.Home);instantKeys=true;selected=5;Measure();Lobby();
+                Open(Page.Home);instantKeys=true;selected=4;Measure();Lobby();
                 var cloth=player.Find("Chest/Shirt");
                 var hip=player.Find("Hips");var mesh=cloth.GetComponent<MeshFilter>().sharedMesh;
                 var reference=new Vector3[88];
@@ -59,7 +59,7 @@ namespace FeatherLine {
                 }
                 Debug.Log("HEM_MAX_MM "+max*1000);
                 Check(max<.002f,"waist anchor");
-                SelectItem(5);Check(page==Page.Tour && tour.Valid(),"route");
+                SelectItem(4);SelectItem(1);Check(page==Page.Tour && tour.Valid(),"route");
                 Capture("TourDraw");
                 TourAction(2);Check(preparing,"open prep");Capture("Preparation95");
                 TourAction(0);Check(!preparing && tour.prepared==1 && ReadTour(TourFile).cash==150,"save prep");
@@ -85,7 +85,7 @@ namespace FeatherLine {
                 Check(!touring && !singles && practice.Mode==drill,"coach training");
                 SetSingles(true);
                 Check(duel.Points==0 && duel.Film.Total==0 && duel.State==RallyState.Serve,"F1 cannot restore a closed tour match");
-                Open(Page.Home);SelectItem(5);
+                Open(Page.Home);SelectItem(4);SelectItem(1);
                 Check(!tour.PlayerMatch,"pair");
                 StartTourMatch();Check(watching,"spectate");
                 // The first exchange can last longer than 24 seconds. Let it finish
@@ -108,12 +108,12 @@ namespace FeatherLine {
                 tourTab=1;rankPage=2;Capture("Race95");rankPage=0;Capture("TourRanks");tourTab=2;Capture("TourNews");tourTab=3;historyYear=0;Capture("TourHistory");
                 Debug.Log("TOUR_SAVED "+JsonUtility.ToJson(tour));
             }else{
-                SelectItem(5);
+                SelectItem(4);SelectItem(1);
                 Check(tour!=null && tour.serial==84 && tour.Year==2029 && tour.champions.Length==6 && tour.Valid(),"resume");
                 Debug.Log("TOUR_LOADED "+JsonUtility.ToJson(tour));
                 SimTourGuarded();File.WriteAllText(TourFile,"{");EnterTour();
                 Check(tour.serial==84,"backup");SimTourGuarded();
-                LeaveTour();SelectItem(0);Check(!touring && !watching && FriendTag=="LIN","exit");
+                LeaveTour();SelectItem(0);SelectItem(0);Check(!touring && !watching && FriendTag=="LIN","exit");
                 foreach(string suffix in new[]{"",".bak",".tmp",".v094"})File.Delete(TourFile+suffix);
             }
             Debug.Log("TOUR_PLAYER_PASS restore="+restore);Application.Quit();

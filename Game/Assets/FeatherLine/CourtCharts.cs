@@ -36,7 +36,7 @@ namespace FeatherLine {
                     var point=duel.Film.Get(i);
                     if(point.hitterA!=(side==0) || (point.finish!=Finish.Winner && point.finish!=Finish.Out))continue;
                     var pos=point.landing;
-                    float u=l+width*(.5f+(float)pos.X/5.18f),v=top+height*(1-(float)pos.Z/6.7f);
+                    float u=l+width*(.5f+(float)pos.X/(2*(float)duel.Width)),v=top+height*(1-(float)pos.Z/6.7f);
                     if(u<l-18 || u>l+width+18 || v<top-18 || v>top+height+18)continue;
                     Fill(u-5,v-5,10,10,Panel,45);
                     Fill(u-3.5f,v-3.5f,7,7,point.finish==Finish.Out?Hot:Wire,45);

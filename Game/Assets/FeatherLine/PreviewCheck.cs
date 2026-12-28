@@ -37,7 +37,7 @@ namespace FeatherLine
             yield return new WaitForSecondsRealtime(.65f);
             Debug.Log("RESOLUTION requested="+sizes[sizeIndex]+" actual="+Screen.width+"x"+Screen.height+" mode="+Screen.fullScreenMode+" options="+sizes.Length);
             Lobby();Capture("Home");
-            SelectItem(7);
+            SelectItem(6);
             yield return null;
             Capture("Settings");
             for(int i=0;i<7;i++){
@@ -51,7 +51,7 @@ namespace FeatherLine
             }
             Change(14,1);Capture("Adaptive");Change(14,-1);
             Debug.Log("DIFFICULTY tiers="+levels.Length+" adaptive="+adaptive);
-            SelectItem(12);SelectItem(6);Capture("Controls");SelectItem(0);
+            SelectItem(12);SelectItem(5);Capture("Controls");SelectItem(0);
             SelectItem(1);yield return null;
             for(int i=0;i<149;i++)Advance(1d/60,0,0,false);
             Capture("Practice");
@@ -77,7 +77,7 @@ namespace FeatherLine
                 throw new Exception("Target missed");
             Debug.Log("AIM_CHECK camera=stable lock=stable hold=hit target="+expected+" end="+practice.Path.Last.P.Z);
             aimMode=0;broadcast=false;
-            Open(Page.Pause);SelectItem(4);SelectItem(0);yield return null;
+            Open(Page.Pause);SelectItem(4);SelectItem(0);SelectItem(0);yield return null;
             Capture("Serve");
             Open(Page.Pause);Capture("Pause");SelectItem(1);
             if(page!=Page.Play||!singles||duel.Points!=0)throw new Exception("Pause restart failed");
@@ -91,7 +91,7 @@ namespace FeatherLine
                 for(int j=0;j<60;j++)UpdateRally(1d/60,0,0,false);
                 Capture("Results");
             }
-            Open(Page.Home);SelectItem(7);
+            Open(Page.Home);SelectItem(6);
             difficulty=4;adaptive=true;aimMode=1;ApplyOptions(true);SaveOptions();
             yield return new WaitForSecondsRealtime(.8f);
             Debug.Log("SAVED_SETTINGS mode="+Screen.fullScreenMode+" size="+Screen.width+"x"+Screen.height);

@@ -24,7 +24,7 @@ namespace FeatherLine
             exact=new Vector2(0,3.69f);lastMouse=Input.mousePosition;
         }
         void PointAt(float u,float v){
-            var p=Placement.Precision(u,v);
+            var p=Placement.Precision(u,v,practice.Width);
             exact=new Vector2((float)p.X,(float)p.Z);
             // Hysteresis keeps a small hand movement at a zone boundary from flipping the shot.
             if(u<.34f)mouseLane=-1;
@@ -40,7 +40,7 @@ namespace FeatherLine
             float t;
             if(new Plane(Vector3.up,0).Raycast(ray,out t)){
                 Vector3 p=ray.GetPoint(t);
-                Placement.TryDirect(p.x,p.z,ref directTarget);
+                Placement.TryDirect(p.x,p.z,ref directTarget,practice.Width);
             }
         }
         void ReadAim(){
@@ -48,7 +48,7 @@ namespace FeatherLine
             if(toggle){aimMode=(aimMode+1)%3;SaveOptions();}
             var mouse=Input.mousePosition;
             if(ActiveAim!=1)directMouse=null;
-            else if(!practice.Armed.HasValue && practice.Phase==Stage.Incoming)DirectAt(mouse);
+            else if(!practice.Armed.HasValue && (practice.Phase==Stage.Incoming || (singles && duel.Serving)))DirectAt(mouse);
             float threshold=Fine?1:Mathf.Max(6,Screen.width*.008f);
             if((mouse-lastMouse).sqrMagnitude>threshold*threshold || toggle || Input.GetKeyUp(KeyCode.LeftAlt)){
                 lastMouse=mouse;
@@ -71,6 +71,7 @@ namespace FeatherLine
             if(ActiveAim==1)return new Vector2((float)directTarget.X,(float)directTarget.Z);
             if(ActiveAim==2)return exact;
             var p=Placement.Smart(kind,Lane);
+            if(Pairs)return new Vector2((float)p.X*1.3f,(float)p.Z);
             return new Vector2((float)p.X,(float)p.Z);
         }
         void PreviewAim(){
@@ -84,11 +85,11 @@ namespace FeatherLine
             else if(practice.Phase==Stage.Incoming)aim=TargetFor(Shot.Smash);
         }
         void AimMap(){
-            if(!Hint(2)||practice.Phase==Stage.Ready||practice.Phase==Stage.Rest ||
+            if(!Hint(2)||practice.Phase==Stage.Ready||practice.Phase==Stage.Rest||practice.Phase==Stage.Cover ||
                 (singles && (duel.State!=RallyState.Play || duel.Service && duel.LastA)))return;
             bool locked=practice.Armed.HasValue||practice.Phase==Stage.Returning;
             bool exactMode=Fine;
-            bool outside=Mathf.Abs(aim.x)>(float)Flight.HalfWidth || aim.y>(float)Flight.End;
+            bool outside=Mathf.Abs(aim.x)>(float)practice.Width || aim.y>(float)Flight.End;
             Color targetColor=outside?Hot:Mint;
             if(locked||exactMode){
                 // Draw above the net and character geometry so the selected floor point stays visible.
@@ -111,13 +112,13 @@ namespace FeatherLine
             Fill(x,y,w,2,Frost);Fill(x,y,2,h,Frost);Fill(x+w-2,y,2,h,Frost);
             Fill(x,y+h-3,w,3,Color.white);Fill(x,y+h*.7f,w,1,Frost);Fill(x+w*.5f,y,1,h*.7f,Frost);
             void Mark(Vector2 p,string label,Color c){
-                float u=x+w*(.5f+p.x/5.18f),v=y+h*(1-p.y/6.7f);
+                float u=x+w*(.5f+p.x/(2*(float)practice.Width)),v=y+h*(1-p.y/6.7f);
                 Fill(u-5,v-5,10,10,c,45);
                 if(label.Length>0)Words(p.x>.1f?u-82:u+11,v-12,71,label,15,c,p.x>.1f?TextAnchor.MiddleRight:TextAnchor.MiddleLeft);
             }
             if(locked||exactMode){
                 Mark(aim,"",targetColor);
-                float px=x+w*(.5f+aim.x/5.18f),py=y+h*(1-aim.y/6.7f);
+                float px=x+w*(.5f+aim.x/(2*(float)practice.Width)),py=y+h*(1-aim.y/6.7f);
                 Fill(px-10,py-1,20,2,targetColor);Fill(px-1,py-10,2,20,targetColor);
             }
             else{

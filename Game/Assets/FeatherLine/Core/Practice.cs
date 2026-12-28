@@ -2,7 +2,7 @@ using System;
 
 namespace FeatherLine
 {
-    public enum Stage { Ready, Incoming, Returning, Rest }
+    public enum Stage { Ready, Incoming, Returning, Rest, Cover }
     public enum Drill { Centre, Corners, Shuffle, Deep, Short, Alternate, Sideline }
     public enum Variant { Basic, Snap, Power, Jump, Slice, Cross, Spin, Drive, Block }
     public sealed class Practice
@@ -23,9 +23,14 @@ namespace FeatherLine
         public bool Returned {get;private set;}
         public double AimX,AimZ;
         public bool Guided=true,Professional;
+        public double Width=Flight.HalfWidth;
         public double ReadyTime=1.4;
         double buffer,prepare,changeAt;
         public double PowerFactor=1,CostFactor=1,MovementFactor=1;
+        double power=1,pace=1,acceleration=1,cost=1,lift=1;
+        internal void Tune(double power,double pace,double acceleration,double cost,double lift){
+            this.power=power;this.pace=pace;this.acceleration=acceleration;this.cost=cost;this.lift=lift;
+        }
         public bool Challenge {get{return (int)Mode>=3;}}
         public bool Complete {get{return Challenge && Attempts>=10 && Phase==Stage.Rest;}}
         public int Targets,Chain,BestChain;
@@ -62,7 +67,7 @@ namespace FeatherLine
             Energy=Math.Min(Reserve,Energy+amount);
         }
         void Spend(double amount){
-            amount*=.64*CostFactor;
+            amount*=.64*CostFactor*cost;
             Reserve=Math.Max(60,Reserve-amount*.042);
             Energy=Math.Max(0,Energy-amount);
         }
@@ -80,13 +85,14 @@ namespace FeatherLine
             }
             Armed=choice;
             buffer=Guided?.72:.44;
-            AimX=Guided?Clamp(x,-Placement.MaxX,Placement.MaxX):Clamp(x,-3.1,3.1);
+            double limit=Guided || Width>Flight.HalfWidth?Width+Placement.Margin:3.1;
+            AimX=Clamp(x,-limit,limit);
             AimZ=Guided?Clamp(z,.01,Placement.MaxZ):Clamp(z,.45,7.15);
         }
         double takeoff=1;
         public void Leap(){
             if(Jump<=.72)return;
-            takeoff=Explosive;Jump=0;Spend(13);
+            takeoff=Explosive*lift;Jump=0;Spend(13);
         }
         public void Hold(){
             if(Armed.HasValue && Phase==Stage.Incoming)buffer=Math.Max(buffer,.15);
@@ -138,10 +144,10 @@ namespace FeatherLine
             double effort=Math.Min(1,Math.Sqrt(horizontal*horizontal+forward*forward));
             if(effort>.24)Spend(Tick*effort*(sprint?10:2.3));
             else if(Height==0 && Swing>.32)Rest(6.5*Tick,0);
-            double speed=MovementFactor*Explosive*(sprint?5.9:4.35)/Math.Max(1,Math.Sqrt(horizontal*horizontal+forward*forward));
+            double speed=MovementFactor*pace*Explosive*(sprint?5.9:4.35)/Math.Max(1,Math.Sqrt(horizontal*horizontal+forward*forward));
             double ax=horizontal*speed-VX,az=forward*speed-VZ;
             bool braking=Guided && horizontal==0 && forward==0;
-            double correction=Math.Min(1,Tick*(Height>0?5:braking?42:27)/Math.Max(.001,Math.Sqrt(ax*ax+az*az)));
+            double correction=Math.Min(1,Tick*(Height>0?5:braking?42*acceleration:27*acceleration)/Math.Max(.001,Math.Sqrt(ax*ax+az*az)));
             VX+=ax*correction;VZ+=az*correction;
             X=Clamp(X+VX*Tick,-3.45,3.45);Z=Clamp(Z+VZ*Tick,-7.28,-.38);
             if(Math.Abs(X)>=3.45)VX=0;
@@ -216,12 +222,12 @@ namespace FeatherLine
                 double speed=Clamp((Math.Sqrt(VX*VX+VZ*VZ)-1.5)/4.4,0,1);
                 double strain=.40*rush+.35*low+.25*speed;
                 double reach=Clamp((Contact.X-X)/1.1,-1,1);
-                x+=strain*(.21*VX/5.9+.14*reach+.09*x/Flight.HalfWidth);
+                x+=strain*(.21*VX/5.9+.14*reach+.09*x/Width);
                 z+=strain*(.22*VZ/5.9+.18*low+(Stroke==Shot.Drop?.18:-.16)*rush);
             }
             if(Style==Variant.Spin || Style==Variant.Block || Style==Variant.Drive)
-                return Flight.FlatReturn(Contact,Stroke,x,z,Style,Backhand);
-            return Flight.StrokePath(Contact,Stroke,x,z,Guided,smash*Explosive*PowerFactor,angle);
+                return Flight.FlatReturn(Contact,Stroke,x,z,Style,Backhand,Width);
+            return Flight.StrokePath(Contact,Stroke,x,z,Guided,smash*Explosive*PowerFactor*power,angle,Width);
         }
     }
 }

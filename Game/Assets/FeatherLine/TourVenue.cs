@@ -40,6 +40,7 @@ namespace FeatherLine {
             item.screen.sharedMaterial=active?tourPrint[item.panel]:item.original;
         }
         apron.color=EventColor(active?aprons[stop]:0x102C63);
+        perimeter.SetVector("_Tone",apron.color.linear);
         aisleLight.color=EventColor(active?accents[stop]:0x578BEC);
         rubber.SetVector("_Tone",floorTones[active?stop:0]);
         rubber.SetFloat("_Event",active?1:0);

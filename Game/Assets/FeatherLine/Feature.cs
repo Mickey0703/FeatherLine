@@ -105,8 +105,6 @@ namespace FeatherLine {
     }
     void InitFeature(){
         if(verify || profileTest)return;
-        track=gameObject.AddComponent<AudioSource>();
-        track.clip=Resources.Load<AudioClip>("FinalPoint");
         var args=Environment.GetCommandLineArgs();
         if(Array.IndexOf(args,"--native-match")>=0){
             StartCoroutine(NativeMatch());return;
@@ -124,6 +122,8 @@ namespace FeatherLine {
     }
     void StartFeature(){
         if(route==null){
+            track=gameObject.AddComponent<AudioSource>();
+            track.clip=Resources.Load<AudioClip>("FinalPoint");
             byte[] data=Resources.Load<TextAsset>("Footwork").bytes;
             route=new float[data.Length/4];
             Buffer.BlockCopy(data,0,route,0,data.Length);
@@ -140,10 +140,7 @@ namespace FeatherLine {
         else track.Play();
     }
     bool FeatureInput(){
-        if(!feature){
-            if(track && page==Page.Home && Input.GetKeyDown(KeyCode.F3)){StartFeature();return true;}
-            return false;
-        }
+        if(!feature)return false;
         if(recording)return true;
         if(Input.GetKeyDown(KeyCode.Escape)||showTime>=duration-.02f||Input.GetKeyDown(KeyCode.Return)){
             feature=false;DressForPlay();track.Stop();speaker.mute=false;theme.UnPause();shuttle.localScale=Vector3.one*.126f;

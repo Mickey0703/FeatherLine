@@ -18,24 +18,25 @@ namespace FeatherLine
             // Keep the initial response 1:1 despite the shorter outer band.
             return line+Margin*t*(.2+.8*t);
         }
-        static V3 Anchor(double x,double z)
+        static V3 Anchor(double x,double z,double width)
         {
-            return new V3(Math.Sign(x)*Edge(Math.Abs(x),Flight.HalfWidth),0,Edge(z,Flight.End));
+            return new V3(Math.Sign(x)*Edge(Math.Abs(x),width),0,Edge(z,Flight.End));
         }
-        public static bool TryDirect(double x,double z,ref V3 current)
+        public static bool TryDirect(double x,double z,ref V3 current,double width=Flight.HalfWidth)
         {
-            if(!(Math.Abs(x)<=MaxX && z>0 && z<=MaxZ))return false;
-            current=Anchor(x,z);
+            if(!(Math.Abs(x)<=width+Margin && z>0 && z<=MaxZ))return false;
+            current=Anchor(x,z,width);
             return true;
         }
-        public static V3 Precision(double u,double v)
+        public static V3 Precision(double u,double v,double width=Flight.HalfWidth)
         {
             // Preserve the familiar central calibration. The outer bands reach past the lines.
             double side=Math.Min(.5,Math.Abs(u-.5));
-            double x=side<=.34?Wide*side/.34:Wide+(MaxX-Wide)*(side-.34)/.16;
+            double wide=Wide*width/Flight.HalfWidth;
+            double x=side<=.34?wide*side/.34:wide+(width+Margin-wide)*(side-.34)/.16;
             double z=v<=.84?Front+(Back-Front)*Math.Max(0,(v-.16)/.68):
                 Back+(MaxZ-Back)*Math.Min(1,(v-.84)/.16);
-            return Anchor(u<.5?-x:x,z);
+            return Anchor(u<.5?-x:x,z,width);
         }
         public static V3 Smart(Shot kind,double direction)
         {

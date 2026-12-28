@@ -5,7 +5,7 @@ namespace FeatherLine
     public sealed partial class CourtView
     {
         readonly float[] focusFrom=new float[16],focusAt=new float[16],focusTo=new float[16];
-        readonly float[] rowDelay={0,.05f,.095f,.134f,.167f,.197f,.227f,.25f,.27f};
+        readonly float[] rowDelay={0,.05f,.095f,.134f,.167f,.197f,.227f,.25f};
         bool instantKeys,quiet;
         float demoClock=-1;
         float NowUI=>demoClock<0?Time.unscaledTime:demoClock;
@@ -50,8 +50,8 @@ namespace FeatherLine
                 Type(x,y-359,620,138,"FeatherLine",111,displayFont,Alpha(new Color32(232,233,229,255),entry));
                 if(entry>0)Art(wordmarkLines,x+2,y-237,292*entry,30,Alpha(Wire,.86f*entry));
                 Type(x+4,y-198,452,37,"中央球场",18,ui,Alpha(Frost,entry));
-                Type(canvasW-280,38,210,32,"v"+Application.version,18,codeFont,Alpha(Color.white,.7f),TextAnchor.MiddleRight);
-                Keys(canvasW-420,canvasH-84,345,38,"F3    观看单打演示",18,ui,Color.white,TextAnchor.MiddleRight);
+                UpdateBadge();
+                Type(canvasW-280,38,210,32,"v"+DisplayVersion,18,codeFont,Alpha(Color.white,.7f),TextAnchor.MiddleRight);
             }else Type(x,y-262,511,110,"暂停",65,ui,Alpha(Color.white,entry),TextAnchor.MiddleLeft,true);
             Keys(88,canvasH-84,650,38,quiet?"↑ ↓   选择        Enter   确认        F8   开启动效":"↑ ↓   选择        Enter   确认        F8   简化动效",17,ui,Frost);
         }

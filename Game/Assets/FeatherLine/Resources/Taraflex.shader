@@ -1,5 +1,8 @@
 Shader "FeatherLine/Mat" {
- Properties { _Extra ("Secondary shadows",Float)=1
+ Properties {
+ _Perimeter ("Perimeter",Float)=0
+ _DetailLevel ("Surface detail",Float)=1
+ _Extra ("Secondary shadows",Float)=1
  _Tone ("Court pigment",Vector)=(.002,.19,.101,0)
  _Event ("Tour",Float)=0
  _Crest ("Event artwork",2D)="black"{}
@@ -19,8 +22,9 @@ Shader "FeatherLine/Mat" {
  V vert(float3 p:POSITION){V o;o.w=TransformObjectToWorld(p);o.pos=TransformWorldToHClip(o.w);return o;}
  sampler2D _Grain,_Crest;
  float4 _Tone;
- float _Event;
- float4 _FeatherFeet[4],_FeatherBody[4];
+ float _Event,_Perimeter,_DetailLevel;
+ float4 _FeatherFeet[8],_FeatherBody[8];
+ float _FeatherFootCount;
  float _Extra;
  // Integrate an approximate penumbra from the opposite bank using animated joint positions.
  float spread(float2 p,float3 a,float3 b,float radius){
@@ -52,23 +56,39 @@ Shader "FeatherLine/Mat" {
  half4 frag(V i):SV_Target{
     float3 v=normalize(_WorldSpaceCameraPos-i.w);
     float2 p=i.w.xz;
-    float2 grain=float2(tex2D(_Grain,p*1.26).r,tex2D(_Grain,p.yx*1.14+.34).r)-.5;
-    float wear=tex2D(_Grain,p*.21).r-.5;
+    Light key=GetMainLight(TransformWorldToShadowCoord(i.w));
+    bool surround=_Perimeter>.5;
+    float2 grain=0;
+    if(_DetailLevel>.5)grain=float2(tex2D(_Grain,p*1.26).r,tex2D(_Grain,p.yx*1.14+.34).r)-.5;
+    float wear=_DetailLevel>.5?tex2D(_Grain,p*.21).r-.5:0;
+    if(_DetailLevel>1.5){
+        float2 weave=mul(float2x2(.8,.6,-.6,.8),p);
+        float2 emboss=tex2D(_Grain,weave*4.65).rg-.5;
+        float2 slope=tex2D(_Grain,weave*4.65+float2(.002,.003)).rg-.5;
+        grain+=(emboss-slope)*.83;
+        wear+=.45*(tex2D(_Grain,p*float2(.55,.083)).r-.5);
+    }
     float lane=exp2(-6*pow(abs(abs(p.x)-1.6),2));
-    float rough=.29-.05*lane+.09*wear+.054*grain.y;
-    float3 n=normalize(float3(grain.x*.21,1,grain.y*.21));
+    float rough=surround?.245+.064*grain.x+.082*wear:.29-.05*lane+.09*wear+.054*grain.y;
+    float2 ripple=0;
+    if(_DetailLevel>1.5){
+        // Embossed PVC, with the weave filtered out as it recedes.
+        float2 uv=float2(p.x+p.y,p.x-p.y)*380;
+        ripple=sin(uv)*saturate(1-fwidth(uv)*.26);
+    }
+    float3 n=normalize(float3(grain.x*.24+ripple.x*.048,1,grain.y*.24+ripple.y*.048));
     float2 energy=0;
     [unroll] for(int j=-1;j<=1;j++){
         energy+=bank(i.w,v,n,rough,-4.15,5.45*j).xy;
         energy+=bank(i.w,v,n,rough, 4.15,5.45*j).xy;
     }
     float ao=1;
-    [unroll] for(int k=0;k<4;k++){
+    [loop] for(int k=0;k<_FeatherFootCount;k++){
         float3 d=i.w-_FeatherFeet[k].xyz;
         ao*=1-.75*exp(-dot(d*d,float3(110,66,40)))-.18*exp(-dot(d*d,float3(7,14,6)));
     }
     if(_Extra>.5){
-        [unroll] for(int m=0;m<4;m+=2){
+        [loop] for(int m=0;m<_FeatherFootCount;m+=2){
             float3 hips=_FeatherBody[m].xyz;
             float2 offset=p-hips.xz;
             if(hips.y>0 && dot(offset,offset)<6.25){
@@ -78,7 +98,6 @@ Shader "FeatherLine/Mat" {
             }
         }
     }
-    Light key=GetMainLight(TransformWorldToShadowCoord(i.w));
     float seam=1-smoothstep(0,.002+fwidth(p.x),abs(frac(p.x/1.42)-.5));
     float edge=1-.52*smoothstep(2.5,3.65,abs(p.x))-.26*smoothstep(5.8,7.5,abs(p.y));
     float pool=.92+.08*cos(1.15*p.y);
@@ -89,8 +108,22 @@ Shader "FeatherLine/Mat" {
     float2 dir=float2(cos(seed.x*6.28),sin(seed.x*6.28));
     float2 track=float2(dot(dir,q),dot(float2(-dir.y,dir.x),q));
     float scuff=(1-smoothstep(.02,.09,abs(track.y+track.x*track.x*.36)))*(1-smoothstep(.12,.45,abs(track.x)));
-    scuff*=saturate((seed.y-.76)*4)*saturate(1-abs(abs(p.y)-3.6)*.34)*saturate(1-length(fwidth(tile))*7);
-    float3 base=_Tone.rgb*(1+.29*grain.x+.17*wear-.095*seam-.12*scuff);
+    scuff*=step(1.5,_DetailLevel)*saturate((seed.y-.76)*4)*saturate(1-abs(abs(p.y)-3.6)*.34)*saturate(1-length(fwidth(tile))*7);
+    if(surround){
+        float distanceToMat=max(abs(p.x)-3.55,abs(p.y)-7.25);
+        float contact=.58+.42*smoothstep(0,.048,distanceToMat);
+        float edgeShade=1-.48*smoothstep(.3,2.0,distanceToMat);
+        float2 reflection=p-v.xz*(1.85/max(.17,v.y));
+        float side=abs(abs(reflection.x)-4.1);
+        float end=abs(abs(reflection.y)-7.4);
+        float banks=exp2(-side*side*2.4)+.48*exp2(-end*end*1.8);
+        float3 pigment=_Tone.rgb*(1+.25*wear+.28*grain.x-.08*seam);
+        float rim=smoothstep(0,.018,distanceToMat)*(1-smoothstep(.018,.034,distanceToMat));
+        pigment+=.006*rim;
+        float3 coat=float3(.62,.75,1)*(energy.y*.52+banks*.034)*(1+.65*grain.y+.4*wear);
+        return half4((pigment*(.72+energy.x*.215)+coat)*contact*edgeShade*lerp(.55,1,key.shadowAttenuation),1);
+    }
+    float3 base=_Tone.rgb*(1+.35*grain.x+.23*wear-.13*seam-.18*scuff);
     float2 logo=float2(abs(p.x)-2.1,abs(p.y)-6.31);
     float mark=logo.x-.48*logo.y;
     if(_Event>.5){

@@ -47,6 +47,10 @@ namespace FeatherLine
             }
         }
         public Match(bool aServes){AServes=aServes;}
+        internal void Opening(bool aServes,bool swapped){
+            if(A+B+GamesA+GamesB!=0)throw new InvalidOperationException("Match already started");
+            AServes=aServes;Swapped=swapped;
+        }
         internal void Restore(int a,int b,int gamesA,int gamesB,bool server,bool swapped,bool interval){
             if(a+b==A+B+1 && !GameOver)CountPlayedPoint();
             if(a+b<A+B)ChancesA=ChancesB=0;

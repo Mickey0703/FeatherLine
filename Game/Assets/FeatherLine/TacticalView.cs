@@ -20,14 +20,19 @@ namespace FeatherLine
         }
         void TacticalHud(){
             if(singles){
-                if(duel.State==RallyState.Final)return;
+                if(duel.State==RallyState.Final || duel.Toss!=TossPhase.Done)return;
                 for(int i=0;i<2;i++){
                     var p=i==0?practice:duel.Away;
                     float x=i==0?26:canvasW-288;
                     float y=i==0?30+2*RowHeight+BoardShift:30;
-                    Fill(x,y,262,8,Panel);
-                    Fill(x+1,y+1,(float)p.Energy*2.6f,6,i==0?Mint:Coral);
-                    Fill(x+(float)p.Reserve*2.6f,y,2,8,Color.white);
+                    int count=Pairs?2:1;
+                    for(int j=0;j<count;j++){
+                        var member=j==0?p:i==0?duel.Partner:duel.RivalPartner;
+                        float width=Pairs?127:260,at=x+j*133;
+                        Fill(at,y,width+2,8,Panel);
+                        Fill(at+1,y+1,(float)member.Energy*width/100,6,i==0?Mint:Coral);
+                        Fill(at+(float)member.Reserve*width/100,y,2,8,Color.white);
+                    }
                 }
                 return;
             }
@@ -70,14 +75,14 @@ namespace FeatherLine
                     QueueHighlights(true);return true;
                 }
                 if(duel.Friends)return false;
-                bool coach=!watching && Input.GetKeyDown(KeyCode.C);
+                bool coach=!Pairs && !watching && Input.GetKeyDown(KeyCode.C);
                 if((!coach && !Input.GetKeyDown(KeyCode.V)) || duel.Film.Count==0)return false;
                 EnterFilm(coach);return true;
             }
             if(Input.GetKeyDown(KeyCode.V)||Input.GetKeyDown(KeyCode.Escape)){if(highlightOnly)QueueHighlights(false);else LeaveFilm();return true;}
             var film=duel.Film;
-            if(!watching && !duel.Friends && Input.GetKeyDown(KeyCode.C)){EnterFilm(!coachReview);return true;}
-            int step=Input.GetKeyDown(KeyCode.UpArrow)?-1:Input.GetKeyDown(KeyCode.DownArrow)?1:0;
+            if(!Pairs && !watching && !duel.Friends && Input.GetKeyDown(KeyCode.C)){EnterFilm(!coachReview);return true;}
+            int step=MenuStep();
             if(step!=0){
                 film.Select(highlightOnly?film.Highlight(film.Selected,step):coachReview?film.NextExample(step):(film.Selected+film.Total+step)%film.Total);
                 freezeFilm=false;playhead=0;
@@ -106,6 +111,13 @@ namespace FeatherLine
                 for(int i=0;i<tail/Practice.Tick;i++){snap.A.Move(0,0,false);snap.B.Move(0,0,false);}
             }
             human.Pose(snap.A);opponent.Pose(snap.B);
+            if(Pairs){
+                if(tail>0){
+                    snap.Partner.Phase=snap.RivalPartner.Phase=Stage.Rest;
+                    for(int i=0;i<tail/Practice.Tick;i++){snap.Partner.Move(0,0,false);snap.RivalPartner.Move(0,0,false);}
+                }
+                partnerFigure.Pose(snap.Partner);rivalFigure.Pose(snap.RivalPartner);
+            }
             feedRing.gameObject.SetActive(false);aimRing.gameObject.SetActive(false);
             reachZone.gameObject.SetActive(false);shuttle.gameObject.SetActive(true);
             var m=snap.A;
@@ -130,18 +142,19 @@ namespace FeatherLine
             float w=canvasW,h=canvasH;
             Fill(26,24,373,78,Panel);Fill(26,24,5,78,Mint);
             Words(47,32,327,"第 "+(f.Selected+1)+" / "+f.Total+" 分    0.5×    第 "+current.Rally+" 拍",21,Mint);
-            var hitter=current.A.Phase==Stage.Returning?current.A:current.B;
+            var hitter=current.Striker;
             string action=current.Rally==1?"发球":StrokeName(hitter);
             int speed=Singles.SmashSpeed(hitter,hitter.Path,current.Rally==1);
-            Words(47,67,338,(hitter==current.A?PlayerTag:FriendTag)+"   "+(hitter.Deceived?"变招 · ":"")+action+
+            Words(47,67,338,(hitter==current.A?PlayerTag:hitter==current.Partner?MateName:hitter==current.RivalPartner?RivalName:FirstRival)+"   "+(hitter.Deceived?"变招 · ":"")+action+
                 (speed>0?"    "+speed+" km/h":"    "+hitter.Contact.Y.ToString("F2")+" m"),16,Color.white);
             Meter(current.A,26,110,PlayerTag,Mint);
-            Meter(current.B,w-248,24,FriendTag,Coral);
+            Meter(current.B,w-248,24,FirstRival,Coral);
+            if(Pairs){Meter(current.Partner,26,164,MateName,Mint);Meter(current.RivalPartner,w-248,78,RivalName,Coral);}
             Fill(0,h-129,w,129,Panel);
             Fill(35,h-128,w-70,4,Secondary);
             Fill(35,h-128,(w-70)*(float)(playhead/(f.Duration+LandingTail)),4,Mint);
             var p=f.Current;
-            string why=watching||duel.Friends?(p.won?PlayerTag:FriendTag)+" 得分":f.Explanation;
+            string why=watching||duel.Friends||Pairs?(p.won?HomeTeam:AwayTeam)+" 得分":f.Explanation;
             Words(0,h-110,w,"第 "+p.game+" 局   "+p.a+" : "+p.b+"    "+why,22,Color.white,TextAnchor.MiddleCenter);
             if(coachReview){
                 Fill(0,h-203,w,74,Panel);
@@ -155,7 +168,7 @@ namespace FeatherLine
                 Words(0,h-184,w,"教练建议    "+sample+note,19,Wire,TextAnchor.MiddleCenter);
             }
             string status=playhead>=f.Duration+LandingTail?"空格 重播":freezeFilm?"空格 继续":"空格 暂停";
-            KeyWords(0,h-56,w,status+"     ← → 拖动     ↑ ↓ "+(highlightOnly?"精彩回合":coachReview?"同类回合":"切换回合")+(watching||duel.Friends?"":coachReview?"     C 全部回合":"     C 教练建议")+(coachReview && duel.State==RallyState.Final?"     T 练习"+drills[(int)p.drill]:"")+"     V 返回比赛",17,Frost,TextAnchor.MiddleCenter);
+            KeyWords(0,h-56,w,status+"     ← → 拖动     ↑ ↓ "+(highlightOnly?"精彩回合":coachReview?"同类回合":"切换回合")+(watching||duel.Friends||Pairs?"":coachReview?"     C 全部回合":"     C 教练建议")+(coachReview && duel.State==RallyState.Final?"     T 练习"+drills[(int)p.drill]:"")+"     V 返回比赛",17,Frost,TextAnchor.MiddleCenter);
         }
     }
 }
