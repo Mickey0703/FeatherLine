@@ -49,6 +49,7 @@ namespace FeatherLine
             profileTest=Array.IndexOf(Environment.GetCommandLineArgs(),"--net-check")>=0 ||
                         Array.IndexOf(Environment.GetCommandLineArgs(),"--preview-check")>=0 ||
                         Array.IndexOf(Environment.GetCommandLineArgs(),"--verify-settings")>=0;
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--studio130-check")>=0)pref="fl130.check.";
             if(profileTest)pref="fl67.test.";
             if(SettingsProbe){profileTest=true;pref="fl08.ui.test.";}
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--upscale-check")>=0 || Array.IndexOf(Environment.GetCommandLineArgs(),"--upscale-restore")>=0){profileTest=true;pref="fl09.sr.test.";}
@@ -62,12 +63,11 @@ namespace FeatherLine
             for(int x=0;x<128;x++)fade.SetPixel(x,0,new Color(1,1,1,1-Mathf.SmoothStep(0,1,x/127f)));
             fade.wrapMode=TextureWrapMode.Clamp;fade.Apply();CreateBackdrop();
             if(verify && !profileTest)return;
-            MenuMusic();
             autoReplay=PlayerPrefs.GetInt(pref+"autoReplay",1)==1;
             speedReadout=PlayerPrefs.GetInt(pref+"speedReadout",1)==1;
             professional=PlayerPrefs.GetInt(pref+"professional",0)==1;
             rivalStyle=Mathf.Clamp(PlayerPrefs.GetInt(pref+"rivalStyle",0),0,WorldTour.Styles.Length-1);
-            ReadGraphics();
+            ReadGraphics();MenuMusic();
             resolutionMode=Mathf.Clamp(PlayerPrefs.GetInt(pref+"sr",0),0,13);
             bool highDisplay=Display.main.systemWidth>=3000 && Display.main.systemHeight>=2000;
             sizeIndex=Mathf.Clamp(PlayerPrefs.GetInt(pref+"size041",highDisplay?WidePreset:PlayerPrefs.GetInt(pref+"size",1)),0,sizes.Length-1);
@@ -159,7 +159,7 @@ namespace FeatherLine
         }
         void Words(float x,float y,float width,string value,int size,Color color,TextAnchor align=TextAnchor.MiddleLeft,bool sport=false){
             var text=Block<Text>(x,y,width,size*1.6f,color);
-            text.lineSpacing=1;text.font=sport?brand:size>=32?chineseTitle:size>=21?menuFont:ui;text.fontSize=Mathf.RoundToInt(size*unit);
+            text.lineSpacing=1;text.font=InterfaceFace(value,sport?brand:size>=32?chineseTitle:size>=21?menuFont:ui);text.fontSize=Mathf.RoundToInt(size*unit);
             text.fontStyle=FontStyle.Normal;
             text.alignment=align;text.horizontalOverflow=HorizontalWrapMode.Overflow;text.verticalOverflow=VerticalWrapMode.Overflow;
             text.text=value;
@@ -171,7 +171,8 @@ namespace FeatherLine
             Measure();itemCount=0;MenuFocus();UpdateBackdrop();
             if(page!=Page.Settings && optionLayer && optionLayer.transform.parent==currentPage.transform)
                 optionLayer.gameObject.SetActive(false);
-            if(feature){FeatureScore();}
+            if(inspectStats)StatsBoard(true,1);
+            else if(feature){FeatureScore();}
             else if(page==Page.Play && singles && duel.Show!=Segment.Live){ShowHud();}
             else if(viewing){FilmHud();}
             else if(!lab){
@@ -187,7 +188,7 @@ namespace FeatherLine
             if(page==Page.Play && singles && !lab && !feature)ReplayWipe();
             if(newsOpen && page==Page.Home)DrawNews();
             else if(updatePanel && page==Page.Home)UpdateDialog();
-            DrawSlide();
+            MusicCard();DrawSlide();
             for(int i=itemCount;i<items.Count;i++)if(items[i].gameObject.activeSelf)items[i].gameObject.SetActive(false);
         }
         void Open(Page next){
@@ -205,10 +206,7 @@ namespace FeatherLine
             if(next==Page.Quick)selected=lastEvent;
             if(next==Page.Home || next==Page.Room){human.MatchLook(this,false,false);DressForPlay();}
             lastMouse=Input.mousePosition;
-            if(!verify && theme!=null){
-                if(next==Page.Home)stands.Stop();
-                if(!theme.isPlaying)theme.Play();
-            }
+            if(!verify && theme!=null && next==Page.Home)stands.Stop();
             if(next==Page.Play){
                 if(singles)Present(true);else {Pose();SetCamera(true);DrawBall();}
             }else if(!paused)Lobby();
@@ -306,6 +304,7 @@ namespace FeatherLine
             return true;
         }
         string SettingHint(int row){
+            if(row>=51)return "选择是否播放这首音乐及对应的赛事片段。首页用 F5 和 F7 切歌，F6 暂停，F9 切换播放顺序。";
             if(row>=36)return mediaHints[row-36];
             switch(row){
                 case 0: return "选择游戏画面的宽度和高度。所选高度达到屏幕高度时，游戏会切换到无边框全屏。";

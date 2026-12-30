@@ -5,7 +5,7 @@ namespace FeatherLine {
     public sealed partial class CourtView {
         readonly string[] tabs={"通用","玩法","击球辅助","画质","音频","联机","球员"};
         readonly int[][] pages={
-            new[]{0,1,21,35,22,16},new[]{30,3,31,14,13,32,33},new[]{5,6,7,8,9,10,11},new[]{2,15,28,29,17,18,19,20,23,34},new[]{4,36,37,38,39,40,41,42,43,44},new[]{45,46,47,48,49,50},new[]{24,25,26,27}
+            new[]{0,1,21,35,22,16},new[]{30,3,31,14,13,32,33},new[]{5,6,7,8,9,10,11},new[]{2,15,28,29,17,18,19,20,23,34},new[]{4,36,37,38,39,40,41,42,43,44,51,52,53,54,55,56,57,58,59,60,61,62,63},new[]{45,46,47,48,49,50},new[]{24,25,26,27}
         };
         readonly string[] labels08={"分辨率","显示模式","画质预设","电脑难度","主音量",
             "来球落点","击球时机","回球目标","球路拖尾","击球范围","界外提示","击球质量","返回",
@@ -233,9 +233,13 @@ namespace FeatherLine {
         }
         Rect ExitBox=>new Rect(SettingsX,SettingsY+727,184,48);
         void SwitchTab(int n){StopMicTest();scrollRow=0;scrollPosition=scrollVelocity=0;scrollTime=NowUI;scrollDrag=false;tab=(n+tabs.Length)%tabs.Length;if(tab==4)ListMics();selected=0;lastMouse=Input.mousePosition;}
+        void ConfirmOption(int id){
+            if(MicRow(id))ChangeMedia(43,1);
+            else Change(id,1);
+        }
         void SettingsInput(){
             Measure();if(!paused)Lobby();
-            if(testMic){if(CurrentRows[selected]!=43)StopMicTest();else{VoiceTick();if(!micEnabled)StopMicTest();}}
+            if(testMic){if(!MicRow(CurrentRows[selected]))StopMicTest();else{VoiceTick();if(!micEnabled)StopMicTest();}}
             bool Key(KeyCode k)=>Input.GetKeyDown(k);
             if(editingName>=0){EditNameInput();return;}
             if(Key(KeyCode.Escape)){Open(back);return;}
@@ -244,7 +248,10 @@ namespace FeatherLine {
             int step=MenuStep();
             if(step!=0){scrollDrag=false;selected=(selected+step+CurrentRows.Length)%CurrentRows.Length;RevealOption();}
             if(Key(KeyCode.F8)){Change(16,1);return;}
-            int d=Key(KeyCode.LeftArrow)?-1:Key(KeyCode.RightArrow)||Key(KeyCode.Return)||Key(KeyCode.KeypadEnter)||Key(KeyCode.Space)?1:0;
+            if(Key(KeyCode.Return)||Key(KeyCode.KeypadEnter)){
+                ConfirmOption(CurrentRows[selected]);return;
+            }
+            int d=Key(KeyCode.LeftArrow)?-1:Key(KeyCode.RightArrow)||Key(KeyCode.Space)?1:0;
             if(d!=0){Change(CurrentRows[selected],d);return;}
             Vector3 m=Input.mousePosition;
             bool click=Input.GetMouseButtonDown(0);

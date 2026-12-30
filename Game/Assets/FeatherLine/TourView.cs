@@ -284,7 +284,7 @@ namespace FeatherLine {
             var order=t.Order(true);
             string spot=t.Stop==5?(Array.IndexOf(t.draw,0)>=0?"已入围":"未入围"):"第八名  "+t.race[order[7]]+" 分";
             Line(566,520,"上海资格     赛季分 "+t.race[0]+"     第 "+(Array.IndexOf(order,0)+1)+" 名     "+spot,19,Wire);
-            Line(566,604,"每场可备战一次。技术提高杀球速度，疲劳增加体力消耗。",17,Frost);
+            Line(566,604,"每场可备战一次。技术提高杀球速度，疲劳影响赛季模拟。",17,Frost);
             Line(566,648,"每站结束恢复 36 点疲劳，休赛期完全恢复。",17,Frost);
         }else{
             int id=opponentPage;

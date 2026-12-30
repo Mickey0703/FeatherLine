@@ -37,11 +37,11 @@ NameAtlas.png 取自项目已有的 Barlow Semi Condensed Bold 大写字形，�
 | 原字体和来源 | 作者 | 随包文件与用途 |
 |---|---|---|
 | [Montserrat](https://github.com/google/fonts/tree/main/ofl/montserrat) | The Montserrat.Git Project Authors | CourtLatin.ttf，字重 650，用于英文栏目和项目缩写 |
-| [Roboto Mono](https://github.com/google/fonts/tree/main/ofl/robotomono) | The Roboto Mono Project Authors | CourtMono.ttf，字重 500，用于帧率、网络和统计 |
+| [Roboto Mono](https://github.com/google/fonts/tree/main/ofl/robotomono) | The Roboto Mono Project Authors | CourtMono.ttf，字重 500，用于帧率、网络和房间码 |
 | [Noto Sans SC 2.004](https://github.com/google/fonts/tree/main/ofl/notosanssc) | Adobe | CourtSC.ttf、CourtMenu.ttf、CourtDisplay.ttf，分别为 450、550、780 字重，用于正文、菜单、标题 |
 | [Barlow Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | The Barlow Project Authors | BarlowCondensed-ExtraBoldItalic.ttf 用于品牌 |
-| [D-DIN Bold](https://github.com/amcchord/datto-d-din) | Datto Inc. | 原版 D-DIN-Bold.ttf 用于比分与杀球速度。随包保留 D-DIN-OFL.txt 和 D-DIN-README.txt。 |
-| [Barlow Semi Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) | The Barlow Project Authors | Bold 用于姓名和比分，SemiBold 用于国籍和菜单编号 |
+| [D-DIN Bold](https://github.com/amcchord/datto-d-din) | Datto Inc. | 原版 D-DIN-Bold.ttf 用于比分、球速、统计和独立数值。随包保留 D-DIN-OFL.txt 和 D-DIN-README.txt。 |
+| [Barlow Semi Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) | The Barlow Project Authors | Bold 用于姓名，SemiBold 用于紧凑姓名和国籍 |
 
 中文字体在本机裁剪并改名。增加中文文案后，将 Noto Sans SC 和 Montserrat 可变字体分别放到 Scratch/Type/Noto.full.ttf 和 Scratch/Type/Montserrat.ttf，在项目根目录运行 `python Tools/subset_fonts.py`，依赖 fontTools。脚本只读取本地文件。
 
@@ -60,3 +60,9 @@ NameAtlas.png 取自项目已有的 Barlow Semi Condensed Bold 大写字形，�
 ## Studio 球员
 
 近侧 WU 使用 MakeHuman 的 CC0 网格、形态数据和贴图。来源、版本、许可及导出步骤见 [球员资源记录](WU.md)（Docs/WU.md）。
+
+## v1.2.1 原声
+
+Sound 生成 12 首原创器乐曲，每首 155 秒。另保留项目原曲 HalfCourt。完整曲目共 32 分 04 秒，7 个场景剪辑不重复计入。游戏使用本地 Ogg Vorbis 文件，长曲流式播放，短版保留压缩数据。原始录音和工程续作素材位于本地 Scratch/OST，不进入构建。
+
+Tools/master_ost.py 读取同名 WAV，用 FFmpeg 双遍响度处理，以 −17 LUFS 为目标，限制真峰值，导出 48 kHz 立体声。Cut0 至 Cut6 依次用于开场、入场、间歇、回放、常规胜利、失利和生涯胜利。国际巡回赛决赛夺冠播放 Above the Net 全曲。生成服务的输出条款见 [OpenAI 使用条款](https://openai.com/policies/terms-of-use/)。

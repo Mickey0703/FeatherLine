@@ -5,10 +5,10 @@ namespace FeatherLine {
     public sealed partial class CourtView {
         // Update these four highlights with the release. Bundled copy also works offline.
         static readonly (string title,string detail,string keys)[] highlights={
-            ("四人好友双打","自由组队，四人准备后自动测速，选择比赛主机。","好友对战"),
-            ("双打轮转与喊球","进攻时前后配合，防守时左右补位。中间球可主动喊球。","F 我来    E 你接"),
-            ("单打与双打语音","双打等待室也能通话。按 T 开关麦克风，按 N 静音。","Y 切换频道"),
-            ("击球与步法","把握甜区，提前制动。追到低球时有机会跨步救球。","WASD 跑位")
+            ("游戏原声","新增 12 首音乐，按 F6 暂停或继续，按 F9 切换播放顺序。","F5 上一首    F7 下一首"),
+            ("场上节奏","球员保持满体力。跨步救球需要提前向来球方向移动。","WASD 跑位"),
+            ("赛事画面","统一技术统计数字，缩短发球提示条，细化场边裁判。","比赛统计"),
+            ("麦克风测试","在设备、增益或测试项按 Enter 开始或停止测试。","设置    音频")
         };
         bool newsOpen;
         float newsAt;
@@ -80,6 +80,21 @@ namespace FeatherLine {
             PlayerPrefs.DeleteKey(key);PlayerPrefs.Save();
             bool ok=first && once && upgrade;
             Debug.Log($"NEWS_CHECK first={first} once={once} upgrade={upgrade}");
+            remoteVersion="v9.9.9";offer=new ReleaseUpdate.Asset{size=130*1048576};
+            patch=PatchState.Offered;
+            ok&=!OfferReminder() && !updatePanel;
+            newsOpen=false;Open(Page.Quick);
+            ok&=!OfferReminder() && !updatePanel;
+            Open(Page.Home);ok&=OfferReminder() && updatePanel;
+            yield return new WaitForSecondsRealtime(.5f);
+            yield return new WaitForEndOfFrame();
+            ok&=HasCaption("发现新版") && HasCaption("下载并安装") && HasCaption("稍后更新");
+            SaveOptionsScreen("UpdateReminder");
+            updatePanel=false;
+            ok&=!OfferReminder() && !updatePanel;
+            patch=PatchState.Current;remindedVersion=null;
+            ok&=!OfferReminder() && !updatePanel;
+            Debug.Log("REMINDER_CHECK deferred once current="+ok);
             Application.Quit(ok?0:7);
         }
     }

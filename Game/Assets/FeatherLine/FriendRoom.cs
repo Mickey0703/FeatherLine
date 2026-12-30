@@ -107,9 +107,9 @@ namespace FeatherLine {
             if(link!=null && link.Host){
                 if(relay==null){
                     Words(x+42,y+329,616,"请把邀请发给好友。好友复制后，选择“从剪贴板加入”。",18,Frost);
-                    Type(x+42,y+380,620,36,addresses[adapter]+"   /   TCP 45860",20,codeFont,Cyan);
+                    Type(x+42,y+380,620,36,addresses[adapter]+"   /   TCP 45860",20,numberFont,Cyan);
                 }else if(relay.Registered){
-                    Type(x+42,y+317,620,90,relay.Invite.Substring(0,3)+"  "+relay.Invite.Substring(3),68,brand,Ice,TextAnchor.MiddleCenter);
+                    Type(x+42,y+317,620,90,relay.Invite.Substring(0,3)+"  "+relay.Invite.Substring(3),68,numberFont,Ice,TextAnchor.MiddleCenter);
                     Words(x+42,y+413,620,"房间码仅发给好友，十分钟内有效",17,Frost,TextAnchor.MiddleCenter);
                 }
             }

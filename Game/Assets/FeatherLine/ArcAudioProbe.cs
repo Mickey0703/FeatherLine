@@ -68,17 +68,18 @@ namespace FeatherLine
             foreach(int stage in new[]{0,1,2}){
                 Begin(true);
                 if(stage==2)for(int j=0;j<14;j++)duel.Score.Point(false);
-                duel.StartFlight(false,Flight.Serve(true,false));
+                duel.Show=Segment.Live;duel.StartFlight(false,Flight.Serve(true,false));
                 if(stage==1)duel.Rally=7;
                 while(duel.State==RallyState.Play){
                     UpdateRally(.016,0,0,false);yield return null;
                 }
                 string expected=stage==0?"Claps":stage==1?"Cheer":"Final";
                 Debug.Log("AUDIO_SCORE "+duel.State+" clip="+stands.clip.name+" music="+theme.isPlaying);
-                good &= stands.clip.name.StartsWith(expected)&&theme.isPlaying;
+                good &= stands.clip.name.StartsWith(expected) && (duel.State!=RallyState.Point || !theme.isPlaying);
                 yield return new WaitForSecondsRealtime(stage==0?1.9f:stage==1?3f:4.6f);
             }
             good &= probe.Save();
+            Open(Page.Home);yield return new WaitForSecondsRealtime(.35f);
             StartFeature();
             yield return new WaitForSecondsRealtime(.7f);
             bool demo=track.isPlaying && !theme.isPlaying;

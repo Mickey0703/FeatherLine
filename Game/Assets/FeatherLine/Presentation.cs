@@ -229,7 +229,7 @@ namespace FeatherLine {
                 Fill(a,y+51,5,38,TeamColor(i));AssociationFlag(a+16,y+57,touring?WorldTour.Association(i==0?nearId:farId):0);
                 Type(a+62,y+39,308,60,(i==0?PlayerTag:FirstRival)+(touring?"  "+(i==0?nearRank:farRank):""),32,brand,Ivory);
             }
-            Type(x+386,y+39,64,60,"VS",24,codeFont,Frost,TextAnchor.MiddleCenter);
+            Type(x+386,y+39,64,60,"VS",24,latinFont,Frost,TextAnchor.MiddleCenter);
         }else{
             bool a=award?duel.Score.GamesA==2:duel.WonA;
             Fill(x+20,y+51,5,38,TeamColor(a?0:1));

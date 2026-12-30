@@ -25,7 +25,7 @@ namespace FeatherLine {
                     float cx=l+k%4*66,cy=top+k/4*68.4f;
                     float q=max>0?(float)(bins[side,k]/max):0;
                     Fill(cx+1,cy+1,64,66,Color.Lerp(new Color32(8,43,63,255),new Color32(90,220,209,255),q));
-                    Type(cx,cy,66,68,total>0?(bins[side,k]/total).ToString("0%"):"–",16,codeFont,q>.55f?Panel:Ivory,TextAnchor.MiddleCenter);
+                    Type(cx,cy,66,68,total>0?(bins[side,k]/total).ToString("0%"):"–",18,scoreFont,q>.55f?Panel:Ivory,TextAnchor.MiddleCenter);
                 }
             }
             Fill(l,top,width,2,Frost);Fill(l,top+height,width,2,Frost);

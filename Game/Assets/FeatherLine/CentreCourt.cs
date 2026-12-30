@@ -81,28 +81,7 @@ namespace FeatherLine {
         for(int j=0;j<6;j++)Box("Rung",steel,-4.36f+j*.086f,.18f+j*.25f,0,.1f,.033f,.5f);
         Box("Seat",navy,-3.87f,1.66f,0,.57f,.115f,.61f);
         Box("Seat back",navy,-4.14f,1.94f,0,.09f,.61f,.61f);
-        var uniform=Surface(0x111928);
-        var skin=Surface(0x97674e);
-        void Form(Material m,float x,float y,float z,float w,float h,float depth,float tilt=0){
-            var part=Piece("Umpire",m,new Vector3(x,y,z),new Vector3(w,h,depth),PrimitiveType.Sphere);
-            part.transform.rotation=Quaternion.Euler(0,0,tilt);
-        }
-        Form(uniform,-3.84f,2,0,.31f,.66f,.46f,-7);
-        Form(skin,-3.76f,2.426f,0,.23f,.288f,.219f);
-        Form(uniform,-3.79f,2.51f,0,.252f,.165f,.23f);
-        Form(skin,-3.65f,2.418f,0,.041f,.052f,.037f);
-        Form(uniform,-3.66f,2.375f,0,.012f,.008f,.049f);
-        Box("Scoring tablet",steel,-3.47f,1.93f,0,.21f,.019f,.317f).transform.localRotation=Quaternion.Euler(0,0,26);
-        foreach(int d in new[]{-1,1}){
-            Form(uniform,-3.657f,2.438f,d*.041f,.012f,.011f,.027f);
-            Form(skin,-3.773f,2.416f,d*.107f,.041f,.063f,.031f);
-            Form(skin,-3.48f,1.922f,d*.136f,.119f,.062f,.084f);
-            Form(uniform,-3.62f,1.76f,d*.123f,.59f,.176f,.18f);
-            Form(uniform,-3.418f,1.57f,d*.123f,.141f,.486f,.143f,-8);
-            Form(uniform,-3.38f,1.345f,d*.123f,.24f,.116f,.138f);
-            Form(uniform,-3.786f,2.084f,d*.206f,.135f,.346f,.125f,18);
-            Form(skin,-3.612f,1.94f,d*.202f,.347f,.103f,.1f,-13);
-        }
+        SeatOfficial(steel);
         Board(transform,-3.89f,.94f,-.29f,.64f,.38f,0,"Club");
         key.intensity=1.42f;key.shadowStrength=.80f;
         key.color=new Color(1,.963f,.92f);

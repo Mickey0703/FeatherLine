@@ -24,6 +24,19 @@ namespace FeatherLine {
         Type(x+104,y+37,75,34,"km/h",16,latinFont,Frost);
         paintAlpha=1;
     }
+    // Keep Chinese labels, athlete names, Latin units and numerical runs on one baseline.
+    void StatLine(float x,float y,float w,float h,int size,Color color,TextAnchor align,params string[] parts){
+        float length=0;
+        Font Face(string t)=>char.IsDigit(t[0])?scoreFont:t=="km/h" || t=="m"?latinFont:ui;
+        foreach(string t in parts)length+=NameWidth(t,size,Face(t))+2;
+        if(align==TextAnchor.MiddleRight)x+=w-length;
+        if(align==TextAnchor.MiddleCenter)x+=(w-length)*.5f;
+        foreach(string t in parts){
+            var face=Face(t);float width=NameWidth(t,size,face)+2;
+            Type(x,y,width,h,t,size,face,color);
+            x+=width;
+        }
+    }
     void StatsBoard(bool final,float alpha){
         if(alpha<=0)return;
         paintAlpha=alpha;
@@ -35,7 +48,8 @@ namespace FeatherLine {
         Fill(x,y,w,h,Solid);Fill(x,y,w,3,Ice);
         string title=final?(s.GamesA==2?HomeTeam:AwayTeam)+" 获胜":duel.State==RallyState.Interval?(duel.DeciderBreak?"决胜局间歇 · 交换场地":"局中间歇"):"本局结束 · 交换场地";
         Type(x+25,y+9,520,48,title,26,ui,Ivory);
-        Type(x+535,y+9,275,48,final?"全场技术统计":"第 "+duel.Number+" 局     00:"+duel.Remaining.ToString("00"),22,ui,Ice,TextAnchor.MiddleRight);
+        if(final)Type(x+535,y+9,275,48,"全场技术统计",22,ui,Ice,TextAnchor.MiddleRight);
+        else StatLine(x+535,y+9,275,48,22,Ice,TextAnchor.MiddleRight,"第",duel.Number.ToString(),"局    ","00:"+duel.Remaining.ToString("00"));
         Fill(x+22,y+65,w-44,78,CompletedCell);
         for(int i=0;i<2;i++){
             float left=x+(i==0?22:w-27);
@@ -48,19 +62,22 @@ namespace FeatherLine {
             bool done=j<duel.Games.Count;
             int home=done?duel.Games[j].A:s.A,away=done?duel.Games[j].B:s.B;
             float cx=x+w/2+(j-(games-1)*.5f)*95;
-            Type(cx-47,y+67,94,30,"第 "+(j+1)+" 局",14,ui,Frost,TextAnchor.MiddleCenter);
+            StatLine(cx-47,y+67,94,30,14,Frost,TextAnchor.MiddleCenter,"第",(j+1).ToString(),"局");
             Type(cx-46,y+91,38,43,home.ToString(),28,scoreFont,ScoreColor(home,away,done),TextAnchor.MiddleRight);
-            Type(cx-8,y+91,16,43,"–",20,codeFont,Frost,TextAnchor.MiddleCenter);
+            Type(cx-8,y+91,16,43,"–",20,scoreFont,Frost,TextAnchor.MiddleCenter);
             Type(cx+8,y+91,38,43,away.ToString(),28,scoreFont,ScoreColor(away,home,done));
         }
         float top=y+161;
         if(final && chart!=0)CourtCharts(x,top);
         else {
-        void Row(string label,string l,string r,float fraction=-1,bool speed=false){
-            var face=speed?scoreFont:numberFont;
-            int size=speed?21:18;
+        void Row(string label,string l,string r,float fraction=-1){
+            var face=scoreFont;
+            const int size=21;
             Type(x+28,top,152,36,l,size,face,Ivory,TextAnchor.MiddleCenter);
-            Type(x+284,top,268,36,label,17,ui,Frost,TextAnchor.MiddleCenter);
+            int split=label.IndexOf("   ",System.StringComparison.Ordinal);
+            if(split>0 && (label.EndsWith("km/h") || label.EndsWith(" m")))
+                StatLine(x+284,top,268,36,17,Frost,TextAnchor.MiddleCenter,label.Substring(0,split)+" ",label.Substring(split+3));
+            else Type(x+284,top,268,36,label,17,ui,Frost,TextAnchor.MiddleCenter);
             Type(x+w-180,top,152,36,r,size,face,Ivory,TextAnchor.MiddleCenter);
             if(fraction>=0){
                 Fill(x+182,top+16,97,4,LiveCell);Fill(x+w-279,top+16,97,4,LiveCell);
@@ -80,15 +97,16 @@ namespace FeatherLine {
         Pair("受迫失误",a.Forced,b.Forced);
         Pair("非受迫失误",a.Unforced,b.Unforced);
         Pair("杀球次数",a.Smashes,b.Smashes);
-        Row("最高杀速   km/h",a.Smashes==0?"–":a.Peak.ToString(),b.Smashes==0?"–":b.Peak.ToString(),speed:true);
-        Row("平均杀速   km/h",a.Smashes==0?"–":a.Average.ToString(),b.Smashes==0?"–":b.Average.ToString(),speed:true);
+        Row("最高杀速   km/h",a.Smashes==0?"–":a.Peak.ToString(),b.Smashes==0?"–":b.Peak.ToString());
+        Row("平均杀速   km/h",a.Smashes==0?"–":a.Average.ToString(),b.Smashes==0?"–":b.Average.ToString());
         Row("跑动距离   m",a.Metres.ToString("F1"),b.Metres.ToString("F1"));
         Row("本局局点兑现",s.Conversion(true,false),s.Conversion(false,false));
         if(final)Row("全场局点兑现",s.Conversion(true,true),s.Conversion(false,true));
         Fill(x+26,top+5,w-52,1,Hairline);
-        string summary="最长回合  "+data.Longest+" 拍       平均每分  "+((double)data.Shots/System.Math.Max(1,data.Rallies)).ToString("F1")+" 拍";
-        if(final && !duel.Friends && !watching && !Pairs)summary+="       诱导误判  "+duel.Brain.WrongSteps+" 次";
-        Type(x,top+10,w,42,summary,18,ui,Ice,TextAnchor.MiddleCenter);
+        string mean=((double)data.Shots/System.Math.Max(1,data.Rallies)).ToString("F1");
+        if(final && !duel.Friends && !watching && !Pairs)
+            StatLine(x,top+10,w,42,18,Ice,TextAnchor.MiddleCenter,"最长回合",data.Longest.ToString(),"拍      平均每分",mean,"拍      诱导误判",duel.Brain.WrongSteps.ToString(),"次");
+        else StatLine(x,top+10,w,42,18,Ice,TextAnchor.MiddleCenter,"最长回合",data.Longest.ToString(),"拍      平均每分",mean,"拍");
         }
         if(final){
             string hints=duel.Friends?"":watching || Pairs?"V 逐分回放":"C 教练建议      V 逐分回放";

@@ -53,14 +53,14 @@ static class TacticsChecks
         check(learner.SideBias<0 && learner.ReadDepth(null,4)>-3.65,"recent pattern overrides older reads");
         var fatigue=new Practice();
         for(int i=0;i<900;i++)fatigue.Move(i%120<60?1:-1,0,true);
-        check(Math.Abs(fatigue.Energy-52)<.01 && fatigue.Explosive==1,"sprint lasts 7.5 seconds before slowdown");
+        check(fatigue.Energy==100 && fatigue.Explosive==1,"full sprint");
         for(int i=0;i<360;i++)fatigue.Move(i%120<60?1:-1,0,true);
         double energy=fatigue.Energy,cap=fatigue.Reserve;
-        check(energy<40 && cap<100 && fatigue.Explosive<1,"repeated sprints reduce both reserves and acceleration");
+        check(energy==100 && cap==100 && fatigue.Explosive==1,"sprints preserve stamina");
         for(int i=0;i<2000;i++)fatigue.Move(0,0,false);
         check(fatigue.Energy==cap && fatigue.Reserve==cap,"rest restores to current ceiling only");
         fatigue.Rest(42,8);
-        check(fatigue.Reserve>cap && fatigue.Reserve<=100,"game interval restores long term capacity");
+        check(fatigue.Reserve==cap && fatigue.Reserve<=100,"game interval restores long term capacity");
         var snap=Feed();Advance(snap,.48);snap.Input(Shot.Smash,0,6);Advance(snap,0);
         check(snap.Home.Style==Variant.Snap && snap.Home.Path.Path[0].V.Norm<37,"quick snap smash");
         var jumping=Feed();Advance(jumping,.76);jumping.Home.Leap();jumping.Input(Shot.Smash,0,6);Advance(jumping,0);
@@ -72,7 +72,7 @@ static class TacticsChecks
         var tired=new Practice{Energy=17,Stroke=Shot.Smash,Style=Variant.Power,Contact=new V3(.4,2.55,-4.1),AimX=-1.62,AimZ=6};
         var slow=tired.ReturnFlight();tired.Energy=100;
         var fresh=tired.ReturnFlight();
-        check(slow.Path[0].V.Norm<fresh.Path[0].V.Norm && (slow.Last.P+fresh.Last.P*(-1)).Norm<.05,"fatigue affects pace while preserving locked aim");
+        check(slow.Path[0].V.Norm==fresh.Path[0].V.Norm && (slow.Last.P+fresh.Last.P*(-1)).Norm<.05,"stamina disabled while preserving locked aim");
         var miss=Feed();
         while(miss.State==RallyState.Play)miss.Step(0,0,false);
         check(miss.Film.Explanation.Contains("没有收到击球指令"),"playable ball without input diagnosed");

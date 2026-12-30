@@ -4,10 +4,11 @@ using UnityEngine;
 
 namespace FeatherLine {
     public sealed partial class CourtView {
-        bool visualCheck;
+        bool visualCheck,inspectStats;
         IEnumerator InspectInterface(){
             var clients=new RoomRelay[4];
-            var steps=Array.IndexOf(Environment.GetCommandLineArgs(),"--score-ui-check")>=0?InspectScores():
+            var steps=Array.IndexOf(Environment.GetCommandLineArgs(),"--studio130-check")>=0?InspectStudio130():
+                Array.IndexOf(Environment.GetCommandLineArgs(),"--score-ui-check")>=0?InspectScores():
                 Array.IndexOf(Environment.GetCommandLineArgs(),"--cue-check")>=0?InspectCues():InspectPages(clients);
             int exit=0;
             for(;;){
@@ -18,6 +19,74 @@ namespace FeatherLine {
             link=null;
             foreach(var client in clients){client?.ReleasePeer();client?.Dispose();}
             Application.Quit(exit);
+        }
+        IEnumerator InspectStudio130(){
+            quiet=true;instantKeys=true;newsOpen=false;
+            for(int i=0;i<8;i++)yield return null;
+            if(!theme.isPlaying || song!=Logo)throw new Exception("startup cue");
+            for(int i=0;i<Tracks.Length;i++){
+                if(i!=12 && Sound(Tracks[i].Replace(" ","")).length<150)throw new Exception(Tracks[i]);
+                if(Choice(51+i)!=1 || string.IsNullOrEmpty(SettingHint(51+i)))throw new Exception("playlist");
+            }
+            for(int j=0;j<CueParent.Length;j++)if(Sound("Cut"+j).length<4)throw new Exception("cut");
+            theme.time=6;yield return null;yield return null;
+            int first=song;
+            yield return new WaitForSecondsRealtime(.65f);
+            if(first<0 || first>=Tracks.Length || !theme.isPlaying)throw new Exception("menu transition");
+            yield return new WaitForEndOfFrame();SaveOptionsScreen("MusicHome");
+            musicPaused=true;yield return null;yield return null;
+            if(!theme.isPlaying || transport>=1 || transport<=0)throw new Exception("pause ramp");
+            yield return new WaitForSecondsRealtime(.65f);
+            if(theme.isPlaying || theme.volume!=0)throw new Exception("silent pause");
+            musicPaused=false;yield return null;yield return null;
+            if(!theme.isPlaying || transport>=1 || transport<=0)throw new Exception("resume ramp");
+            yield return new WaitForSecondsRealtime(.8f);
+            media[0]=0;yield return null;yield return null;
+            if(musicGain<=0 || musicGain>=1)throw new Exception("volume ramp");
+            media[0]=10;
+            Open(Page.Quick);yield return null;yield return null;
+            if(first!=song)throw new Exception("submenu restart");
+            NextMenu(1,true);SwitchMusic(menuSong);
+            yield return new WaitForSecondsRealtime(.35f);
+            if(tails.Count==0 || theme.volume<=0 || tails[0].source.volume<=0)throw new Exception("overlap");
+            Open(Page.Settings);SwitchTab(4);selected=6;Lobby();
+            string device=inputDevice;
+            foreach(int id in new[]{41,42,43}){
+                ConfirmOption(id);
+                if(!testMic || device!=inputDevice)throw new Exception("mic confirmation");
+                ConfirmOption(id);
+                if(testMic || device!=inputDevice)throw new Exception("mic stop");
+            }
+            yield return new WaitForSecondsRealtime(.45f);
+            yield return new WaitForEndOfFrame();SaveOptionsScreen("AudioInput");
+            if(song!=4)throw new Exception("settings music");
+            selected=CurrentRows.Length-1;RevealOption();
+            yield return new WaitForSecondsRealtime(.45f);
+            yield return new WaitForEndOfFrame();SaveOptionsScreen("Playlist");
+            Open(Page.Home);Begin(false);
+            yield return new WaitForSecondsRealtime(.45f);
+            if(song!=5 || !theme.isPlaying)throw new Exception("practice");
+            Begin(true);duel.Show=Segment.Live;
+            yield return new WaitForSecondsRealtime(.4f);
+            if(theme.isPlaying || tails.Count!=0)throw new Exception("court should be silent");
+            duel.Score.Restore(15,11,2,0,true,false,false);
+            duel.Games.Add(new Singles.GameScore(15,12));duel.Games.Add(new Singles.GameScore(15,11));
+            inspectStats=true;
+            yield return new WaitForEndOfFrame();
+            SaveOptionsScreen("StatFaces");
+            for(int i=0;i<itemCount;i++){
+                var t=items[i] as UnityEngine.UI.Text;
+                if(t && !string.IsNullOrEmpty(t.text) && char.IsDigit(t.text[0]) && t.font!=scoreFont)
+                    throw new Exception("stat face "+t.text);
+            }
+            inspectStats=false;
+            Canvas.ForceUpdateCanvases();
+            yield return new WaitForEndOfFrame();
+            overlay.enabled=false;
+            eye.transform.position=new Vector3(-2.12f,2.43f,-1.28f);
+            eye.transform.LookAt(new Vector3(-3.75f,2,0));eye.fieldOfView=41;
+            yield return new WaitForEndOfFrame();SaveOptionsScreen("Official");
+            Debug.Log("STUDIO130_PASS logo menu continuity mic playlist practice silence stats official");
         }
         IEnumerator InspectScores(){
             quiet=true;instantKeys=true;speedReadout=true;

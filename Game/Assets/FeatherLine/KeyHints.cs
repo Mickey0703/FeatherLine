@@ -35,7 +35,7 @@ namespace FeatherLine {
     void KeyWords(float x,float y,float w,string value,int size,Color color,TextAnchor align=TextAnchor.MiddleLeft){
         Keys(x,y,w,size*1.6f,value,size,ui,color,align);
     }
-    void Keys(float x,float y,float w,float h,string value,int size,Font font,Color tint,TextAnchor align=TextAnchor.MiddleLeft){
+    void Keys(float x,float y,float w,float h,string value,int size,Font font,Color tint,TextAnchor align=TextAnchor.MiddleLeft,bool strip=false){
         if(string.IsNullOrEmpty(value))return;
         if(!keyRuns.TryGetValue(value,out var parts)){
             if(keyRuns.Count>128)keyRuns.Clear();
@@ -56,6 +56,7 @@ namespace FeatherLine {
             if(width<=w || size<=12)break;
             size--;
         }while(true);
+        if(strip)Fill(x+(w-width)/2-24,y-1,width+48,h+2,Alpha(Night,.56f));
         if(align==TextAnchor.MiddleCenter)x+=(w-width)*.5f;
         if(align==TextAnchor.MiddleRight)x+=w-width;
         for(int i=0;i<parts.Length;i++){

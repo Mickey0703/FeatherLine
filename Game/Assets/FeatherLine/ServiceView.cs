@@ -75,8 +75,8 @@ namespace FeatherLine {
             duel.Receiver==practice?"WASD  调整接发站位":duel.Server==duel.Partner?"搭档发球":"搭档接发";
         if(mine)line+=duel.ServerSet?"     已准备":"     空格  确认准备";
         float w=mine?1104:364,x=(canvasW-w)*.5f,y=canvasH-74;
-        Fill(x,y,w,44,Alpha(Night,.56f));
-        Keys(x,y+1,w,42,line,18,ui,Color.white,TextAnchor.MiddleCenter);
+        if(!mine)Fill(x,y,w,44,Alpha(Night,.56f));
+        Keys(x,y+1,w,42,line,18,ui,Color.white,TextAnchor.MiddleCenter,mine);
         string ends=(duel.Score.Swapped?"B 端":"A 端")+"    "+(duel.Score.ServeRight?"右区":"左区");
         string pair=discipline!=Discipline.Standard?EventName+"    ":"";
         string serviceInfo=pair+ends+"    "+NameOf(duel.Server)+" 发球    "+NameOf(duel.Receiver)+" 接发";

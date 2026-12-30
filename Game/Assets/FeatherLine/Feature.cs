@@ -130,7 +130,7 @@ namespace FeatherLine {
         }
         eye.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().resetHistory=true;
         DressForPlay();
-        feature=true;stands.Stop();theme.Pause();speaker.mute=true;
+        feature=true;stands.Stop();speaker.mute=true;
         rig.gameObject.SetActive(true);feeder.gameObject.SetActive(false);
         hallA.gameObject.SetActive(true);hallB.gameObject.SetActive(false);
         foreach(var r in new[]{reachZone,feedRing,aimRing,target})r.gameObject.SetActive(false);
@@ -143,7 +143,7 @@ namespace FeatherLine {
         if(!feature)return false;
         if(recording)return true;
         if(Input.GetKeyDown(KeyCode.Escape)||showTime>=duration-.02f||Input.GetKeyDown(KeyCode.Return)){
-            feature=false;DressForPlay();track.Stop();speaker.mute=false;theme.UnPause();shuttle.localScale=Vector3.one*.126f;
+            feature=false;DressForPlay();track.Stop();speaker.mute=false;shuttle.localScale=Vector3.one*.126f;
             if(Input.GetKeyDown(KeyCode.Return))Begin(true);else Open(Page.Home);
         }else Shoot(track.isPlaying?track.time:showTime+Time.unscaledDeltaTime);
         return true;

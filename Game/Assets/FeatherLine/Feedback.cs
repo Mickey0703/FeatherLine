@@ -38,22 +38,12 @@ namespace FeatherLine
             if(!clip)throw new InvalidOperationException("Missing ArcAudio/"+name);
             return clip;
         }
-        void MenuMusic(){
-            theme=gameObject.AddComponent<AudioSource>();
-            theme.clip=Sound("HalfCourt");
-            theme.loop=true;
-            theme.playOnAwake=false;
-            theme.volume=.73f;
-        }
         void MixLevels(){
             if(umpire)umpire.volume=.84f*media[3]/10f;
             if(stands)stands.volume=crowdGain*media[1]/10f;
             if(speaker)speaker.volume=page==Page.Play?media[2]/10f:1;
-            if(!theme || feature)return;
-            float gain=paused?.19f:page==Page.Play?(singles?.29f:.39f):.73f;
-            if(stands.isPlaying)gain*=.66f;
-            if(umpire.isPlaying)gain*=.4f;
-            theme.volume=Mathf.MoveTowards(theme.volume,gain*media[0]/10f,Time.unscaledDeltaTime*.68f);
+            if(!theme)return;
+            MusicTick();
         }
         sealed class Footfalls{
             Practice athlete;

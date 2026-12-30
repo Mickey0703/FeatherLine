@@ -26,9 +26,11 @@ namespace FeatherLine
         public double Sweetness=1;
         public bool Rescue;
         bool Stretch(V3 p){
-            if(Height>0 || Energy<12 || p.Y<.18 || p.Y>1.42 || p.Z<Z-.12)return false;
+            if(Height>0 || Swing<.72 || p.Y<.31 || p.Y>1.13 || p.Z<Z)return false;
             double x=p.X-X,z=p.Z-Z-.29;
-            return x*VX+z*VZ>.65 && x*x+z*z+(p.Y-.85)*(p.Y-.85)<2.04;
+            double toward=x*VX+z*VZ,r2=x*x+z*z;
+            return toward>1.65 && toward*toward>.64*r2*(VX*VX+VZ*VZ)
+                && r2+(p.Y-.85)*(p.Y-.85)<1.59;
         }
         public double Width=Flight.HalfWidth;
         public double ReadyTime=1.4;
@@ -55,7 +57,11 @@ namespace FeatherLine
             OnTarget=Returned && Path.Result==Verdict.In && Math.Abs(Path.Last.P.X-Goal.X)<=GoalHalfWidth && Math.Abs(Path.Last.P.Z-Goal.Z)<=.88;
             if(OnTarget){Targets++;Chain++;BestChain=Math.Max(BestChain,Chain);}else Chain=0;
         }
-        public double Energy=100,Reserve=100;
+        // Keep the two snapshot fields for compatibility while stamina is suspended.
+        const bool UseStamina=false;
+        double energy=100,reserve=100;
+        public double Energy {get{return UseStamina?energy:100;} set{energy=value;}}
+        public double Reserve {get{return UseStamina?reserve:100;} set{reserve=value;}}
         public Shot? Visible;
         public Variant Style;
         public bool LeftHanded,Backhand;
@@ -172,7 +178,7 @@ namespace FeatherLine
             if(Phase!=Stage.Incoming || !Armed.HasValue)return false;
             buffer-=Tick;
             if(Reached){
-                Stroke=Armed.Value;Contact=Ball.P;Swing=0;Hits++;Returned=true;
+                Stroke=Armed.Value;Contact=Ball.P;Hits++;Returned=true;
                 Deceived=Visible.HasValue && Visible.Value!=Stroke;
                 bool overhead=Stroke==Shot.Smash && Contact.Y>=2.12;
                 Style=Variant.Basic;
@@ -194,7 +200,7 @@ namespace FeatherLine
                 Sweetness=Clamp(1-.46*reach-.35*off-.12*Clamp((.12-prepare)/.12,0,1)
                     -.045*Math.Max(0,Math.Sqrt(VX*VX+VZ*VZ)-2.5),0,1);
                 Rescue=Stretch(Contact) && (Contact.Y<.54 || reach>.85 || side>1.15);
-                if(Rescue){
+                Swing=0;if(Rescue){
                     Stroke=Shot.Clear;Style=Variant.Basic;Sweetness=.1;Spend(12);
                 }
                 AttackRun=Stroke==Shot.Smash?AttackRun+1:0;

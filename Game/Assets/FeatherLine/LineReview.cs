@@ -54,14 +54,14 @@ namespace FeatherLine {
         paintAlpha=quiet?1:Mathf.Clamp01(Mathf.Min(age/.10f,(1.52f-age)/.16f));
         Fill(x-2,y-40,w+4,h+42,Glass);
         Fill(x,y-38,4,38,Ice);
-        Type(x+15,y-38,156,38,"LINE REVIEW",21,codeFont,Ivory);
+        Type(x+15,y-38,156,38,"LINE REVIEW",21,latinFont,Ivory);
         var image=Block<RawImage>(x,y,w,h,Color.white);
         image.texture=Texture2D.whiteTexture;image.material=lineMaterial;
         if(phase>=1){
             bool outside=duel.Reason==Finish.Out;
             int mm=Mathf.RoundToInt(Mathf.Abs(clearance)*1000);
             string label=!outside && clearance<=.04f?"ON LINE":(outside?"OUT":"IN")+"   "+(mm==0?"<1":mm.ToString())+" mm";
-            Type(x+w-169,y-38,156,38,label,21,codeFont,outside?Coral:Ice,TextAnchor.MiddleRight);
+            Type(x+w-169,y-38,156,38,label,21,latinFont,outside?Coral:Ice,TextAnchor.MiddleRight);
         }
         paintAlpha=1;
     }

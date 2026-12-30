@@ -136,7 +136,7 @@ namespace FeatherLine {
                 if(locked && hot)Fill(r.x,r.y,4,r.height,Frost);
                 Color muted=new Color32(134,143,156,255);
                 Color text=locked?muted:hot?Ivory:Secondary;
-                string label=labels08[id]+(id==FsrRow && fsrGeneration>0?" "+fsrVersion:"");
+                string label=id>=51?Tracks[id-51]:labels08[id]+(id==FsrRow && fsrGeneration>0?" "+fsrVersion:"");
                 Type(x+26,r.y,306,r.height,label,22,menuFont,locked?muted:hot?Ivory:Secondary);
                 if(id==24 || id==26 || id==43 || id==50){
                     Keys(x+724,r.y,92,66,"Enter",16,codeFont,Frost,TextAnchor.MiddleCenter);
@@ -155,7 +155,7 @@ namespace FeatherLine {
             Fill(0,0,canvasW,canvasH,new Color(.027f,.04f,.076f,.89f));
             Fill(x+860,y+166,1,508,Alpha(Frost,.18f));
             Type(x,y,310,61,"设置",43,ui,Ivory,TextAnchor.MiddleLeft,true);
-            Type(x+112,y+10,380,42,"FeatherLine    /    v"+DisplayVersion,18,codeFont,Frost);
+            Type(x+112,y+10,380,42,"FeatherLine    /    v"+DisplayVersion,18,latinFont,Frost);
             Keys(x+820,y+8,451,42,"Q   /   E    切换分类",19,ui,Ice,TextAnchor.MiddleRight);
             Fill(x,y+67,1272,1,Alpha(Frost,.28f));Glow(x,y+66,46,Wire,.45f);
             for(int i=0;i<tabs.Length;i++){
@@ -170,14 +170,14 @@ namespace FeatherLine {
                 Fill(track.center.x-2,track.y,4,track.height,Alpha(Frost,.18f));
                 Fill(thumb.center.x-2,thumb.y,4,thumb.height,Ice);
                 int first=Mathf.RoundToInt(scrollPosition);
-                Type(x+1120,y+97,152,30,(first+1)+" – "+(first+VisibleRows)+" / "+CurrentRows.Length,15,numberFont,Frost,TextAnchor.MiddleRight);
+                Type(x+1120,y+97,152,30,(first+1)+" – "+(first+VisibleRows)+" / "+CurrentRows.Length,16,scoreFont,Frost,TextAnchor.MiddleRight);
             }
             DrawOptions();
             int key=CurrentRows[selected];
             float right=x+886;
             float reveal=quiet||instantKeys?0:12*(1-Response((NowUI-focusStart)/.19f,.19f,.75f,.25f,1));
             Fill(right,y+172,386,1,Alpha(Frost,.34f));
-            Type(right+reveal,y+190,386,54,labels08[key],27,ui,Ivory,TextAnchor.MiddleLeft,true);
+            Type(right+reveal,y+190,386,54,key>=51?Tracks[key-51]:labels08[key],27,ui,Ivory,TextAnchor.MiddleLeft,true);
             if(key==24 || key==26 || key==32){
                 string[] lines=key==32?new[]{"精彩回合结束后自动播放慢镜头。","好友对战由房主控制。关闭后仍可","在赛后按 G 回看。"}:
                     new[]{key==24?"单打、双打和自由训练使用这个名字。":"好友会在比分牌和球衣上看到名字。","输入 1 至 10 个英文字母。","按 Enter 保存，清空后按 Enter 恢复默认。"};

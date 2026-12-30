@@ -65,7 +65,13 @@ namespace FeatherLine {
                 Art(marks[input?23:9],x,y+15,36,36,Ice);
                 Type(x+55,y+10,316,44,input?"麦克风输入":labels08[key],22,menuFont,Ivory);
                 for(int i=0;i<32;i++)Fill(x+12*i,y+85,9,30,i<32*value?(i>27?Coral:Ice):LiveCell);
-                Type(x,y+140,386,38,input?(NowUI<micWarning?"请检查麦克风权限或设备":mic?"正在测试，仅本机可见":"选择麦克风测试，按 Enter 开始"):OptionValue(key),18,ui,Frost);
+                Type(x,y+140,386,38,input?(NowUI<micWarning?"请检查麦克风权限或设备":testMic?"正在测试，按 Enter 停止":MicRow(key)?"按 Enter 开始测试":"选择麦克风测试"):OptionValue(key),18,ui,Frost);
+                return true;
+            }
+            if(key>=51){
+                Type(x,y+8,380,40,"ORIGINAL SOUNDTRACK",17,latinFont,Ice);
+                Type(x,y+56,380,46,Tracks[key-51],22,latinFont,Ivory);
+                Keys(x,y+130,380,40,"← →  "+OptionValue(key),18,ui,Frost);
                 return true;
             }
             if(tab==5){

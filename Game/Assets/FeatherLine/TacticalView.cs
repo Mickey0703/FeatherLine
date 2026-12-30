@@ -11,34 +11,14 @@ namespace FeatherLine
             string shot=p.PunchClear?"平高球":p.Style==Variant.Basic?techniques[(int)Flight.Select(p.Stroke,p.Contact)]:actions[(int)p.Style];
             return (p.AttackRun>1?"连攻 · ":"")+(p.Backhand?"反手":"正手")+shot;
         }
-        Color Endurance(double energy,Color normal)=>Color.Lerp(Coral,normal,Mathf.SmoothStep(0,1,Mathf.InverseLerp(10,48,(float)energy)));
-        void Meter(Practice p,float x,float y,string title,Color tint){
-            Fill(x,y,222,51,Panel);
-            Words(x+12,y+4,196,title+"    "+Mathf.RoundToInt((float)p.Energy)+" / "+Mathf.RoundToInt((float)p.Reserve),16,Secondary);
-            Fill(x+13,y+34,196,6,new Color(.20f,.29f,.26f));
-            Fill(x+13,y+34,(float)p.Energy*1.96f,6,Endurance(p.Energy,tint));
-            Fill(x+12+(float)p.Reserve*1.96f,y+31,2,12,Color.white);
-        }
         void TacticalHud(){
             if(singles){
-                if(duel.State==RallyState.Final || duel.Toss!=TossPhase.Done)return;
-                for(int j=0;j<(Pairs?2:1);j++){
-                    var member=j==0?practice:duel.Partner;
-                    float x=28,y=canvasH-63-(Pairs && j==0?36:0);
-                    Color color=Endurance(member.Energy,j==0?Ivory:Ice);
-                    Type(x,y-15,170,24,NameOf(member),16,codeFont,color);
-                    Fill(x,y+10,130,4,Alpha(Ivory,.22f));
-                    Fill(x,y+10,(float)member.Energy*1.30f,4,color);
-                    Fill(x+(float)member.Reserve*1.30f,y+8,1,8,Frost);
-                }
-                // Keep the opponents' stamina accessible without occupying the voice rail.
-                if(Input.GetKey(KeyCode.B)){
-                    Meter(duel.Away,26,canvasH-195,FirstRival,Ice);
-                    if(Pairs)Meter(duel.RivalPartner,257,canvasH-195,RivalName,Ice);
+                if(Pairs && duel.State!=RallyState.Final && duel.Toss==TossPhase.Done){
+                    Type(28,canvasH-104,170,24,NameOf(practice),16,codeFont,Ivory);
+                    Type(28,canvasH-78,170,24,NameOf(duel.Partner),16,codeFont,Ice);
                 }
                 return;
             }
-            Meter(practice,26,117,"体力",Mint);
             string message="";
             if(practice.Phase==Stage.Returning && practice.Swing<1.04){
                 message=(practice.Deceived?"变招  ·  ":"")+StrokeName(practice);
@@ -149,9 +129,6 @@ namespace FeatherLine
             int speed=Singles.SmashSpeed(hitter,hitter.Path,current.Rally==1);
             Words(47,67,338,(hitter==current.A?PlayerTag:hitter==current.Partner?MateName:hitter==current.RivalPartner?RivalName:FirstRival)+"   "+(hitter.Deceived?"变招 · ":"")+action+
                 (speed>0?"    "+speed+" km/h":"    "+hitter.Contact.Y.ToString("F2")+" m"),16,Color.white);
-            Meter(current.A,26,110,PlayerTag,Mint);
-            Meter(current.B,w-248,24,FirstRival,Coral);
-            if(Pairs){Meter(current.Partner,26,164,MateName,Mint);Meter(current.RivalPartner,w-248,78,RivalName,Coral);}
             Fill(0,h-129,w,129,Panel);
             Fill(35,h-128,w-70,4,Secondary);
             Fill(35,h-128,(w-70)*(float)(playhead/(f.Duration+LandingTail)),4,Mint);

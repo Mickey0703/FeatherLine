@@ -94,7 +94,12 @@ static class PairSyncChecks {
         Deltas();
         var a=Touch(.34,2.23,0);var b=Touch(.87,2.23,0);var c=Touch(1.2,.51,4);
         Check(a.Sweetness>b.Sweetness && a.ReturnFlight().Path[0].V.Norm>b.ReturnFlight().Path[0].V.Norm,"contact");
-        Check(c.Rescue && c.Stroke==Shot.Clear && c.Energy<95,"stretch");
+        Check(c.Rescue && c.Stroke==Shot.Clear && c.Energy==100,"stretch");
+        foreach(double vx in new[]{.9,-4,4}){
+            var late=new Practice{Z=-3,VX=vx,Phase=Stage.Incoming};
+            late.Path=Flight.Launch(new V3(vx==4?1.32:1.2,.51,-2.7),new V3(0,-2,-1));
+            Check(!late.Reached,"late, wrong-way or distant lunge");
+        }
         var pcm=new float[VoiceFrame.Samples];var result=new float[VoiceFrame.Samples];
         for(int i=0;i<VoiceFrame.Samples;i++)pcm[i]=(float)Math.Sin(.31*i);
         Check(VoiceFrame.Decode(VoiceFrame.Encode(pcm,false),result),"voice");

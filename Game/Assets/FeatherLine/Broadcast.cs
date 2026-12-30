@@ -42,8 +42,21 @@ namespace FeatherLine {
         // Inset the sampled rectangle to keep the mipmaps inside each flag.
         flag.uvRect=new Rect((index%4*256+4)/1024f,(index<4?291:35)/512f,248/1024f,186/512f);
     }
+    // Standalone figures share D-DIN. Telemetry, names, mixed text and logos keep their explicit faces.
+    Font InterfaceFace(string value,Font face){
+        if(string.IsNullOrEmpty(value) || (face!=ui && face!=menuFont && face!=codeFont && face!=brand && face!=chineseTitle))return face;
+        bool digit=false,letter=false;
+        foreach(char ch in value){
+            if(ch>127 && ch!='–' && ch!='×' && ch!='·')return face;
+            digit|=ch>='0' && ch<='9';
+            letter|=char.IsLetter(ch);
+        }
+        if(digit && !letter && scoreFont)return scoreFont;
+        return letter && latinFont && (face==ui || face==menuFont || face==chineseTitle)?latinFont:face;
+    }
     void Type(float x,float y,float width,float height,string value,int px,Font font,Color tint,
               TextAnchor align=TextAnchor.MiddleLeft,bool headline=false){
+        font=InterfaceFace(value,font);
         var e=Block<Text>(x,y,width,height,tint);
         e.lineSpacing=1;e.font=font==ui?(headline && px>=32?chineseTitle:headline || px>=21?menuFont:ui):font;e.fontStyle=FontStyle.Normal;
         e.fontSize=Mathf.RoundToInt(px*unit);e.alignment=align;
@@ -60,6 +73,7 @@ namespace FeatherLine {
     const float TeamStripWidth=5;
     float NameWidth(string text,int size=NameSize,Font font=null){
         if(font==null)font=brand;
+        font=InterfaceFace(text,font);
         int px=Mathf.Max(1,Mathf.RoundToInt(size*unit));
         font.RequestCharactersInTexture(text,px,FontStyle.Normal);
         float width=0;
@@ -92,14 +106,14 @@ namespace FeatherLine {
         float old=paintAlpha;
         y+=BoardShift;
         float h=BoardShift;
-        float cap=Mathf.Max(142,NameWidth(visiblePoint,21,codeFont)+40);
+        float cap=Mathf.Max(142,NameWidth(visiblePoint,21,latinFont)+40);
         float top=y-h;
         var panel=new Color32(21,29,41,246);
         Fill(x,top,cap,h,panel);Art(headerEnd,x+cap,top,12,h,panel);
         Fill(x,top,TeamStripWidth,h,Ice);
         paintAlpha=old*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.53f,.98f,pointReveal))*
             (opening && pointFrom>.98f?.5f+.5f*pointSlide:1);
-        Type(x+16+(opening?10*(1-pointSlide):0),y-LabelHeight,cap-15,LabelHeight,visiblePoint,21,codeFont,new Color32(94,223,255,255));
+        Type(x+16+(opening?10*(1-pointSlide):0),y-LabelHeight,cap-15,LabelHeight,visiblePoint,21,latinFont,new Color32(94,223,255,255));
         paintAlpha=old;
     }
     bool pointExhibition;

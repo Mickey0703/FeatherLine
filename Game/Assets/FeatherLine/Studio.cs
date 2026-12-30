@@ -83,8 +83,8 @@ namespace FeatherLine {
         "调整肩宽和上身轮廓，不改变击球范围。",
         "球衣配色与背部姓名会同步到赛场。",
         "强攻提高杀球速度，跑动提升移动速度。两者各有取舍。",
-        "重头拍增强杀球，轻头拍降低体力消耗。",
-        "高弹线增加球速，耐久线节省体力。",
+        "重头拍增强杀球。",
+        "高弹线增加球速。",
         "提高磅数增强杀球，同时增加消耗。好友对战统一属性。",
         "每轮十球。按指定顺序击中目标区，争取连续命中。"};
     int[] Fields()=>new[]{slot,0,draft.hand,draft.build,draft.kit,draft.style,draft.bat,draft.line,draft.tension,draft.drill};
@@ -186,7 +186,7 @@ namespace FeatherLine {
         Fill(x,y,424,166,Panel);Fill(x,y,424,2,Cyan);
         Type(x+20,y+9,245,42,draft.tag,26,brand,Ice);
         Type(x+240,y+12,164,36,"单机属性   /   "+options[5][draft.style],16,ui,Frost,TextAnchor.MiddleRight);
-        MeterLine(0,"杀球速度",draft.Power);MeterLine(1,"跑动速度",draft.Pace);MeterLine(2,"体力消耗",draft.Cost);
+        MeterLine(0,"杀球速度",draft.Power);MeterLine(1,"跑动速度",draft.Pace);
         void MeterLine(int i,string name,double value){
             float ty=y+54+i*34;
             Type(x+20,ty,90,28,name,16,ui,Color.white);

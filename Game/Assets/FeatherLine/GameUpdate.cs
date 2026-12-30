@@ -191,8 +191,19 @@ namespace FeatherLine {
     Rect UpdateLink=>new Rect(canvasW-400,71,330,43);
     Rect UpdateButton=>new Rect(canvasW/2-152,canvasH/2+46,304,54);
     bool PatchBusy=>patch==PatchState.Installing || patch==PatchState.Verifying;
+    string remindedVersion;
+    bool OfferReminder(){
+        // Select has already checked version, platform, size and digest.
+        if(page!=Page.Home || newsOpen || patch!=PatchState.Offered || offer==null ||
+            remoteVersion==remindedVersion)return false;
+        remindedVersion=remoteVersion;
+        if(updatePanel)return false;
+        updatePanel=true;
+        return true; // Consume the frame so an unrelated Enter cannot install.
+    }
     bool UpdateInput(){
         if(page!=Page.Home || !UpdateSupported)return false;
+        if(OfferReminder())return true;
         Measure();
         var m=Input.mousePosition;var pos=new Vector2(m.x/unit,canvasH-m.y/unit);
         bool click=Input.GetMouseButtonDown(0);
@@ -249,7 +260,7 @@ namespace FeatherLine {
             var r=UpdateButton;Fill(r.x,r.y,r.width,r.height,Wire);
             Keys(r.x,r.y,r.width,r.height,"Enter   "+button,19,ui,InkBlack,TextAnchor.MiddleCenter);
         }
-        if(!PatchBusy && patch!=PatchState.Downloading)Keys(x,y+288,680,43,"Esc   关闭",17,ui,Frost,TextAnchor.MiddleCenter);
+        if(!PatchBusy && patch!=PatchState.Downloading)Keys(x,y+288,680,43,patch==PatchState.Offered?"Esc   稍后更新":"Esc   关闭",17,ui,Frost,TextAnchor.MiddleCenter);
     }
  }
 }

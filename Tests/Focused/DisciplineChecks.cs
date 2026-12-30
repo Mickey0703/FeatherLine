@@ -49,7 +49,7 @@ static class DisciplineChecks {
             }
         }
         Check(attacks[1]>attacks[2]+12 && attacks[3]>attacks[4]+12,"tactical variety");
-        Check(speed[1]>speed[2] && jump[1]>jump[2] && energy[4]>energy[3],"physical profiles");
+        Check(speed[1]>speed[2] && jump[1]>jump[2] && energy[4]==100 && energy[3]==100,"physical profiles");
         Console.WriteLine("DISCIPLINE_PASS");
     }
 }

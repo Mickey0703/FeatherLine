@@ -18,7 +18,7 @@
 | #F5F7F4 | 正文及清晰的球场线 |
 | #95A89D | 辅助信息 |
 
-中文标题、菜单、正文采用 Noto Sans SC 的 780、550、450 字重。保留 Barlow Condensed ExtraBold Italic 品牌字，英文栏目和短标签使用 Montserrat，比赛姓名使用 Barlow Semi Condensed，比分和杀球速度使用 D-DIN Bold，帧率和延迟使用 Roboto Mono。焦点和主动发言用少量荧光黄，网络与队友状态用冰青，设备和网络异常用暖橙。
+中文标题、菜单、正文采用 Noto Sans SC 的 780、550、450 字重。保留 Barlow Condensed ExtraBold Italic 品牌字，英文栏目和短标签使用 Montserrat，比赛姓名使用 Barlow Semi Condensed，比分、球速、统计数值、百分比、时间及独立的界面数字使用 D-DIN Bold。英文单位及键帽字母使用 Montserrat。帧率、网络遥测和房间码用 Roboto Mono。叙述性中文里的字母和数字跟随段落字重。焦点和主动发言用少量荧光黄，网络与队友状态用冰青，设备和网络异常用暖橙。
 
 ## 一座球馆的制作顺序
 

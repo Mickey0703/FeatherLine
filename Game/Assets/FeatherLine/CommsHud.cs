@@ -34,7 +34,7 @@ namespace FeatherLine {
             float v=right-(detail?206:148);
             int bars=ms<=0?0:ms<=60?3:ms<=110?2:1;
             for(int i=0;i<3;i++)Fill(v+10+i*5,y+19-4*(i+1),3,4*(i+1),i<bars?tint:Hairline);
-            Type(v+31,y,44,27,mode,15,mode=="P2P"?codeFont:menuFont,Frost);
+            Type(v+31,y,44,27,mode,15,mode=="P2P"?latinFont:menuFont,Frost);
             Type(v+68,y,69,27,ms<0?"-- ms":ms+" ms",15,numberFont,tint,TextAnchor.MiddleRight);
             if(detail)Type(v+138,y,58,27,ms<0?"--":"Δ"+swingMs[id],13,numberFont,Frost,TextAnchor.MiddleCenter);
         }
