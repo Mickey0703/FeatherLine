@@ -41,7 +41,7 @@ namespace FeatherLine {
             predictedHit.X=practice.X;predictedHit.Z=practice.Z;predictedHit.Height=practice.Height;
         }
         int strokeSequence,jumpSequence;
-        double pendingJump;
+        double pendingJump,remotePoseAge;
         Vector2 pendingAim,lastDirection;
         bool lastSprint,lastHold;
         float nextProbe,nextEdge;
@@ -74,10 +74,11 @@ namespace FeatherLine {
         }
         void CloseLink(){
             StopVoice();
-            if(link is RoomRelay room)room.ReleasePeer();
-            if(link!=null)link.Dispose();
+            var closing=link;link=null;
+            try{if(closing is RoomRelay room)room.ReleasePeer();}
+            finally{closing?.Dispose();}
         }
-        void OnDestroy(){CloseLink();if(lineMaterial!=null)Destroy(lineMaterial);}
+        void OnDestroy(){if(!shuttingDown)CloseLink();if(lineMaterial!=null)Destroy(lineMaterial);}
         Rect RoomRow(int i){
             if(Squad!=null)return new Rect(canvasW/2-310,canvasH/2+8+i*41,620,37);
             if(link==null && !typingCode && !localRoom)return new Rect(canvasW/2-310,canvasH/2-119+i*53,620,48);
@@ -88,13 +89,14 @@ namespace FeatherLine {
             Fill(x,y,704,516,Solid);Glow(x,y,104,Wire,.56f);
             Words(x+42,y+24,450,"好友对战",35,Color.white,face:chineseTitle);
             Type(x+464,y+34,198,36,link!=null && !link.Host?"跟随房主":professional?"建房模式  /  专业":"建房模式  /  标准",18,ui,Cyan,TextAnchor.MiddleRight);
+            RoomVoiceHelp(x,y);
             if(Squad!=null){SquadPanel(x,y);if(Squad.Roster!=null)VoiceHud(canvasW);return;}
             var relay=link as RoomRelay;
             string heading=typingCode?(fourRoom?"四人双打    /    输入六位房间码":"好友单打    /    输入六位房间码"):localRoom?"请让两台电脑连接到同一局域网。": "创建房间后，把六位房间码发给好友。";
             if(link!=null)heading=link.Host?(relay!=null && !relay.Registered?"正在创建房间":"已创建房间，等待好友加入"):"正在连接房主";
             if(relay!=null && relay.Negotiating)heading="正在连接   /   P2P";
             Words(x+42,y+96,620,heading,19,Frost);
-            string[] options=link==null?(typingCode?new[]{digits.PadRight(6,'_'),"加入房间","返回"}:
+            string[] options=link==null?(typingCode?new[]{RoomCode(digits.PadRight(6,'_')),"加入房间","返回"}:
                 localRoom?new[]{"创建直连房间","从剪贴板加入","切换本机地址     "+addresses[adapter],"返回"}:
                 new[]{fourRoom?"创建双打房间":"创建单打房间","输入房间码","局域网直连   /   单打","联机姓名与球衣",fourRoom?"比赛模式      ‹    四人双打    ›":"比赛模式      ‹    双人单打    ›","返回"}):
                 link.Host?new[]{relay==null?"复制邀请":"复制房间码","取消房间"}:new[]{"取消连接"};
@@ -102,14 +104,14 @@ namespace FeatherLine {
                 var r=RoomRow(i);
                 bool active=selected==i;
                 Edge(r.x,r.y,r.width,r.height,active);
-                Type(r.x+24,r.y,568,r.height,options[i],22,menuFont,active?Ice:Color.white);
+                Type(r.x+24,r.y,568,r.height,options[i],22,typingCode && i==0?roomCodeFont:menuFont,active?Ice:Color.white);
             }
             if(link!=null && link.Host){
                 if(relay==null){
                     Words(x+42,y+329,616,"请把邀请发给好友。好友复制后，选择“从剪贴板加入”。",18,Frost);
                     Type(x+42,y+380,620,36,addresses[adapter]+"   /   TCP 45860",20,numberFont,Cyan);
                 }else if(relay.Registered){
-                    Type(x+42,y+317,620,90,relay.Invite.Substring(0,3)+"  "+relay.Invite.Substring(3),68,numberFont,Ice,TextAnchor.MiddleCenter);
+                    Type(x+42,y+317,620,90,RoomCode(relay.Invite),68,roomCodeFont,Ice,TextAnchor.MiddleCenter);
                     Words(x+42,y+413,620,"房间码仅发给好友，十分钟内有效",17,Frost,TextAnchor.MiddleCenter);
                 }
             }
@@ -139,7 +141,7 @@ namespace FeatherLine {
                         link=new CourtLink(GUIUtility.systemCopyBuffer);
                         roomNote="";
                     }
-                    selected=0;Application.runInBackground=true;
+                    selected=0;if(link is RoomRelay)roomNote="";Application.runInBackground=true;
                 }else if(link.Host && selected==0){
                     if(link is RoomRelay waiting && !waiting.Registered)return;
                     GUIUtility.systemCopyBuffer=link.Invite;
@@ -204,7 +206,7 @@ namespace FeatherLine {
                             selected=i;if(click){RoomSelect();return;}
                         }
                     }
-                    if(Input.GetKeyDown(KeyCode.Return))RoomSelect();
+                    if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter))RoomSelect();
                     return;
                 }
                 if(!viewing && Input.GetKeyDown(KeyCode.Escape)){
@@ -293,7 +295,7 @@ namespace FeatherLine {
             }
             if(duel.State!=RallyState.Final && Input.GetKeyDown(KeyCode.Tab)){broadcast=!broadcast;SetCamera(true);}
             if(Input.GetKeyDown(KeyCode.H))assists=!assists;
-            bool enter=Input.GetKeyDown(KeyCode.Return);
+            bool enter=Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter);
             if(probeRoom){
                 if(host && duel.Round==1 && duel.Points==1 && duel.State==RallyState.Serve){
                     // Inject a late-rally winner to exercise the real replay transport.
@@ -382,6 +384,9 @@ namespace FeatherLine {
                     duel.Timer+=dt;
                     if(duel.BreakSeconds>0)duel.Timer=Math.Min(duel.Timer,Singles.BreakIntro+duel.BreakSeconds-.001);
                 }
+                // The local player advances every tick. Bridge only the other three
+                // poses between host snapshots and stop predicting if packets stall.
+                remotePoseAge=received || duel.State!=RallyState.Play?0:Math.Min(.04,remotePoseAge+dt);
                 PredictReturn();
                 Present(before!=duel.State && duel.State==RallyState.Serve);
             }

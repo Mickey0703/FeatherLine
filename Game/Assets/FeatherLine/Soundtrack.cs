@@ -39,7 +39,6 @@ namespace FeatherLine {
         PlayerPrefs.SetInt(pref+"menuSong",menuSong);
         PlayerPrefs.SetFloat(pref+"menuTime",menuTime);
     }
-    void OnApplicationQuit(){if(theme && !verify)SaveMusic();}
     void NextMenu(int step,bool manual=false){
         int n=manual?Tracks.Length:Rotation.Length;
         int start=manual?menuSong:System.Array.IndexOf(Rotation,menuSong);

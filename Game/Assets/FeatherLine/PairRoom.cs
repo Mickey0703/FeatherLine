@@ -17,7 +17,7 @@ namespace FeatherLine {
         }
         void SquadPanel(float x,float y){
             var r=Squad.Roster;
-            Runs(x+42,y+77,620,32,19,Cyan,TextAnchor.MiddleLeft,("房间  ",ui),(link.Invite,numberFont),("      /      "+(r==null?"等待连接":formats[r[2]-3]+"     "+r[3]+" / 4"),ui));
+            Runs(x+42,y+77,620,32,19,Cyan,TextAnchor.MiddleLeft,("房间  ",ui),(RoomCode(link.Invite),roomCodeFont),("      /      "+(r==null?"等待连接":formats[r[2]-3]+"     "+r[3]+" / 4"),ui));
             if(Squad.Surveying){
                 Type(x+42,y+185,620,62,"正在测速并选择比赛主机",25,menuFont,Mint,TextAnchor.MiddleCenter);
                 Type(x+42,y+258,620,36,"Esc  退出房间",17,ui,Frost,TextAnchor.MiddleCenter);
@@ -35,7 +35,9 @@ namespace FeatherLine {
                 bool me=r[k]==r[1],ok=r[k+1]>=2;
                 if(me)ready=ok;
                 string name=PlayerAt(i)?.tag;
-                Runs(x+58+318*t,y+158+rows[t]++*24,275,24,16,me?Mint:Ivory,TextAnchor.MiddleLeft,((me?"›  ":"")+(r[k]+1)+"   ",latinFont),(name??"连接中",name==null?ui:compactNameFont),(ok?"     已准备":"",ui));
+                float rowY=y+158+rows[t]++*24;
+                if(me)Type(x+49+318*t,rowY,13,24,"›",16,latinFont,Mint);
+                Runs(x+65+318*t,rowY,267,24,16,me?Mint:Ivory,TextAnchor.MiddleLeft,((r[k]+1)+"   ",latinFont),(name??"连接中",name==null?ui:compactNameFont),(ok?"     已准备":"",ui));
             }
             string[] items={ "切换队伍",ready?"取消准备":"准备",link.Host?"切换项目":"复制房间码",link.Host?"复制房间码":"离开房间","离开房间"};
             for(int i=0;i<(link.Host?5:4);i++){

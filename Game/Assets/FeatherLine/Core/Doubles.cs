@@ -86,11 +86,9 @@ namespace FeatherLine {
             if(receiver.Path.Last.Time-Timer<.1)return false;
             Called=true;Caller=seat;
             if(target==receiver)return true;
-            var path=receiver.Path;
-            Cover(receiver,path);receiver.Time=Timer;
-            receiver=target;receiver.NewBall();receiver.Phase=Stage.Incoming;
-            receiver.Path=path;receiver.Time=Timer;receiver.Landing=path.Last.P;
-            judged=leave=false;delay=Timer+.045;Support(receiver);
+            // Change the chase assignment only. Neither player's buffered stroke is cancelled.
+            receiver=target;
+            judged=leave=false;delay=Math.Min(delay,Timer+.045);Support(receiver);
             return true;
         }
         double Cost(Practice p,V3 spot){
@@ -117,6 +115,9 @@ namespace FeatherLine {
                 }
             }
             return Cost(first,spot)<=Cost(second,spot)?first:second;
+        }
+        static void Incoming(Practice p,Flight path){
+            p.NewBall();p.Phase=Stage.Incoming;p.Path=path;p.Time=0;p.Landing=path.Last.P;
         }
         static void Cover(Practice p,Flight path){
             p.Path=path;p.Time=0;p.Armed=p.Visible=null;p.Phase=Stage.Cover;

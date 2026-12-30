@@ -127,7 +127,7 @@ namespace FeatherLine.Editor
         public static void Mac(){
             var args=Environment.GetCommandLineArgs();
             string directory=Array.IndexOf(args,"-rallyPreview")>=0?"RallyMac":
-                Array.IndexOf(args,"-upscalePreview")>=0?"MetalFX09":"Mac121";
+                Array.IndexOf(args,"-upscalePreview")>=0?"MetalFX09":"Mac122";
             string folder=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Builds",directory));
             Directory.CreateDirectory(folder);
 #if UNITY_STANDALONE_OSX
@@ -172,8 +172,8 @@ namespace FeatherLine.Editor
             PlayerSettings.defaultScreenHeight=900;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
-            PlayerSettings.bundleVersion="1.2.1";
-            string target=Array.IndexOf(Environment.GetCommandLineArgs(),"-localPreview")>=0?"Dev130":"Release121";
+            PlayerSettings.bundleVersion="1.2.2";
+            string target=Array.IndexOf(Environment.GetCommandLineArgs(),"-localPreview")>=0?"Dev130":"Release122";
             string dir=Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds",target));
             Directory.CreateDirectory(dir);
             BuildReport report=BuildPipeline.BuildPlayer(new[]{ScenePath}, Path.Combine(dir,"FeatherLine.exe"),

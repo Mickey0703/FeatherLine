@@ -45,7 +45,7 @@ namespace FeatherLine
             eye.gameObject.AddComponent<AudioListener>();
             speaker=gameObject.AddComponent<AudioSource>();
             strike=Tap(782,.16f);launch=Tap(371,.11f);
-            CreatePlayer();
+            CreatePlayer();BootStep("figures");
             rig=Joint(transform,"Feeder and markers");
             feeder=Joint(rig,"Machine");
             var graphite=Surface(0x142124);var shell=Surface(0xA8BEB7);var lit=Ink(0xC0F75B);
@@ -84,7 +84,7 @@ namespace FeatherLine
             }
             RenderSettings.ambientLight=new Color(.43f,.45f,.45f);
             lastMouse=Input.mousePosition;
-            Venue();SoundCheck();
+            Venue();BootStep("venue");SoundCheck();
             Pose();SetCamera(true);DrawBall();
             if(verify){Application.runInBackground=true;StartCoroutine(CheckTraining());}
             else SetupMatch();
@@ -98,12 +98,12 @@ namespace FeatherLine
             else if(singles)Present(true);
             else {SetCamera(true);DrawBall();}
         }
-        void SetCamera(bool snap)
+        void SetCamera(bool snap,Practice subject=null)
         {
             if(snap && activeMode>0)eye.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().resetHistory=true;
-            var m=practice;
+            var m=subject??practice;
             Vector3 ball=singles && duel.State==RallyState.Serve?HeldBall():World(m.Phase==Stage.Rest?m.Path.Last.P:m.Ball.P);
-            if(Pairs){PairCamera(ball,snap);return;}
+            if(Pairs){PairCamera(ball,snap,m);return;}
             float rear=(float)m.Z;
             Vector3 dest=broadcast?new Vector3(0,7.2f,-14f):
                 new Vector3((float)m.X*.74f+.64f,2.72f,Mathf.Min(-7.75f,rear-4.45f));

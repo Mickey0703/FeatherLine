@@ -65,7 +65,7 @@ namespace FeatherLine
             speedReadout=PlayerPrefs.GetInt(pref+"speedReadout",1)==1;
             professional=PlayerPrefs.GetInt(pref+"professional",0)==1;
             rivalStyle=Mathf.Clamp(PlayerPrefs.GetInt(pref+"rivalStyle",0),0,WorldTour.Styles.Length-1);
-            ReadGraphics();MenuMusic();
+            BootStep("menu_art");ReadGraphics();MenuMusic();
             resolutionMode=Mathf.Clamp(PlayerPrefs.GetInt(pref+"sr",0),0,13);
             bool highDisplay=Display.main.systemWidth>=3000 && Display.main.systemHeight>=2000;
             sizeIndex=Mathf.Clamp(PlayerPrefs.GetInt(pref+"size041",highDisplay?WidePreset:PlayerPrefs.GetInt(pref+"size",1)),0,sizes.Length-1);
@@ -99,8 +99,9 @@ namespace FeatherLine
             AudioListener.volume=volume*.1f;
             if(practice!=null && link==null)practice.Professional=professional && !watching;
             if(duel!=null){duel.AwayStyle=OpponentStyle;duel.Difficulty=OpponentLevel;duel.ErrorTier=difficulty;duel.Adaptive=!watching && adaptive;}
-            if(resize)Screen.SetResolution(sizes[sizeIndex].x,sizes[sizeIndex].y,
-                full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
+            var mode=full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed;
+            if(resize && (Screen.width!=sizes[sizeIndex].x || Screen.height!=sizes[sizeIndex].y || Screen.fullScreenMode!=mode))
+                Screen.SetResolution(sizes[sizeIndex].x,sizes[sizeIndex].y,mode);
         }
         void SaveOptions(){
             PlayerPrefs.SetInt(pref+"professional",professional?1:0);
@@ -155,7 +156,7 @@ namespace FeatherLine
         void Fill(float x,float y,float w,float h,Color c,float angle=0){
             Block<RawImage>(x,y,w,h,c,angle).texture=Texture2D.whiteTexture;
         }
-        void LateUpdate(){RefreshPipeline();UmpireUpdate();MixLevels();CrowdUpdate();FootShadows();UpdateBoards();PaintUI();RefreshFps();}
+        void LateUpdate(){if(shuttingDown)return;RefreshPipeline();UmpireUpdate();MixLevels();CrowdUpdate();FootShadows();UpdateBoards();PaintUI();RefreshFps();}
         void PaintUI()
         {
             if(overlay==null)return;
@@ -177,6 +178,7 @@ namespace FeatherLine
                 Keys(32,canvasH-60,1018,44,"1 高远    2 放短    3 杀球    左键 瞄准    滚轮 力度    空格 重播    S 慢放    Tab 视角    Esc 返回",17,ui,Ivory);
             }
             if(page==Page.Play && singles && !lab && !feature)ReplayWipe();
+            if(page==Page.Play && link!=null && !feature)VoiceHud(canvasW);
             if(newsOpen && page==Page.Home)DrawNews();
             else if(updatePanel && page==Page.Home)UpdateDialog();
             MusicCard();DrawSlide();

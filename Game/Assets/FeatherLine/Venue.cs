@@ -64,9 +64,10 @@ namespace FeatherLine
             var channels=new Dictionary<Material,List<Vector4>>();
             float phase=0,seatY=0;
             void Add(Material m,Mesh mesh,Vector3 p,Vector3 scale,float arm=0){
-                if(!channels.ContainsKey(m))channels[m]=new List<Vector4>();
+                if(!channels.TryGetValue(m,out var vertices))channels[m]=vertices=new List<Vector4>();
                 var info=new Vector4(phase,seatY,arm,Mathf.Abs(p.z)>9?0:Mathf.Sign(p.x));
-                for(int k=0;k<mesh.vertexCount;k++)channels[m].Add(info);
+                int count=mesh.vertexCount;
+                for(int k=0;k<count;k++)vertices.Add(info);
                 if(!seating.ContainsKey(m))seating[m]=new List<CombineInstance>();
                 seating[m].Add(new CombineInstance{mesh=mesh,transform=Matrix4x4.TRS(p,Quaternion.identity,scale)});
             }
@@ -140,7 +141,7 @@ namespace FeatherLine
             }
             Box("Rear fascia",dark,0,.48f,-10.64f,21,.96f,.22f);
             for(int i=-4;i<=4;i++)
-                Board(transform,i*2.16f,.48f,-10.51f,2.14f,.84f,180,i%2==0?"Final":"Club",i==-2);
+                Board(transform,i*2.16f,.48f,-10.51f,2.14f,.84f,180,rearAds[i+4],i==-2);
             Box("Rear guide",blue,0,4.65f,-14.96f,21,.04f,.08f);
             foreach(var group in seating){
                 var mesh=new Mesh{indexFormat=IndexFormat.UInt32};

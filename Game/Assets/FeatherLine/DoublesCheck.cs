@@ -9,6 +9,56 @@ namespace FeatherLine {
             if(items[i] is UnityEngine.UI.Text t && t.text.Contains(value))return true;
         return false;
     }
+    IEnumerator PairViewProbe(){
+        var steps=PairViewFrames();
+        for(;;){
+            try{if(!steps.MoveNext())break;}
+            catch(System.Exception e){Debug.LogException(e);Application.Quit(6);yield break;}
+            yield return steps.Current;
+        }
+        Application.Quit();
+    }
+    IEnumerator PairViewFrames(){
+        while(!menuRendered)yield return null;
+        quiet=true;newsOpen=false;instantKeys=true;
+        if(RoomCode("059461")!="059 461")throw new System.Exception("code grouping");
+        foreach(var row in new[]{farAds,rearAds,sideAds})
+            for(int i=1;i<row.Length;i++)if(row[i]==row[i-1])throw new System.Exception("duplicate ad");
+        foreach(string name in farAds)if(name!="Final" && System.Array.IndexOf(rearAds,name)>=0)
+            throw new System.Exception("shared end ad");
+        Open(Page.Home);SelectItem(0);SelectItem(2);
+        duel.Show=Segment.Live;
+        CheckFraming();
+        duel.Choose(duel.HomeChooses,duel.HomeChooses?TossChoice.Serve:TossChoice.Receive);
+        duel.Choose(duel.HomeChooses,TossChoice.EndB);
+        Present(true);UpdateBoards();
+        yield return new WaitForEndOfFrame();SaveOptionsScreen("PairServe");
+        overlay.enabled=false;
+        eye.transform.position=new Vector3(0,2,-1);
+        eye.transform.LookAt(new Vector3(0,.6f,-10));
+        eye.fieldOfView=65;
+        yield return new WaitForEndOfFrame();SaveOptionsScreen("PairRear");
+        overlay.enabled=true;Present(true);
+        // Establish the designated server and receiver before simulating the reply.
+        duel.StartFlight(true,Flight.Guided(Flight.Origin,Shot.Clear,-1,5.4),duel.Server);
+        duel.StartFlight(false,Flight.Guided(Flight.Origin,Shot.Clear,-2.38,5.1),duel.Defender);
+        Present(true);
+        for(int i=0;i<54 && duel.State==RallyState.Play;i++){
+            UpdateRally(1.0/90,-1,0,false);
+            var v=eye.WorldToViewportPoint(shuttle.position);
+            double t=System.Math.Min(practice.Time+lag,practice.Path.Last.Time);
+            if(!shuttle.gameObject.activeInHierarchy || v.y<=0 || v.y>=1 || v.x<=0 || v.x>=1 ||
+                Vector3.Distance(shuttle.position,World(practice.Path.At(t).P))>.002f || LiveRate!=.85)
+                throw new System.Exception("shuttle projection "+v+" "+shuttle.position);
+            if(i==32){
+                yield return new WaitForEndOfFrame();
+                Debug.Log("PAIR_CORK "+v+" "+shuttle.position+" fov="+eye.fieldOfView);
+                SaveOptionsScreen("PairRally");
+            }
+            yield return null;
+        }
+        Debug.Log("PAIR_VIEW_PASS");
+    }
     IEnumerator PairProbe(){
         var test=ProbePairs();
         for(;;){

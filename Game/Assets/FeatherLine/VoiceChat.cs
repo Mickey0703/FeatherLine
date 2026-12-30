@@ -24,13 +24,12 @@ namespace FeatherLine {
             Array.Clear(lastPing,0,4);Array.Clear(swingMs,0,4);warnUntil=0;
             voiceStarted=true;roomVoice=media[9]!=0;
             if(media[10]!=0 && Application.isFocused)EnableMic();
-            NotifyVoice(Squad!=null?"T 麦克风    Y 频道    N 静音":"T 麦克风    N 静音");
+            if(micEnabled)NotifyVoice("麦克风已开启");
         }
         void NotifyVoice(string text){voiceNotice=text;feedbackUntil=NowUI+1.5f;}
         void ClearTalkers(){
             Array.Clear(talkUntil,0,4);Array.Clear(incoming,0,4);Array.Clear(at,0,4);
             foreach(var src in voices)if(src)src.Stop();
-            outgoing.CloseMic();hangover=0;
         }
         readonly float[] pcm=new float[SpeechCodec.Samples];
         readonly float[] legacy=new float[VoiceFrame.Samples];
@@ -58,7 +57,7 @@ namespace FeatherLine {
             if(!testMic && Squad!=null && Input.GetKeyDown(KeyCode.Y)){
                 roomVoice=!roomVoice;NotifyVoice(roomVoice?"全房语音":"队内语音");
                 // Never forward a buffered team conversation into the room.
-                if(mic)cursor=Microphone.GetPosition(inputDevice);
+                if(mic)cursor=Mathf.Max(0,Microphone.GetPosition(inputDevice));
                 hangover=0;outgoing.CloseMic();
             }
             if(!testMic && Input.GetKeyDown(KeyCode.T)){
@@ -78,6 +77,7 @@ namespace FeatherLine {
                     cursor=0;lastSample=NowUI;
                 }
                 int end=Microphone.GetPosition(inputDevice);
+                if(end<0){ReleaseMic();micWarning=NowUI+2;return;}
                 int available=(end+mic.samples-cursor)%mic.samples;
                 if(available>=pcm.Length)lastSample=NowUI;
                 if(NowUI-lastSample>2){ReleaseMic();micWarning=NowUI+2;return;}
@@ -116,6 +116,7 @@ namespace FeatherLine {
             if(!VoiceFrame.IsVoice(data))return false;
             if(voiceMuted)return true;
             int id=Squad!=null?data[3]:0;
+            if(id>=incoming.Length)return true;
             double now=AudioSettings.dspTime;
             if(data.Length==VoiceFrame.OpusSize){
                 var stream=incoming[id]??(incoming[id]=new SpeechBuffer());
@@ -142,7 +143,10 @@ namespace FeatherLine {
                 src.playOnAwake=false;src.spatialBlend=0;src.volume=.82f*media[4]/10f;
                 src.clip=AudioClip.Create("Chat",audio.Length,1,rate,false);
             }
-            if(src.clip.frequency!=rate)return;
+            if(src.clip.frequency!=rate || src.clip.samples!=audio.Length){
+                src.Stop();Destroy(src.clip);
+                src.clip=AudioClip.Create("Chat",audio.Length,1,rate,false);
+            }
             src.clip.SetData(audio,0);src.PlayScheduled(start);
             float energy=0;
             foreach(float v in audio)energy+=v*v;

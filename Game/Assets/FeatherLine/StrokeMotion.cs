@@ -24,6 +24,19 @@ namespace FeatherLine {
                         Vector3 delta=p-pos-new Vector3((float)m.VX,0,(float)m.VZ)*Mathf.Min(.13f,lead);
                         if(p.z>=-.03f || delta.z<-.55f || delta.y<=.42f || delta.y>2.58f ||
                            (delta-new Vector3(0,1.48f,.29f)).sqrMagnitude>=1.55f)continue;
+                        // Refine the boundary inside the coarse search interval.
+                        // Avoid stepping the racket target by an entire 1/60 s.
+                        if(i>0 && m.Width>Flight.HalfWidth){
+                            float lo=(i-1)/60f;
+                            for(int k=0;k<5;k++){
+                                float mid=(lo+lead)*.5f;
+                                var test=World(m.Path.At(m.Time+mid).P);
+                                var d=test-pos-new Vector3((float)m.VX,0,(float)m.VZ)*Mathf.Min(.13f,mid);
+                                if(test.z<-.03f && d.z>=-.55f && d.y>.42f && d.y<=2.58f &&
+                                   (d-new Vector3(0,1.48f,.29f)).sqrMagnitude<1.55f){lead=mid;p=test;}
+                                else lo=mid;
+                            }
+                        }
                         contact=p-pos;time=-lead;break;
                     }
                     shot=m.Visible??m.Armed??Shot.Clear;

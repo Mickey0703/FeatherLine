@@ -30,6 +30,12 @@ namespace FeatherLine {
             throw new IOException("Missing game or update helper");
         return folder.FullName;
     }
+    UnityWebRequest activeTransfer;
+    IEnumerator Transfer(UnityWebRequest request){
+        activeTransfer=request;
+        try{yield return request.SendWebRequest();}
+        finally{if(activeTransfer==request)activeTransfer=null;}
+    }
     IEnumerator StartupUpdate(string[] args){
         if(!UpdateSupported || verify || profileTest || recording || feature)yield break;
         if(Array.IndexOf(args,"--fl-restored")<0)FirstLaunchNews(NewsKey);
@@ -45,7 +51,10 @@ namespace FeatherLine {
             }catch(Exception e){UpdateError("无法确认新版启动，旧版备份已保留。",e);}
             yield break;
         }
-        yield return CheckRelease(false);
+        // Let the menu settle. A manual check takes priority.
+        while(!menuRendered && patch==PatchState.Idle)yield return null;
+        yield return new WaitForSecondsRealtime(2);
+        if(!shuttingDown && patch==PatchState.Idle)yield return CheckRelease(false);
     }
     void UpdateError(string message,Exception e=null){
         patch=PatchState.Failed;patchMessage=message;
@@ -59,7 +68,8 @@ namespace FeatherLine {
         using(var head=UnityWebRequest.Get(ReleaseUpdate.Channel)){
             head.timeout=12;head.redirectLimit=0;
             head.SetRequestHeader("User-Agent","FeatherLine/"+Application.version);
-            yield return head.SendWebRequest();
+            yield return Transfer(head);
+            if(shuttingDown)yield break;
             if(head.responseCode>=300 && head.responseCode<400){
                 try{
                     remoteVersion=ReleaseUpdate.LatestTag(head.GetResponseHeader("Location"));
@@ -79,7 +89,8 @@ namespace FeatherLine {
                 request.timeout=16;request.redirectLimit=i==0?5:0;
                 if(i==1)request.SetRequestHeader("Accept","application/vnd.github+json");
                 request.SetRequestHeader("User-Agent","FeatherLine/"+Application.version);
-                yield return request.SendWebRequest();
+                yield return Transfer(request);
+                if(shuttingDown)yield break;
                 if(request.result!=UnityWebRequest.Result.Success){
                     if(i==0)continue;
                     Debug.LogWarning("Release check "+request.responseCode+" "+request.error);
@@ -125,6 +136,7 @@ namespace FeatherLine {
         }
         bool complete;
         using(request){
+            activeTransfer=request;
             float lastProgress=Time.realtimeSinceStartup;
             ulong bytes=0;
             while(!request.isDone){
@@ -136,6 +148,7 @@ namespace FeatherLine {
                 }
                 yield return null;
             }
+            activeTransfer=null;
             complete=request.result==UnityWebRequest.Result.Success && request.downloadedBytes==(ulong)offer.size;
             if(!complete && !cancelling)Debug.LogWarning("Download "+request.responseCode+" "+request.error);
         }

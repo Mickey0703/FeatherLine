@@ -133,15 +133,14 @@ namespace FeatherLine
             hitter=striker;
             receiver=Doubles?PickReceiver(incoming):a?Away:Home;
             if(Doubles){
-                PlanShape(striker,receiver,path);Cover(Other(striker),path);Cover(Other(receiver),incoming);
+                PlanShape(striker,receiver,path);Cover(Other(striker),path);
+                if(Service)Cover(Other(receiver),incoming);
+                else Incoming(Other(receiver),incoming);
                 nearX=wantX=receiver.X;nearZ=wantZ=receiver.Z;
             }
             TrackStroke(striker,path);
-            receiver.NewBall();
-            striker.Path=path;receiver.Path=incoming;
-            striker.Phase=Stage.Returning;receiver.Phase=Stage.Incoming;
-            receiver.Landing=receiver.Path.Last.P;
-            striker.Time=receiver.Time=0;striker.Armed=receiver.Armed=null;
+            Incoming(receiver,incoming);
+            striker.Path=path;striker.Phase=Stage.Returning;striker.Time=0;striker.Armed=null;
             judged=leave=false;delay=Reaction(receiver,receiver==Partner?PartnerLevel:!a && nearLevel>=0?nearLevel:Level);
             Film.Record(this,true);
             if(Doubles)return;
@@ -447,13 +446,37 @@ namespace FeatherLine
             Film.Record(this,false);
             var last=Hitter;
             if(Timer>=last.Path.Last.Time){FinishPoint(last.Path);return;}
-            var next=Defender;
-            int botLevel=Friends?-1:next==Home?nearLevel:next==Partner?PartnerLevel:Level;
-            if(botLevel>=0 && judged && !leave && next.Reached)Reply(next,last,botLevel,LastA?AwayStyle:nearStyle);
+            var first=Defender;
+            var second=Doubles && !Service?Other(first):null;
+            // Sample both players every physics tick. Only simultaneous contacts
+            // need a tie-break: prefer an actual player input, then the closer racket.
+            if(second!=null && second.Reached && first.Reached){
+                bool manual=BotLevel(second)<0 && second.Armed.HasValue;
+                bool primary=BotLevel(first)<0 && first.Armed.HasValue;
+                if(manual!=primary?manual:ContactDistance(second)<ContactDistance(first)){
+                    var swap=first;first=second;second=swap;
+                }
+            }
+            if(!ReturnIfReady(first,last) && second!=null)ReturnIfReady(second,last);
+        }
+        int BotLevel(Practice p){return Friends?-1:p==Home?nearLevel:p==Partner?PartnerLevel:Level;}
+        static double ContactDistance(Practice p){
+            var v=p.Ball.P;
+            double x=v.X-p.X,z=v.Z-p.Z-.29,y=v.Y-p.Height-1.48;
+            return x*x+y*y+z*z;
+        }
+        bool ReturnIfReady(Practice next,Practice last){
+            int botLevel=BotLevel(next);
+            if(botLevel>=0 && next.Reached && !leave){
+                // A covering bot can intercept on its own line without chasing the other player's target.
+                bool ready=next==Defender?judged:Timer>=delay && last.Path.Result==Verdict.In;
+                if(ready)Reply(next,last,botLevel,LastA?AwayStyle:nearStyle);
+            }
             bool fastDrop=botLevel>=0 && next.Reached && ProtectNet(next,last);
-            if(!next.TryContact())return;
+            if(!next.TryContact())return false;
             Flight path=botLevel>=0?BotReturn(next,botLevel,fastDrop):next.ReturnFlight();
             StartFlight(!LastA,path,next);
+            return true;
         }
         void SingleStep(double x,double z,bool sprint){
             double ax=Home.X,az=Home.Z,bx=Away.X,bz=Away.Z;

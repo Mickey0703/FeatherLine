@@ -6,6 +6,9 @@ namespace FeatherLine {
     // Pick the role at the call site. Font size never changes the role.
     Font ui,menuFont,chineseTitle,latinFont,displayFont,playerNameFont,compactNameFont,scoreFont,scoreBold,numberFont;
     Font rankingFont=>compactNameFont;
+    Font roomCodeFont=>latinFont;
+    // A single visual gap; keep all six digits intact for paste, copy and transport.
+    static string RoomCode(string digits)=>digits!=null && digits.Length==6?digits.Insert(3," "):digits;
     // Logical pixels, before display scaling and scoreboard animation.
     Font DataFace(int size)=>size>=24?scoreBold:scoreFont;
     void LoadTypography(){

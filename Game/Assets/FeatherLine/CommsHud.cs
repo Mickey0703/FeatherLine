@@ -38,6 +38,17 @@ namespace FeatherLine {
             Type(v+68,y,69,27,ms<0?"-- ms":ms+" ms",15,numberFont,tint,TextAnchor.MiddleRight);
             if(detail)Type(v+138,y,58,27,ms<0?"--":"Δ"+swingMs[id],13,numberFont,Frost,TextAnchor.MiddleCenter);
         }
+        void RoomVoiceHelp(float x,float y){
+            bool four=Squad!=null || link==null && fourRoom && !localRoom;
+            bool live=Squad?.Roster!=null;
+            string heading=live?"房间语音":four?"入房后语音":"对战中语音";
+            Fill(x,y+524,704,45,Alpha(Night,.9f));
+            Type(x+24,y+524,123,45,heading,16,menuFont,Ice);
+            string controls=!live?"T  开关麦克风":micEnabled?"T  关闭麦克风":"T  开启麦克风";
+            if(four)controls+="     Y  切换频道";
+            controls+=live && voiceMuted?"     N  恢复收听":"     N  关闭收听";
+            Keys(x+138,y+524,540,45,controls,16,ui,Ivory,TextAnchor.MiddleRight);
+        }
         void VoiceHud(float w){
             float right=w-28,y=31;
             if(page!=Page.Room && media[11]!=0){
@@ -51,15 +62,25 @@ namespace FeatherLine {
                 }
             }
             bool issue=NowUI<micWarning,speaking=mic && micLevel>.022f;
-            float x=right-178;
-            Fill(x,y,178,36,Alpha(Night,.84f));
+            bool four=Squad!=null;
+            float width=four?252:224,x=right-width;
+            Fill(x,y,width,36,Alpha(Night,.88f));
             Color tint=issue?Coral:speaking?Wire:mic?Ivory:Frost;
-            Art(marks[issue?28:mic?23:24],x+8,y+6,24,24,tint);
-            if(speaking)Wave(x+34,y+18,micLevel,Wire);
-            Fill(x+59,y+10,1,16,Hairline);
-            Art(marks[roomVoice && Squad!=null?25:26],x+68,y+8,20,20,Ice);
-            Type(x+93,y,44,36,Squad==null?"双人":roomVoice?"全房":"队内",15,menuFont,Ivory);
-            Art(marks[voiceMuted?27:9],right-33,y+7,22,22,voiceMuted?Frost:Ivory);
+            void Cap(float left,string key){
+                Art(KeyShape(8,0),left,y+8,20,20,Frost);
+                Type(left,y+7,20,21,key,13,latinFont,Ivory,TextAnchor.MiddleCenter);
+            }
+            Cap(x+8,"T");
+            Art(marks[issue?28:mic?23:24],x+32,y+6,24,24,tint);
+            if(speaking)Wave(x+58,y+18,micLevel,Wire);
+            Fill(x+83,y+10,1,16,Hairline);
+            float channel=x+92;
+            if(four){Cap(channel,"Y");channel+=26;}
+            Art(marks[roomVoice && four?25:26],channel,y+8,20,20,Ice);
+            Type(channel+24,y,42,36,!four?"双人":roomVoice?"全房":"队内",15,menuFont,Ivory);
+            Fill(right-64,y+10,1,16,Hairline);
+            Cap(right-56,"N");
+            Art(marks[voiceMuted?27:9],right-31,y+7,22,22,voiceMuted?Frost:Ivory);
             y+=40;
             string notice=issue?"请检查麦克风权限或设备":NowUI<feedbackUntil?voiceNotice:
                 media[11]==1 && NowUI<warnUntil?"网络波动":"";

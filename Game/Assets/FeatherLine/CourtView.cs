@@ -75,6 +75,7 @@ namespace FeatherLine
         }
         void Start()
         {
+            bootClock.Start();
             Application.targetFrameRate=120;
             QualitySettings.vSyncCount=0;
             eye=new GameObject("Baseline").AddComponent<Camera>();
@@ -131,7 +132,7 @@ namespace FeatherLine
             arc.sharedMaterial=bright;
             arc.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             arc.widthMultiplier=.046f;
-            SetupTraining();
+            BootStep("court");SetupTraining();BootStep("players_venue");
             string[] args=Environment.GetCommandLineArgs();
             probeHost=Array.IndexOf(args,"--friend-host-check")>=0;
             probeRoom=probeHost || Array.IndexOf(args,"--friend-guest-check")>=0;
@@ -139,7 +140,7 @@ namespace FeatherLine
             if(Array.IndexOf(args,"--update-check")>=0){verify=true;Application.runInBackground=true;}
             pairsCheck=Array.IndexOf(args,"--doubles-check")>=0;
             if(pairsCheck){verify=true;Application.runInBackground=true;}
-            StartUI();
+            StartUI();BootStep("menu");
             InitRoster(args);
             InitCampusCheck(args);
             InitTourCheck(args);
@@ -154,6 +155,16 @@ namespace FeatherLine
             if(probeRoom)StartCoroutine(RoomProbe());
             if(Array.IndexOf(args,"--match-soak")>=0){StartCoroutine(MatchSoak());return;}
             InitFeature();
+            StartCoroutine(FirstMenuFrame());
+            if(Array.IndexOf(args,"--home-exit-check")>=0){
+                Application.runInBackground=true;StartCoroutine(HomeExitProbe());
+            }
+            if(Array.IndexOf(args,"--pair-view-check")>=0){
+                visualCheck=verify=true;Application.runInBackground=true;StartCoroutine(PairViewProbe());return;
+            }
+            if(Array.IndexOf(args,"--room-ui-check")>=0){
+                visualCheck=verify=true;Application.runInBackground=true;StartCoroutine(RoomUIProbe());return;
+            }
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());
             if(Array.IndexOf(args,"--transition-check")>=0)StartCoroutine(TransitionCheck());
             if(profileTest)StartCoroutine(CheckPreview());
@@ -227,7 +238,7 @@ namespace FeatherLine
         }
         void Update()
         {
-            if(visualCheck || testingAudio || FeatureInput())return;
+            if(shuttingDown || visualCheck || testingAudio || FeatureInput())return;
             if(page==Page.Room || link!=null){RoomUpdate();return;}
             if(!verify && page==Page.Play && singles && duel.Show!=Segment.Live){
                 DirectShow(true);return;

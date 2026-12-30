@@ -32,18 +32,27 @@ Shader "FeatherLine/Signage" {
     col*=.292;
     if(_TimerBlend>0){
        float2 uv=(i.uv-_BaseMap_ST.zw)/_BaseMap_ST.xy;
-       float2 p=uv-.5;
-       p.y-=_Lift;
+       // Work entirely in the original LED quad. Keep all strokes inside the bezel.
+       float2 p=uv-float2(.5,.55+_Lift*.56);
+       float2 aa=max(fwidth(uv),.001);
        float2 tile=float2(fmod(_Seconds,4),7-floor(_Seconds/4));
-       float2 atlas=(tile+saturate(p*1.13+.5))/float2(4,8);
-       float glyph=tex2D(_Digits,atlas).r;
-       float2 circle=p*float2(2.2,1);
-       float angle=frac(atan2(circle.x,circle.y)/6.2831853+1);
-       float ring=saturate(.5+(.018-abs(length(circle)-.335))/max(.002,fwidth(circle.x)));
-       float3 blue=lerp(float3(.002,.028,.143),float3(.003,.102,.30),uv.y);
-       float3 accent=_Seconds<=5?float3(1,.21,.045):float3(.04,.78,1);
-       float3 display=lerp(blue,angle<_Seconds*.04?accent:(_Seconds<=5?float3(.42,.072,.025):float3(.025,.19,.39)),ring);
-       col=lerp(col,lerp(display,float3(1,1,1),glyph),_TimerBlend);
+       float2 local=clamp(p*float2(1.02,1.01)+.5,.035,.965);
+       float glyph=tex2D(_Digits,(tile+local)/float2(4,8)).r;
+       float3 accent=_Seconds<=5?float3(1,.245,.055):float3(.068,.79,.93);
+       float3 display=lerp(float3(.004,.012,.036),float3(.013,.065,.135),uv.y);
+       float bevel=abs(uv.x-.5-.14*(uv.y-.5));
+       display+=accent*(.035*smoothstep(.20,.46,bevel)+.055*smoothstep(.36,.36+aa.x,bevel));
+       // Paired slashes echo the wordmark, leaving the centre clear for the digits.
+       float slash=min(abs(bevel-.302),abs(bevel-.337));
+       float motif=(1-smoothstep(.006,.006+aa.x,slash))*(1-smoothstep(.105,.105+aa.y,abs(p.y)));
+       display=lerp(display,accent,motif*.72);
+       float rail=(1-smoothstep(.015,.015+aa.y,abs(uv.y-.115)))*
+                  (1-smoothstep(.415,.415+aa.x,abs(uv.x-.5)));
+       float remain=1-smoothstep(0,aa.x,uv.x-.085-.83*saturate(_Seconds/25));
+       display=lerp(display,lerp(float3(.074,.139,.205),accent,remain),rail);
+       float2 mask=smoothstep(.018,.018+aa,min(uv,1-uv));
+       display=lerp(display,float3(.95,.98,1),glyph);
+       col=lerp(col,display,saturate(_TimerBlend)*mask.x*mask.y);
     }
     float2 inset=min(i.uv,1-i.uv)/max(fwidth(i.uv),.00001);
     return half4(col*saturate(min(inset.x,inset.y)),1);

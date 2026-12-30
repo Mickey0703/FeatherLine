@@ -10,7 +10,26 @@ namespace FeatherLine
         readonly AudioClip[] reactions=new AudioClip[5];
         Transform reachZone;
         AudioSource theme,stands,umpire;
-        AudioClip[] rulings;
+        readonly AudioClip[] rulings=new AudioClip[3];
+        static readonly string[] calls={"UmpireReady","UmpireYellow","UmpireRed"};
+        static readonly string[] crowdClips={"ClapsA","ClapsB","CheerA","CheerB","Final"};
+        static AudioClip ClipAt(AudioClip[] bank,int i,string file){
+            if(!bank[i])bank[i]=Sound(file);
+            return bank[i];
+        }
+        System.Collections.IEnumerator WarmMatchAudio(){
+            // Load match-only samples after the first menu frame, with a synchronous
+            // fallback for a match started before the background import completes.
+            for(int i=0;i<16;i++){
+                var clips=i<8?shoes:i<13?reactions:rulings;
+                int slot=i<8?i:i<13?i-8:i-13;
+                if(clips[slot])continue;
+                string file=i<8?"Foot"+slot:i<13?crowdClips[slot]:calls[slot];
+                var load=Resources.LoadAsync<AudioClip>("ArcAudio/"+file);
+                yield return load;
+                if(!clips[slot])clips[slot]=load.asset as AudioClip;
+            }
+        }
         DelayCall announced;
         bool announcedHome;
         int announcedRound;
@@ -28,7 +47,7 @@ namespace FeatherLine
             // Repeated network snapshots must not restart an announcement.
             if(announced==duel.LastCall && announcedHome==duel.CalledHome)return false;
             announced=duel.LastCall;announcedHome=duel.CalledHome;
-            umpire.clip=rulings[(int)announced-1];umpire.Play();
+            int clipIndex=(int)announced-1;umpire.clip=ClipAt(rulings,clipIndex,calls[clipIndex]);umpire.Play();
             return true;
         }
         readonly Footfalls nearFoot=new Footfalls(),farFoot=new Footfalls();
@@ -65,6 +84,7 @@ namespace FeatherLine
                 if(!landed && (!contact || speed<.46f || Time.unscaledTime<next))return;
                 next=Time.unscaledTime+(landed?.19f:.114f);
                 float volume=landed?.57f:Mathf.Lerp(.18f,.39f,Mathf.Clamp01(speed/5.7f));
+                if(!sounds[index])sounds[index]=Sound("Foot"+index);
                 source.PlayOneShot(sounds[index],volume*gain);
                 index=(index+3)%sounds.Length;
                 count++;if(landed)landings++;
@@ -73,7 +93,7 @@ namespace FeatherLine
         void Audience(bool big,bool final){
             CrowdBeat(big,final);
             int index=final?4:big?2+(cheerIndex++%2):applauseIndex++%2;
-            stands.clip=reactions[index];stands.volume=(crowdGain=final?.84f:big?.68f:.61f)*media[1]/10f;
+            stands.clip=ClipAt(reactions,index,crowdClips[index]);stands.volume=(crowdGain=final?.84f:big?.68f:.61f)*media[1]/10f;
             stands.Play();
         }
         Flight heard;
@@ -109,13 +129,9 @@ namespace FeatherLine
             smashSound=Synthesize("Smash",0,.18f);dropSound=Synthesize("Finesse",1,.13f);
             whip=Synthesize("Air",2,.117f);
             floorTap=Synthesize("Cork",4,.14f);netTap=Synthesize("Net",5,.15f);
-            for(int i=0;i<shoes.Length;i++)shoes[i]=Sound("Foot"+i);
-            string[] names={"ClapsA","ClapsB","CheerA","CheerB","Final"};
-            for(int i=0;i<names.Length;i++)reactions[i]=Sound(names[i]);
             stands=gameObject.AddComponent<AudioSource>();stands.playOnAwake=false;
             umpire=gameObject.AddComponent<AudioSource>();umpire.playOnAwake=false;
             umpire.volume=.84f;
-            rulings=new[]{Sound("UmpireReady"),Sound("UmpireYellow"),Sound("UmpireRed")};
             reachZone=Ring("Reach",Ink(0x73AE9C),1.05f);
         }
         void CourtSound(Practice p,float gain){

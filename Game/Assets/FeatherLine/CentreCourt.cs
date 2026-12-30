@@ -3,6 +3,10 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 namespace FeatherLine {
  public sealed partial class CourtView {
+    // Physical order, including the corners. Reserve Final for the central end panels.
+    static readonly string[] farAds={"Vector","Club","Final","Vector","Club"};
+    static readonly string[] rearAds={"Orbis","Tempo","Aster","Kivo","Final","Orbis","Tempo","Kivo","Aster"};
+    static readonly string[] sideAds={"Rail","Vector","Club","Rail","Vector","Club","Rail","Club","Rail"};
     void Board(Transform parent,float x,float y,float z,float w,float h,float yaw,string id,bool serviceDisplay=false){
         var m=new Material(Resources.Load<Shader>("Signage"));
         var print=Resources.Load<Texture2D>(id);
@@ -15,7 +19,7 @@ namespace FeatherLine {
         screen.shadowCastingMode=ShadowCastingMode.Off;
         if(serviceDisplay)serviceScreens.Add(screen);
         if(parent!=transform && Mathf.Abs(x)<3)venueScreens.Add((screen,m,-1));
-        else if(id=="Rail" || id=="Final")venueScreens.Add((screen,m,y>5?2:1));
+        else if(id=="Rail")venueScreens.Add((screen,m,y>5?2:1));
     }
     Material rubber,perimeter;
     readonly Vector4[] soles=new Vector4[8], torso=new Vector4[8];
@@ -51,7 +55,7 @@ namespace FeatherLine {
         }
         foreach(int d in new[]{-1,1}){
             for(int j=-4;j<=4;j++)
-                Board(transform,5.05f*d,.39f,j*2.22f,2.19f,.73f,90*d,j%3==0?"Final":j%3==1?"Club":"Rail");
+                Board(transform,5.05f*d,.39f,j*2.22f,2.19f,.73f,90*d,sideAds[j+4]);
             for(int j=0;j<5;j++){
                 float x=d*(3.5f+j*.45f);
                 Box("Light housing",steel,x,6.76f,9.57f,.438f,.49f,.34f);
@@ -71,7 +75,7 @@ namespace FeatherLine {
             l.intensity=34;
         }
         for(int j=-4;j<=4;j++)
-            Board(transform,j*2.30f,6.17f,10.15f,2.28f,.46f,0,"Rail");
+            Board(transform,j*2.30f,6.17f,10.15f,2.28f,.46f,0,j%2==0?"Rail":"Final");
         // Umpire ladder and padded chair outside the doubles sideline.
         for(int i=0;i<2;i++){
             float z=.25f-i*.5f;

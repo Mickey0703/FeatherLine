@@ -35,24 +35,53 @@ namespace FeatherLine {
         partnerFigure.MatchLook(this,mateWoman,true);
         rivalFigure.MatchLook(this,WomensEvent || Mixed,false);
     }
-    float pairTilt;
-    void PairCamera(Vector3 ball,bool snap){
+    float pairLift,liftRate;
+    void PairCamera(Vector3 ball,bool snap,Practice subject=null){
+        // Centre the optical axis on the net. The longer baseline reduces near/far
+        // magnification changes without following a player's footwork.
         Transform cam=eye.transform;
-        cam.position=broadcast?new Vector3(0,6.95f,-13.6f):new Vector3(.10f,3.42f,-11.12f);
-        Vector3 future=ball;
-        if(practice.Path!=null && duel.State==RallyState.Play)
-            future=World(practice.Path.At(practice.Time+.18).P);
-        float Rise(Vector3 p)=>Mathf.Atan2(p.y-cam.position.y,p.z-cam.position.z)*Mathf.Rad2Deg;
-        // Anticipate high clears by tilting up before widening the field of view.
-        float lift=Mathf.Max(0,Mathf.Max(Rise(future),Rise(ball)))*.56f;
-        float target=broadcast?29.6f-lift:20.1f-lift;
-        pairTilt=snap?target:Mathf.MoveTowards(pairTilt,target,Time.unscaledDeltaTime*43);
-        cam.rotation=Quaternion.Euler(pairTilt,0,0);
-        float fit=Mathf.Max(Fit(ball-cam.position),Mathf.Max(Fit(new Vector3(-3.53f,0,-7.3f)-cam.position),
-            Fit(new Vector3(3.53f,0,-7.3f)-cam.position)));
-        fit=Mathf.Max(fit,Fit(future-cam.position));
-        float need=Mathf.Max(broadcast?46:44,2*Mathf.Atan(fit*1.045f)*Mathf.Rad2Deg);
-        eye.fieldOfView=snap?need:Mathf.Max(need,Mathf.MoveTowards(eye.fieldOfView,need,24*Time.unscaledDeltaTime));
+        cam.position=broadcast?new Vector3(0,7.05f,-14.0f):new Vector3(0,4.14f,-12.4f);
+        float rise(Vector3 p)=>Mathf.Atan2(p.y-cam.position.y,p.z-cam.position.z)*Mathf.Rad2Deg;
+        float pitch=broadcast?28.05f:17.85f;
+        float half=broadcast?21.6f:23.4f;
+        float top=rise(ball),peak=top;
+        var m=subject??practice;
+        if(m.Path!=null && duel.State==RallyState.Play){
+            for(int i=1;i<=4;i++)peak=Mathf.Max(peak,rise(World(m.Path.At(m.Time+i*.09).P)));
+        }
+        // A flat drive or smash never moves the lens. Only make room near the
+        // upper edge, easing back more slowly as a high clear descends.
+        float excess=Mathf.Max(0,peak+pitch-half+2.2f);
+        float target=.5f*excess*Mathf.SmoothStep(0,1,excess/3);
+        if(snap){pairLift=target;liftRate=0;}
+        else pairLift=Mathf.SmoothDamp(pairLift,target,ref liftRate,target>pairLift?.17f:.44f,24,Mathf.Min(.05f,Time.unscaledDeltaTime));
+        cam.rotation=Quaternion.Euler(pitch-pairLift,0,0);
+        // Expand around the lower edge as we tilt so both rear corners stay put.
+        // Only the current shuttle can override the safety margin, never a forecast.
+        Vector3 corner=new Vector3(3.48f,0,-7.28f)-cam.position;
+        Vector3 local=cam.InverseTransformDirection(corner);
+        float edge=Mathf.Atan(Mathf.Abs(local.x)/(eye.aspect*local.z)*1.06f)*Mathf.Rad2Deg;
+        eye.fieldOfView=2*Mathf.Max(half+pairLift,Mathf.Max(edge,top+pitch-pairLift+1.25f));
+    }
+    // Sample between 120 Hz steps. The simulation, collision tests and network
+    // snapshots always read the original Practice instances.
+    readonly Practice[] pairFrames={new Practice(),new Practice(),new Practice(),new Practice()};
+    Practice PairFrame(Practice source,int slot,double ahead){
+        if(ahead<=0)return source;
+        var f=pairFrames[slot];
+        f.X=System.Math.Max(-3.45,System.Math.Min(3.45,source.X+source.VX*ahead));
+        f.Z=System.Math.Max(-7.28,System.Math.Min(-.38,source.Z+source.VZ*ahead));
+        f.VX=source.VX;f.VZ=source.VZ;
+        f.Stride=source.Stride+System.Math.Sqrt(f.VX*f.VX+f.VZ*f.VZ)*ahead*4.3;
+        f.Clock=source.Clock+ahead;f.Time=source.Time+ahead;
+        f.Swing=source.Swing+ahead;f.Jump=source.Jump+ahead;
+        f.Height=source.Height;
+        if(source.Height>0 && source.Jump>0 && source.Jump<.59)
+            f.Height*=System.Math.Max(0,f.Jump*(.59-f.Jump)/(source.Jump*(.59-source.Jump)));
+        f.Width=source.Width;f.Path=source.Path;f.Phase=source.Phase;f.Contact=source.Contact;f.Landing=source.Landing;
+        f.Stroke=source.Stroke;f.Style=source.Style;f.Visible=source.Visible;f.Armed=source.Armed;
+        f.LeftHanded=source.LeftHanded;f.Backhand=source.Backhand;f.AimX=source.AimX;f.AimZ=source.AimZ;
+        return f;
     }
     byte pendingCall;
     Flight announcedCall;float callTime;
@@ -62,6 +91,30 @@ namespace FeatherLine {
         if(call==0)return;
         if(link!=null && !link.Host)pendingCall=call;
         else duel.CallBall(0,call==1);
+    }
+    Texture2D corkDetail;
+    void PairCork(){
+        if(duel.State!=RallyState.Play || !shuttle.gameObject.activeInHierarchy)return;
+        var p=eye.WorldToScreenPoint(shuttle.position);
+        if(p.z<=0)return;
+        // A small antialiased core after temporal upscaling keeps the fast, distant
+        // cork readable. Project the actual rendered shuttle; never lead the shot.
+        float diameter=canvasH*.126f/(2*p.z*Mathf.Tan(eye.fieldOfView*Mathf.Deg2Rad*.5f));
+        if(diameter>=13)return;
+        if(!corkDetail){
+            const int n=48;
+            var pixels=new Color32[n*n];
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                float r=new Vector2(x+.5f-n/2,y+.5f-n/2).magnitude;
+                var c=Color.Lerp(Color.white,Night,Mathf.SmoothStep(0,1,(r-13)/4));
+                c.a=1-Mathf.SmoothStep(0,1,(r-16)/7);
+                pixels[y*n+x]=c;
+            }
+            corkDetail=SurfaceMap(n,n,pixels);
+        }
+        float size=Mathf.Max(8,diameter*1.4f);
+        Art(corkDetail,p.x/unit-size*.5f,canvasH-p.y/unit-size*.5f,size,size,
+            Alpha(Ivory,Mathf.SmoothStep(0,.95f,(13-diameter)/5)));
     }
     void PairMarker(){
         Vector3 pixel=eye.WorldToScreenPoint(player.position);
@@ -87,7 +140,7 @@ namespace FeatherLine {
         }
         Fill(26,top,184,34,Alpha(Night,.9f));
         Fill(26,top,3,34,mine?Mint:Ice);
-        Type(36,top,164,34,duel.Called?(mine?"我来！":"搭档来接！"):mine?"你来接球":"搭档接球",18,menuFont,mine?Mint:Ivory,TextAnchor.MiddleCenter);
+        Type(36,top,164,34,duel.Called?(mine?"我来！":"搭档来接！"):mine?"建议你接":"建议搭档接",18,menuFont,mine?Mint:Ivory,TextAnchor.MiddleCenter);
     }
  }
 }

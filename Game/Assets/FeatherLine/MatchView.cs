@@ -16,7 +16,7 @@ namespace FeatherLine
         {
             Transform root=Joint(rig,"End "+(swapped?"A":"B"));
             for(int i=-2;i<=2;i++)
-                Board(root,i*2.1f,.49f,9.45f,2.075f,.94f,0,i==0?"Final":i%2==0?"Vector":"Club",i==2);
+                Board(root,i*2.1f,.49f,9.45f,2.075f,.94f,0,farAds[i+2],i==2);
             return root;
         }
         void SetupMatch()
@@ -71,13 +71,17 @@ namespace FeatherLine
             hallA.gameObject.SetActive(!flip);hallB.gameObject.SetActive(flip);
             bool waiting=duel.State==RallyState.Serve;
             bool preview=predictedHit!=null && practice.Path==previewSource && !viewing && duel.State==RallyState.Play;
-            human.Pose(preview?predictedHit:practice,waiting && duel.Server==practice);
-            opponent.Pose(duel.Away,waiting && duel.Server==duel.Away);
+            bool smooth=Pairs && !snap && !viewing && !paused && duel.Show==Segment.Live && duel.State==RallyState.Play;
+            double fraction=smooth?System.Math.Min(Practice.Tick,lag):0;
+            double remote=smooth && link!=null && !link.Host?remotePoseAge:fraction;
+            var shown=preview?predictedHit:PairFrame(practice,0,fraction);
+            human.Pose(shown,waiting && duel.Server==practice);
+            opponent.Pose(PairFrame(duel.Away,1,remote),waiting && duel.Server==duel.Away);
             if(Pairs){
-                partnerFigure.Pose(duel.Partner,waiting && duel.Server==duel.Partner);
-                rivalFigure.Pose(duel.RivalPartner,waiting && duel.Server==duel.RivalPartner);
+                partnerFigure.Pose(PairFrame(duel.Partner,2,remote),waiting && duel.Server==duel.Partner);
+                rivalFigure.Pose(PairFrame(duel.RivalPartner,3,remote),waiting && duel.Server==duel.RivalPartner);
             }
-            SetCamera(snap);DrawBall(preview?predictedHit:null);
+            SetCamera(snap,Pairs?shown:null);DrawBall(shown);
             if(duel.State==RallyState.Serve){
                 shuttle.position=HeldBall();shuttle.gameObject.SetActive(true);
                 shuttle.forward=Vector3.down;
@@ -169,7 +173,6 @@ namespace FeatherLine
         {
             float w=canvasW,h=canvasH;
             var s=duel.Score;var state=duel.State;
-            if(link!=null)VoiceHud(w);
             if(remoteCard!=null && Input.GetKey(KeyCode.B))ShowFriendKit(w);
             if(link!=null && NowUI<exitUntil)
                 CourtCue(w*.5f,duel.Notice>0?82:38,"再次按 Esc 退出房间",Coral);
@@ -196,6 +199,7 @@ namespace FeatherLine
             if(watching){
                 Keys(w-514,25,484,45,"观战   "+watchSpeed+"×    X 变速    Tab 换机位    V 回放",18,ui,Ice,TextAnchor.MiddleRight);return;
             }
+            if(Pairs && playing)PairCork();
             if(Pairs && (serve || playing))PairMarker();
             if(serve && duel.Tactical)ServiceHud();
             else if(serve && s.A+s.B==0 && duel.Timer<3){
