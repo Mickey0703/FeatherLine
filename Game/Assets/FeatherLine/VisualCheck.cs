@@ -7,7 +7,13 @@ namespace FeatherLine {
         bool visualCheck,inspectStats;
         IEnumerator InspectInterface(){
             var clients=new RoomRelay[4];
-            var steps=Array.IndexOf(Environment.GetCommandLineArgs(),"--studio130-check")>=0?InspectStudio130():
+            bool fonts=Array.IndexOf(Environment.GetCommandLineArgs(),"--font-check")>=0;
+            if(fonts){
+                quiet=true;newsOpen=false;
+                yield return new WaitForSecondsRealtime(.8f);
+                Begin(true);duel.Show=Segment.Live;
+            }
+            var steps=fonts?InspectStatFonts():Array.IndexOf(Environment.GetCommandLineArgs(),"--studio130-check")>=0?InspectStudio130():
                 Array.IndexOf(Environment.GetCommandLineArgs(),"--score-ui-check")>=0?InspectScores():
                 Array.IndexOf(Environment.GetCommandLineArgs(),"--cue-check")>=0?InspectCues():InspectPages(clients);
             int exit=0;
@@ -19,6 +25,26 @@ namespace FeatherLine {
             link=null;
             foreach(var client in clients){client?.ReleasePeer();client?.Dispose();}
             Application.Quit(exit);
+        }
+        IEnumerator InspectStatFonts(){
+            duel.Score.Restore(15,11,2,0,true,false,false);
+            duel.Games.Add(new Singles.GameScore(15,12));duel.Games.Add(new Singles.GameScore(15,11));
+            inspectStats=true;
+            yield return new WaitForSecondsRealtime(.55f);
+            yield return new WaitForEndOfFrame();
+            SaveOptionsScreen("StatFaces");
+            bool title=false,score=false;
+            for(int i=0;i<itemCount;i++){
+                var t=items[i] as UnityEngine.UI.Text;
+                if(t && t.text=="第 1 局")title=t.font==ui;
+                if(t && t.text=="15")score=t.font==scoreFont;
+                if(t && !string.IsNullOrEmpty(t.text) && char.IsDigit(t.text[0]) && t.font!=scoreFont)
+                    throw new Exception("stat face "+t.text);
+            }
+            if(!title || !score || InterfaceFace("01",ui)!=latinFont || InterfaceFace("WU",brand)!=brand)
+                throw new Exception("font roles");
+            Debug.Log("FONT_PASS title="+ui.name+" score="+scoreFont.name+" label="+latinFont.name);
+            inspectStats=false;
         }
         IEnumerator InspectStudio130(){
             quiet=true;instantKeys=true;newsOpen=false;
@@ -69,17 +95,7 @@ namespace FeatherLine {
             Begin(true);duel.Show=Segment.Live;
             yield return new WaitForSecondsRealtime(.4f);
             if(theme.isPlaying || tails.Count!=0)throw new Exception("court should be silent");
-            duel.Score.Restore(15,11,2,0,true,false,false);
-            duel.Games.Add(new Singles.GameScore(15,12));duel.Games.Add(new Singles.GameScore(15,11));
-            inspectStats=true;
-            yield return new WaitForEndOfFrame();
-            SaveOptionsScreen("StatFaces");
-            for(int i=0;i<itemCount;i++){
-                var t=items[i] as UnityEngine.UI.Text;
-                if(t && !string.IsNullOrEmpty(t.text) && char.IsDigit(t.text[0]) && t.font!=scoreFont)
-                    throw new Exception("stat face "+t.text);
-            }
-            inspectStats=false;
+            yield return InspectStatFonts();
             Canvas.ForceUpdateCanvases();
             yield return new WaitForEndOfFrame();
             overlay.enabled=false;

@@ -207,7 +207,7 @@ namespace FeatherLine {
         if(p.Complete){
             Fill(w/2-256,h/2-124,512,248,Solid);
             Type(w/2-256,h/2-112,512,52,drills[(int)p.Mode]+"   /   完成",24,ui,Color.white,TextAnchor.MiddleCenter);
-            Type(w/2-256,h/2-62,512,84,p.Targets+" / 10",56,brand,Mint,TextAnchor.MiddleCenter);
+            Type(w/2-256,h/2-62,512,84,p.Targets+" / 10",56,scoreFont,Mint,TextAnchor.MiddleCenter);
             Type(w/2-256,h/2+23,512,38,"最长连中   "+p.BestChain+(campusPlay?"      校队测试":"      最佳成绩   "+PlayerPrefs.GetInt(RecordKey,0)),19,ui,Cyan,TextAnchor.MiddleCenter);
         }else if(p.Phase!=Stage.Rest){
             Vector2 Corner(int k){

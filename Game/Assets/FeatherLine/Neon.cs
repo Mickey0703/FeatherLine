@@ -139,7 +139,7 @@ namespace FeatherLine {
                 string label=id>=51?Tracks[id-51]:labels08[id]+(id==FsrRow && fsrGeneration>0?" "+fsrVersion:"");
                 Type(x+26,r.y,306,r.height,label,22,menuFont,locked?muted:hot?Ivory:Secondary);
                 if(id==24 || id==26 || id==43 || id==50){
-                    Keys(x+724,r.y,92,66,"Enter",16,codeFont,Frost,TextAnchor.MiddleCenter);
+                    Keys(x+724,r.y,92,66,"Enter",16,latinFont,Frost,TextAnchor.MiddleCenter);
                 }else if(!locked){
                     Type(x+340,r.y,45,r.height-4,"‹",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
                     Type(x+777,r.y,45,r.height-4,"›",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
@@ -170,7 +170,7 @@ namespace FeatherLine {
                 Fill(track.center.x-2,track.y,4,track.height,Alpha(Frost,.18f));
                 Fill(thumb.center.x-2,thumb.y,4,thumb.height,Ice);
                 int first=Mathf.RoundToInt(scrollPosition);
-                Type(x+1120,y+97,152,30,(first+1)+" – "+(first+VisibleRows)+" / "+CurrentRows.Length,16,scoreFont,Frost,TextAnchor.MiddleRight);
+                Type(x+1120,y+97,152,30,(first+1)+" – "+(first+VisibleRows)+" / "+CurrentRows.Length,15,latinFont,Frost,TextAnchor.MiddleRight);
             }
             DrawOptions();
             int key=CurrentRows[selected];

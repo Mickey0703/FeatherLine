@@ -47,7 +47,7 @@ namespace FeatherLine
             menuFont=Resources.Load<Font>("Type/CourtMenu");
             latinFont=Resources.Load<Font>("Type/CourtLatin");
             numberFont=Resources.Load<Font>("Type/CourtMono");
-            scoreFont=Resources.Load<Font>("Type/D-DIN-Bold");
+            scoreFont=Resources.Load<Font>("Type/D-DIN");
             eye.gameObject.AddComponent<AudioListener>();
             speaker=gameObject.AddComponent<AudioSource>();
             strike=Tap(782,.16f);launch=Tap(371,.11f);
@@ -217,7 +217,7 @@ namespace FeatherLine
             int[] counts={m.In,m.Streak,m.Best};
             for(int i=0;i<3;i++){
                 Words(w-339+i*104,29,104,labels[i],15,dim,TextAnchor.MiddleCenter);
-                Words(w-339+i*104,50,104,counts[i].ToString("00"),30,i==1?lime:Color.white,TextAnchor.MiddleCenter);
+                Type(w-339+i*104,50,104,48,counts[i].ToString("00"),30,scoreFont,i==1?lime:Color.white,TextAnchor.MiddleCenter);
             }
             string msg=m.Phase==Stage.Ready?"准备接球":m.Phase==Stage.Rest?
                 (!m.Returned?"未接到球":m.Path.Result==Verdict.In?"界内  +1":m.Path.Result==Verdict.Net?"下网":"界外"):

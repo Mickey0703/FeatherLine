@@ -55,7 +55,7 @@ namespace FeatherLine {
                 float row=y+135+i*80;
                 var item=highlights[i];
                 Fill(x+46,row,752,1,Alpha(Frost,.17f));
-                Type(x+46,row+11,52,30,(i+1).ToString("D2"),18,codeFont,Ice);
+                Type(x+46,row+11,52,30,(i+1).ToString("D2"),18,latinFont,Ice);
                 Type(x+99,row+7,470,37,item.title,24,ui,Ivory,TextAnchor.MiddleLeft,true);
                 Type(x+99,row+41,653,28,item.detail,17,ui,Frost);
                 Type(x+556,row+8,242,34,item.keys,17,ui,Ice,TextAnchor.MiddleRight);

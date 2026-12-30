@@ -22,4 +22,4 @@ def save(f,name,weight,chars=chars):
 
 for name,weight in [('CourtSC',450),('CourtMenu',550),('CourtDisplay',780)]:
  save(TTFont(src/'Noto.full.ttf'),name,weight)
-save(TTFont(src/'Montserrat.ttf'),'CourtLatin',650,{chr(i) for i in range(32,127)}|{'×','–','·'})
+save(TTFont(src/'Montserrat.ttf'),'CourtLatin',550,{chr(i) for i in range(32,127)}|{'×','–','·'})

@@ -161,8 +161,8 @@ namespace FeatherLine {
         }
         Type(x+60,y+5,293,34,Tracks[ParentTrack(song)].ToUpperInvariant(),18,latinFont,Ivory);
         Type(x+18,y+36,335,22,"FeatherLine Original Soundtrack",13,latinFont,Ice);
-        Type(x+18,y+60,49,23,MusicTime(theme.time),16,scoreFont,Frost);
-        Type(x+306,y+60,49,23,MusicTime(theme.clip.length),16,scoreFont,Frost);
+        Type(x+18,y+60,49,23,MusicTime(theme.time),14,latinFont,Frost);
+        Type(x+306,y+60,49,23,MusicTime(theme.clip.length),14,latinFont,Frost);
         Fill(x+70,y+71,222,2,LiveCell);Fill(x+70,y+71,222*theme.time/theme.clip.length,2,Ice);
         Type(x+18,y+87,340,28,"F5 上一首    F6 "+(musicPaused?"继续":"暂停")+"    F7 下一首    F9 "+(shuffled?"随机":"顺序"),15,ui,Frost);
         paintAlpha=old;

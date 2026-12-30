@@ -42,17 +42,12 @@ namespace FeatherLine {
         // Inset the sampled rectangle to keep the mipmaps inside each flag.
         flag.uvRect=new Rect((index%4*256+4)/1024f,(index<4?291:35)/512f,248/1024f,186/512f);
     }
-    // Standalone figures share D-DIN. Telemetry, names, mixed text and logos keep their explicit faces.
+    // Only sports data opts into D-DIN. A number in a label follows that label.
     Font InterfaceFace(string value,Font face){
-        if(string.IsNullOrEmpty(value) || (face!=ui && face!=menuFont && face!=codeFont && face!=brand && face!=chineseTitle))return face;
-        bool digit=false,letter=false;
-        foreach(char ch in value){
+        if(!latinFont || string.IsNullOrEmpty(value) || (face!=ui && face!=menuFont && face!=chineseTitle))return face;
+        foreach(char ch in value)
             if(ch>127 && ch!='–' && ch!='×' && ch!='·')return face;
-            digit|=ch>='0' && ch<='9';
-            letter|=char.IsLetter(ch);
-        }
-        if(digit && !letter && scoreFont)return scoreFont;
-        return letter && latinFont && (face==ui || face==menuFont || face==chineseTitle)?latinFont:face;
+        return latinFont;
     }
     void Type(float x,float y,float width,float height,string value,int px,Font font,Color tint,
               TextAnchor align=TextAnchor.MiddleLeft,bool headline=false){

@@ -157,7 +157,7 @@ namespace FeatherLine
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());
             if(Array.IndexOf(args,"--transition-check")>=0)StartCoroutine(TransitionCheck());
             if(profileTest)StartCoroutine(CheckPreview());
-            if(Array.IndexOf(args,"--studio130-check")>=0 || Array.IndexOf(args,"--score-ui-check")>=0 || Array.IndexOf(args,"--ui120-check")>=0 || Array.IndexOf(args,"--cue-check")>=0){visualCheck=verify=true;Application.runInBackground=true;StartCoroutine(InspectInterface());}
+            if(Array.IndexOf(args,"--font-check")>=0 || Array.IndexOf(args,"--studio130-check")>=0 || Array.IndexOf(args,"--score-ui-check")>=0 || Array.IndexOf(args,"--ui120-check")>=0 || Array.IndexOf(args,"--cue-check")>=0){visualCheck=verify=true;Application.runInBackground=true;StartCoroutine(InspectInterface());}
             else if(Array.IndexOf(args,"--options-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(OptionsProbe());}
             else if(Array.IndexOf(args,"--news-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(NewsProbe());}
             else if(Array.IndexOf(args,"--update-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(UpdateProbe());}
