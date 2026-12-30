@@ -51,7 +51,7 @@ namespace FeatherLine
                 if(entry>0)Art(wordmarkLines,x+2,y-237,292*entry,30,Alpha(Wire,.86f*entry));
                 Type(x+4,y-198,452,37,"中央球场",18,ui,Alpha(Frost,entry));
                 UpdateBadge();
-                Type(canvasW-280,38,210,32,"v"+DisplayVersion,18,codeFont,Alpha(Color.white,.7f),TextAnchor.MiddleRight);
+                Type(NewsLink.x,NewsLink.y,NewsLink.width,NewsLink.height,"F3   本次更新    /    v"+DisplayVersion,17,ui,Alpha(Ivory,entry),TextAnchor.MiddleRight);
             }else Type(x,y-262,511,110,"暂停",65,ui,Alpha(Color.white,entry),TextAnchor.MiddleLeft,true);
             Keys(88,canvasH-84,650,38,quiet?"↑ ↓   选择        Enter   确认        F8   开启动效":"↑ ↓   选择        Enter   确认        F8   简化动效",17,ui,Frost);
         }
@@ -61,20 +61,15 @@ namespace FeatherLine
             float f=Focus(i),x=r.x-18*(1-enter),y=r.y,w=r.width,h=r.height;
             Color ink=Color.Lerp(new Color32(211,218,228,255),Ivory,f);
             if(f>0){
-                Art(halo,x-25,y-14,w+33,h+28,Alpha(Wire,.025f*f*enter));
-                Art(chassis,x,y,w,h,Alpha(Night,f*enter));
-                Art(charge,x,y,w,h,Alpha(FocusSurface,.78f*f*enter));
-                Fill(x,y,4,h,Alpha(Wire,f*enter));
-                Fill(x+w-20,y+h-3,14,2,Alpha(Wire,f*enter));
-                float trail=quiet||instantKeys||selected!=i?1:Response((NowUI-selectedAt)/.3f,.2f,.6f,.47f,1);
-                Art(gleam,x+(w-97)*trail,y+2,96,h-6,Alpha(Color.white,.13f*Mathf.Sin(trail*Mathf.PI)*f));
+                Art(fade,x,y,w,h,Alpha(FocusSurface,.76f*f*enter));
+                Fill(x,y+6,3,h-12,Alpha(Wire,f*enter));
             }
             int symbol=guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):homeOptions[i].icon;
-            float offset=quiet?0:9*f;
+            float offset=quiet?0:12*f;
             Art(marks[symbol],x+19+offset,y+(h-26)/2,26,26,Alpha(Color.Lerp(Frost,Wire,f),enter));
             string name=guide?"返回":touring && i==4?"返回巡回赛":campusPlay && i==4?"返回周历":page==Page.Home?homeOptions[i].label:pauseOptions[i];
-            Type(x+73+offset,y,285,h,name,26,ui,Alpha(ink,enter),TextAnchor.MiddleLeft,true);
-            if(f>0)Type(x+w-48,y-2,36,h,"›",34,ui,Alpha(Wire,f*enter));
+            Type(x+73+offset,y,285,h,name,24+Mathf.RoundToInt(f*3),menuFont,Alpha(ink,enter),TextAnchor.MiddleLeft,true);
+            if(f>0)Type(x+w-48,y-2,36,h,"›",30,ui,Alpha(Ivory,f*enter));
         }
         System.Collections.IEnumerator ArcPreview(){
             string folder=System.IO.Path.Combine(Application.dataPath,"../ArcCheck");

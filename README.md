@@ -1,8 +1,8 @@
 # FeatherLine
 
-《FeatherLine》是一款以步法、击球时机和落点控制为核心的 3D 羽毛球游戏。游戏提供五个单项的离线比赛、好友在线单打、专项训练，以及从大学校队到国际巡回赛的单打生涯。
+《FeatherLine》是一款以步法、击球时机和落点控制为核心的 3D 羽毛球游戏。游戏提供五个单项的离线比赛、好友在线单打和四人双打、专项训练，以及从大学校队到国际巡回赛的单打生涯。
 
-[下载 Windows x64 版](https://github.com/Mickey0703/FeatherLine/releases/download/v1.1/FeatherLine-v1.1-Windows-x64.zip)　·　[下载 macOS Universal 版](https://github.com/Mickey0703/FeatherLine/releases/download/v1.1/FeatherLine-v1.1-macOS-Universal.zip)　·　[v1.1 更新说明](Docs/RELEASE-v1.1.md)
+[下载 Windows x64 版](https://github.com/Mickey0703/FeatherLine/releases/download/v1.2/FeatherLine-v1.2-Windows-x64.zip)　·　[下载 macOS Universal 版](https://github.com/Mickey0703/FeatherLine/releases/download/v1.2/FeatherLine-v1.2-macOS-Universal.zip)　·　[v1.2 更新说明](Docs/RELEASE-v1.2.md)
 
 ![底线视角下的单打比赛](Docs/Images/singles.png)
 
@@ -12,7 +12,9 @@
 
 ![双打比赛中的发球站位与场边倒计时](Docs/Images/doubles.png)
 
-**好友对战**支持两人在线单打。双方使用相同版本，房主选择击球模式并创建房间，另一方输入六位房间码加入。双方均采用己方底线视角，个人姓名显示在比分牌首行。联机比赛统一装备属性，姓名和球衣可在「设置 → 球员」中单独配置。详见[联机说明](Docs/NETWORK.md)。
+**好友对战**支持两人单打和四人双打。所有玩家须使用同一版本，在「好友对战」选择相同的比赛模式，通过六位房间码组队。双打支持男双、女双和混双，四人准备后自动测速并选出比赛主机。直连不可用时，各条连接独立使用中继并持续尝试恢复。请仅向可信好友分享房间码。
+
+联机语音默认关麦。四人等待室和比赛中按 T 开关麦克风，按 N 切换收听。双打默认队内通话，按 Y 切换队内和全房频道。可在「设置 → 音频」选择麦克风并测试输入电平，在「设置 → 联机」调整默认频道和网络选项。详见[联机说明](Docs/NETWORK.md)。
 
 **自由训练**提供定点喂球、四角步法、随机落点和专项练习。离线单打结束后，可从教练分析中选取失分回合，进入对应的专项训练。
 
@@ -54,6 +56,7 @@
 | 吊球、搓球、挡网 | Q、L 或鼠标侧键 |
 | 假动作 | 按住 J 引拍，触球前改按 L |
 | 选择落点 | M 切换瞄准方式，按住左 Alt 临时直指落点 |
+| 双打喊球 | F 主动接球，E 交给搭档。接发球时按指定顺序接球 |
 | 切换机位、开关提示 | Tab、H |
 | 比赛回放 | 离线按 V 逐分回看，赛后按 G 查看精彩回合 |
 | 赛后训练 | 离线单打赛后按 C 查看教练建议，按 T 进入专项训练 |
@@ -63,6 +66,6 @@
 - **Windows x64**　将 ZIP 完整解压到可写目录，运行 `FeatherLine.exe`。请保留同目录下的 `FeatherLineUpdate.exe`、数据文件夹和运行库。
 - **macOS 12 及以上**　解压 ZIP 后打开 `FeatherLine.app`，请保留应用原名。安装包兼容 Intel 和 Apple Silicon。应用未经 Apple Developer ID 签名和公证，系统可能限制首次启动。
 
-自 v1.1 起，游戏启动时会自动检查正式版本。点击首页右上角的更新入口或按 **U** 查看结果。选择「下载并安装」后，游戏会在下载和校验完成后自动退出、安装并重启。下载过程中可按 Esc 取消。更新需要连接 GitHub，检查失败不影响离线比赛。v1.0 及更早版本需先手动安装 v1.1。详见[更新与恢复说明](Docs/UPDATES.md)。
+自 v1.1 起，游戏启动时会自动检查正式版本。点击首页右上角的更新入口或按 **U** 查看结果。选择「下载并安装」后，游戏会在下载和校验完成后自动退出、安装并重启。下载过程中可按 Esc 取消。更新需要连接 GitHub，检查失败不影响离线比赛。v1.0 及更早版本可直接手动安装 v1.2。更新后首次启动会显示新功能，首页按 F3 可再次查看。详见[更新与恢复说明](Docs/UPDATES.md)。
 
 校队和巡回赛进度按球员工坊档位分别保存在本机。赛前备战确认后立即保存，比赛在最后一分结束时结算。中途退出未完成的比赛，下次从赛前开始。

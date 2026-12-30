@@ -97,6 +97,7 @@ namespace FeatherLine {
         }
         void ServiceStep(double x,double z){
             if(Receiver==Home && nearLevel<0)SetReceiver(x,z);
+            else if(Friends && Doubles)SetReceiver(moveX[Seat(Receiver)],moveZ[Seat(Receiver)]);
             else if(Friends)SetReceiver(RemoteX,RemoteZ);
             if(queuedServe.HasValue && ReceiverSet){
                 var kind=queuedServe.Value;queuedServe=null;LaunchServe(kind,queuedTarget);

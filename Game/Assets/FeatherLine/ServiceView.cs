@@ -54,6 +54,20 @@ namespace FeatherLine {
         var cursor=TargetFor(Shot.Clear);
         return duel.ServeTarget(kind,cursor.x,cursor.y,true);
     }
+    // A neutral backplate keeps line markings and bright uniforms out of small text.
+    // Use shape as well as colour to distinguish a warning from an aim assist.
+    void CourtCue(float anchor,float y,string label,Color accent,bool warning=false,bool right=false){
+        int size=warning?23:19;
+        Font face=warning?chineseTitle:menuFont;
+        float text=NameWidth(label,size,face),height=warning?46:36;
+        float width=text+(warning?74:34);
+        float x=Mathf.Clamp(anchor-width*(right?1:.5f),12,canvasW-12-width);
+        Fill(x,y+2,width,height,Alpha(InkBlack,.38f));
+        Fill(x,y,width,height,Alpha(Night,.94f));
+        Fill(x,y,3,height,accent);
+        if(warning)Art(marks[28],x+14,y+10,26,26,accent);
+        Type(x+(warning?49:18),y,text+3,height,label,size,face,Ivory);
+    }
     // Keep the court visible. The strip exists only while waiting for a serve.
     void ServiceHud(){
         bool mine=duel.Serving;
@@ -61,12 +75,18 @@ namespace FeatherLine {
             duel.Receiver==practice?"WASD  调整接发站位":duel.Server==duel.Partner?"搭档发球":"搭档接发";
         if(mine)line+=duel.ServerSet?"     已准备":"     空格  确认准备";
         float w=mine?1104:364,x=(canvasW-w)*.5f,y=canvasH-74;
-        Fill(x,y,w,44,new Color(.015f,.045f,.06f,.34f));
+        Fill(x,y,w,44,Alpha(Night,.56f));
         Keys(x,y+1,w,42,line,18,ui,Color.white,TextAnchor.MiddleCenter);
         string ends=(duel.Score.Swapped?"B 端":"A 端")+"    "+(duel.Score.ServeRight?"右区":"左区");
         string pair=discipline!=Discipline.Standard?EventName+"    ":"";
-        Type(28,136+BoardShift,600,34,pair+ends+"    "+NameOf(duel.Server)+" 发球    "+NameOf(duel.Receiver)+" 接发",17,ui,Ivory);
+        string serviceInfo=pair+ends+"    "+NameOf(duel.Server)+" 发球    "+NameOf(duel.Receiver)+" 接发";
+        float infoWidth=NameWidth(serviceInfo,17,menuFont)+24;
+        Fill(26,132+BoardShift,infoWidth,33,Alpha(Night,.78f));
+        Type(38,132+BoardShift,infoWidth,33,serviceInfo,17,menuFont,Ivory);
         if(!mine || !Hint(2))return;
+        // All serve types share the same lateral aim and map depth into legal bands.
+        if(!duel.InServiceBox(ServiceAim(ServeKind.Low)))
+            CourtCue(canvasW*.5f,y-57,"发球区外",Coral,true);
         // Show each trajectory's target before the player chooses a key.
         for(int i=0;i<3;i++){
             var p=ServiceAim((ServeKind)i);
@@ -74,9 +94,12 @@ namespace FeatherLine {
             if(px.z<=0)continue;
             float u=px.x/unit,v=canvasH-px.y/unit;
             bool valid=duel.InServiceBox(p);
-            Fill(u-6,v-6,12,12,InkBlack,45);Fill(u-4,v-4,8,8,valid?Mint:Hot,45);
-            if(!valid && i==0)
-                Type(0,y-36,canvasW,30,"发球区外",18,ui,Hot,TextAnchor.MiddleCenter);
+            if(valid){
+                Fill(u-6,v-6,12,12,InkBlack,45);Fill(u-4,v-4,8,8,Mint,45);
+            }else{
+                Fill(u-8,v-8,16,16,InkBlack,45);
+                Fill(u-7,v-1.5f,14,3,Coral,45);Fill(u-7,v-1.5f,14,3,Coral,-45);
+            }
         }
     }
  }

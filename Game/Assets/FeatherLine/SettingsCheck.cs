@@ -5,6 +5,57 @@ using UnityEngine.Rendering.Universal;
 
 namespace FeatherLine {
     public sealed partial class CourtView {
+        void SaveOptionsScreen(string name){
+            var picture=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+            picture.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);picture.Apply();
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../"+name+".png"),picture.EncodeToPNG());
+            Destroy(picture);
+        }
+        System.Collections.IEnumerator OptionsProbe(){
+            pref="fl120.options."+Guid.NewGuid().ToString("N")+".";
+            Open(Page.Settings);SwitchTab(0);selected=3;instantKeys=true;
+            ReadFps();
+            for(int i=0;i<12;i++)yield return null;
+            yield return new WaitForSecondsRealtime(1.3f);
+            yield return null;
+            string sample=fpsLabel.text;
+            bool ok=fpsPosition==4 && fpsLabel && fpsLabel.text!="-- FPS" && CurrentRows[selected]==35;
+            yield return new WaitForEndOfFrame();SaveOptionsScreen("FrameOptions");
+            for(int i=0;i<5;i++){
+                Change(35,1);fpsPosition=-1;ReadFps();RefreshFps();
+                ok&=fpsPosition==i && fpsLabel.enabled==(i!=0);
+                if(i>0)ok&=fpsLabel.rectTransform.anchorMin==new Vector2(i%2==0?1:0,i<=2?1:0);
+            }
+            PlayerPrefs.DeleteKey(pref+"fpsPosition");PlayerPrefs.Save();
+            Debug.Log("FPS_CORNERS saved="+ok+" sample="+sample);
+            SwitchTab(3);
+            yield return new WaitForSecondsRealtime(.6f);
+            yield return null;
+            quiet=false;instantKeys=false;demoClock=10;AnimateOptions();
+            ScrollTo(1);ok&=scrollRow==1 && selected==1;
+            demoClock+=.05f;AnimateOptions();
+            float midpoint=scrollPosition;
+            ok&=midpoint>0 && midpoint<1 && Mathf.Abs(OptionBox(1).y-ScrollTrack.y-(1-midpoint)*RowPitch)<.01f;
+            ok&=Mathf.Abs(ScrollThumb.y-ScrollTrack.y-midpoint*ScrollTrack.height/CurrentRows.Length)<.01f;
+            yield return new WaitForEndOfFrame();SaveOptionsScreen("ScrollMotion");
+            ScrollTo(100);ok&=RowEnd==CurrentRows.Length && scrollRow==3;
+            demoClock+=.025f;AnimateOptions();
+            float forward=scrollPosition;
+            ScrollTo(0);demoClock+=.025f;AnimateOptions();
+            ok&=forward>midpoint && scrollPosition<forward && scrollPosition>0;
+            selected=CurrentRows.Length-1;
+            for(int i=0;i<40;i++){demoClock+=.016f;AnimateOptions();}
+            ok&=scrollPosition==ScrollLimit && Mathf.Abs(ScrollThumb.yMax-ScrollTrack.yMax)<.01f;
+            Debug.Log("SMOOTH_SCROLL ok="+ok+" midpoint="+midpoint+" end="+scrollPosition);
+            PaintUI();
+            ok&=OptionBox(selected).height==66 && OptionBox(selected).yMax<ExitBox.y;
+            yield return new WaitForEndOfFrame();SaveOptionsScreen("ScrollOptions");
+            quiet=true;selected=0;PaintUI();ok&=scrollRow==0 && scrollPosition==0;
+            selected=9;PaintUI();ok&=scrollRow==3;
+            SwitchTab(0);ok&=scrollRow==0;
+            Debug.Log("OPTIONS_CHECK ok="+ok+" fps="+sample);
+            Application.Quit(ok?0:8);
+        }
         System.Collections.IEnumerator CheckSettings08(){
             yield return null;yield return null;
             try{
@@ -38,7 +89,7 @@ namespace FeatherLine {
                         Check(Choice(id)>=0 && Choice(id)<CountFor(id) && !String.IsNullOrEmpty(SettingHint(id)),"value "+id);
                         PaintUI();count++;
                         foreach(char c in SettingHint(id))Check(ui.HasCharacter(c),"font "+c);
-                        if(id<2 || IsScaler(id) || id==24 || id==26 || Locked(id))continue;
+                        if(id==43 || id==50 || id<2 || IsScaler(id) || id==24 || id==26 || Locked(id))continue;
                         int n=Choice(id);Change(id,1);Check(Choice(id)==(n+1)%CountFor(id),"step "+id);
                         Change(id,-1);Check(Choice(id)==n,"reverse "+id);
                     }
@@ -46,8 +97,8 @@ namespace FeatherLine {
                     instantKeys=true;selected=t==3?3:t==0?0:1;Capture("Tab"+t);
                 }
                 Set(30,1);Set(31,6);SwitchTab(1);selected=0;Capture("Mode093");
-                Check(count==34,"rows");
-                SwitchTab(-1);Check(tab==4,"previous tab");SwitchTab(5);Check(tab==0,"next tab");
+                Check(count==50,"rows");
+                SwitchTab(-1);Check(tab==6,"previous tab");SwitchTab(7);Check(tab==0,"next tab");
                 Set(22,1);Check(Locked(21) && QualitySettings.vSyncCount==1,"sync");Set(22,0);
                 Set(21,0);Set(4,4);Set(14,1);Set(13,2);Set(11,1);
                 Set(2,0);Check(pipe.msaaSampleCount==1 && !occlusion && !extraShadow,"fast");
@@ -59,7 +110,7 @@ namespace FeatherLine {
                     if(Rebuilt)Check(Locked(17) && Locked(18) && pipe.msaaSampleCount==1,"reconstruction");
                     Set(15,0);
                 }
-                SwitchTab(4);
+                SwitchTab(6);
                 BeginName(24);ReadName("wwwWWwwwwW1x");ConfirmName();
                 BeginName(26);ReadName("z");ConfirmName();Set(27,4);Set(25,3);
                 Check(PlayerTag=="WWWWWWWWWW" && Look.kit==2 && human.Wears(Look),"single kit");

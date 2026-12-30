@@ -27,3 +27,5 @@ node_modules/
 *.key
 *.pem
 *.ulf
+
+!/Game/Assets/FeatherLine/Concentus.dll

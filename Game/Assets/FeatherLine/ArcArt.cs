@@ -5,8 +5,8 @@ namespace FeatherLine
 {
     public sealed partial class CourtView
     {
-        Texture2D chassis, charge, gleam, halo,wordmarkLines;
-        readonly Texture2D[] marks=new Texture2D[23];
+        Texture2D wordmarkLines;
+        readonly Texture2D[] marks=new Texture2D[30];
 
         static Texture2D SurfaceMap(int w,int h,Color32[] pixels){
             var texture=new Texture2D(w,h,TextureFormat.RGBA32,true);
@@ -36,40 +36,6 @@ namespace FeatherLine
         // Material masks are generated once. The same edge profile is used at every resolution.
         void MakeArcArt(){
             wordmarkLines=WordmarkLines();
-            const int w=864,h=132;
-            Color32[] a=new Color32[w*h],b=new Color32[w*h];
-            var noise=new System.Random(19);
-            for(int j=0;j<h;j++)for(int i=0;i<w;i++){
-                int k=j*w+i;
-                float u=i/(float)w,v=j/(float)h;
-                int edge=Mathf.Min(Mathf.Min(i,w-1-i),Mathf.Min(j,h-1-j));
-                float cut=Mathf.Min(w-i+j-32,i+h-j-13);
-                if(cut<=0 || (i>647&&i<724&&j<5))continue;
-                bool bevel=edge<2||cut<3;
-                float grain=((float)noise.NextDouble()-.5f)*.05f;
-                float scan=j%5==0?.048f:0;
-                float hatch=(i+j)%15<4?.048f:0;
-                float r=grain+scan+v*.046f+(u>.79f?hatch:0);
-                a[k]=bevel?new Color32(145,167,185,156):
-                    (Color32)new Color(.04f+r*.23f,.06f+r*.29f,.10f+r*.32f,.91f-u*.18f);
-                float facet=u+v*.057f;
-                float light=.87f+v*.10f+grain*.76f-scan*.49f;
-                if(facet>.76f)light-=.035f;
-                if(facet>.82f)light-=hatch;
-                if(facet>.965f)light-=.08f;
-                b[k]=bevel?new Color32(255,255,255,255):
-                    (Color32)new Color(light+.05f,light,light);
-            }
-            chassis=SurfaceMap(w,h,a);charge=SurfaceMap(w,h,b);
-            var strip=new Color32[256];
-            for(int i=0;i<256;i++)strip[i]=new Color(1,1,1,Mathf.Pow(Mathf.Sin(i*Mathf.PI/255),4));
-            gleam=SurfaceMap(256,1,strip);
-            var glow=new Color32[256*64];
-            for(int j=0;j<64;j++)for(int i=0;i<256;i++){
-                float e=Mathf.Min(Mathf.Min(i,255-i)/13f,Mathf.Min(j,63-j)/9f);
-                glow[j*256+i]=new Color(1,1,1,Mathf.SmoothStep(0,1,e));
-            }
-            halo=SurfaceMap(256,64,glow);
             for(int i=0;i<marks.Length;i++)marks[i]=MakeMark(i);
         }
         // Signed distance strokes in a 32-unit grid. Keep the line weight of small glyphs consistent.
@@ -99,12 +65,30 @@ namespace FeatherLine
                     Stroke(x+radius*Mathf.Cos(a),y+radius*Mathf.Sin(a),x+radius*Mathf.Cos(b),y+radius*Mathf.Sin(b),width);
                 }
             }
+            void Curve(float x,float y,float rx,float ry,float start,float end){
+                Vector2 At(float a)=>new Vector2(x+rx*Mathf.Cos(a),y+ry*Mathf.Sin(a));
+                var last=At(start);
+                for(int k=1;k<=24;k++){
+                    var p=At(Mathf.Lerp(start,end,k/24f));Stroke(last.x,last.y,p.x,p.y,2);last=p;
+                }
+            }
             void Wing(){
                 Path(7,18,6,6,15,4,27,5,28,15,15,24,7,18);
                 Stroke(11,18,15,5,1.65f);Stroke(14,20,25,6,1.65f);
                 Path(6,21,4,24,5,28,9,29,12,26,6,21);
             }
             switch(id){
+                case 23:case 24:
+                    Curve(16,8,5,5,Mathf.PI,2*Mathf.PI);Stroke(11,8,11,15);Stroke(21,8,21,15);
+                    Curve(16,15,5,5,0,Mathf.PI);Curve(16,14,9,10,0,Mathf.PI);
+                    Stroke(16,24,16,29);Stroke(11,29,21,29);
+                    if(id==24)Stroke(4,4,28,28,3);break;
+                case 25:Circle(16,16,12);Curve(16,16,5,12,0,Mathf.PI*2);Stroke(4,16,28,16);break;
+                case 26:Circle(12,11,5);Curve(12,26,9,7,Mathf.PI,2*Mathf.PI);
+                    Curve(21,11,5,5,-1.57f,1.57f);Curve(21,26,8,7,-1.57f,0);break;
+                case 27:Path(4,12,9,12,16,6,16,26,9,20,4,20,4,12);Path(21,11,24,15,24,17,21,21);Stroke(4,4,28,28,3);break;
+                case 28:Path(16,4,30,27,2,27,16,4);Stroke(16,12,16,18);Stroke(16,22,16,22,3);break;
+                case 29:for(int i=0;i<5;i++){float d=3+Mathf.Sin(i*Mathf.PI/4)*8;Stroke(4+6*i,16-d,4+6*i,16+d,2.7f);}break;
                 case 0: Wing();break;
                 case 7: Path(3,12,9,5,23,5,29,12,16,28,3,12,29,12);Path(12,6,9,12,16,27,23,12,20,6);break;
                 case 1:

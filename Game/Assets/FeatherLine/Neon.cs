@@ -3,9 +3,9 @@ using UnityEngine.UI;
 
 namespace FeatherLine {
     public sealed partial class CourtView {
-        static readonly Color Wire=new Color32(245,243,44,255),Ice=new Color32(105,228,232,255),
-            FocusSurface=new Color32(35,45,57,235),Night=new Color32(11,16,26,252);
-        static readonly Color Ivory=new Color32(232,233,229,255);
+        static readonly Color Wire=new Color32(234,245,43,255),Ice=new Color32(103,217,232,255),
+            FocusSurface=new Color32(34,46,62,217),Night=new Color32(9,13,22,252);
+        static readonly Color Ivory=new Color32(241,243,245,255);
         int lastFocus=-1;
         Page previousMenu;
         float focusStart,lastTick=-1;
@@ -31,10 +31,13 @@ namespace FeatherLine {
             }
             vignette=SurfaceMap(w,h,colors);
         }
+        float portraitPan;
         void Portrait(float t){
+            float goal=page==Page.Quick?.15f:page==Page.Career?-.1f:page==Page.Settings?.24f:0;
+            portraitPan=quiet?0:Mathf.Lerp(portraitPan,goal,1-Mathf.Exp(-4*Time.unscaledDeltaTime));
             float slide=quiet?0:Mathf.Sin(t*.63f);
             Vector3 center=player.position+Vector3.up*1.26f;
-            var view=new Vector3(1.56f+.12f*slide,.09f,-2.13f);
+            var view=new Vector3(1.56f+.12f*slide+portraitPan,.08f+portraitPan*.18f,-2.13f+portraitPan*.36f);
             eye.transform.position=center+view;
             eye.transform.LookAt(center-Vector3.Cross(Vector3.up,-view).normalized*.325f*Mathf.Max(1,canvasW/Mathf.Max(1,canvasH)/1.6f));
             eye.fieldOfView=quiet?36:36f+.32f*slide;
@@ -42,7 +45,7 @@ namespace FeatherLine {
         void SettingSummary(float x,float y){
             string a,b,c;
             switch(tab){
-                case 4:
+                case 6:
                     a="当前工坊档案    0"+(activeSlot+1);b=LoadCard(activeSlot).tag;
                     c="生涯和巡回赛沿用开季时的姓名和球衣。";break;
                 case 0:
@@ -81,7 +84,7 @@ namespace FeatherLine {
             g.texture=meshGrid;g.uvRect=new Rect(0,0,w/105,h/105);
         }
         void Glow(float x,float y,float w,Color c,float intensity=1){
-            Art(bloom,x-w*.12f,y-7,w*1.24f,17,Alpha(c,.34f*intensity));
+            Art(bloom,x-w*.12f,y-7,w*1.24f,17,Alpha(c,.12f*intensity));
             Fill(x,y,w,3,c);
         }
         void Segments(float x,float y,float width,int count,int current,bool focus){
@@ -96,37 +99,46 @@ namespace FeatherLine {
             }
         }
         void Edge(float x,float y,float w,float h,bool focus){
-            Fill(x,y,w,h,focus?FocusSurface:new Color32(16,23,35,116));
-            if(focus)Fill(x,y,w,1,Alpha(Frost,.29f));
-            Fill(x,y+h-1,w-13,1,focus?Alpha(Frost,.29f):Alpha(Frost,.17f));
-            if(focus){
-                Fill(x,y,4,h,Wire);Fill(x+w-1,y,1,h-13,Alpha(Frost,.29f));
-                Fill(x+w-15,y+h-7,17,1,Wire,45);
+            if(!focus)return;
+            Art(fade,x,y,w,h,Alpha(FocusSurface,.83f));
+            Fill(x,y+6,3,h-12,Wire);
+        }
+        CanvasGroup optionLayer;
+        readonly System.Collections.Generic.List<Graphic> optionItems=new System.Collections.Generic.List<Graphic>();
+        void DrawOptions(){
+            // Clip the list as a unit. Its graphics stay separate from the fixed page
+            // so a half-visible row cannot overwrite a tab or the footer.
+            if(!optionLayer){
+                var node=new GameObject("Settings list",typeof(RectTransform),typeof(CanvasGroup),typeof(RectMask2D));
+                optionLayer=node.GetComponent<CanvasGroup>();
+            }
+            var viewport=(RectTransform)optionLayer.transform;
+            if(viewport.parent!=currentPage.transform)viewport.SetParent(currentPage.transform,false);
+            if(viewport.GetSiblingIndex()!=currentPage.transform.childCount-1)viewport.SetAsLastSibling();
+            viewport.gameObject.SetActive(true);
+            viewport.anchorMin=viewport.anchorMax=viewport.pivot=Vector2.up;
+            viewport.anchoredPosition=new Vector2(SettingsX,-ScrollTrack.y)*unit;
+            viewport.sizeDelta=new Vector2(OptionBox(0).width,ScrollTrack.height)*unit;
+            var layer=currentPage;var pool=items;int count=itemCount;
+            currentPage=optionLayer;items=optionItems;itemCount=0;
+            try{
+                PaintOptionRows();
+                for(int i=itemCount;i<items.Count;i++)if(items[i].gameObject.activeSelf)items[i].gameObject.SetActive(false);
+            }finally{
+                currentPage=layer;items=pool;itemCount=count;
             }
         }
-        void SettingsPanel(){
-            float x=SettingsX,y=SettingsY;
-            Fill(0,0,canvasW,canvasH,new Color(.027f,.04f,.076f,.956f));
-            Grid(x+886,y+173,386,328,.11f);
-            Type(x,y,310,61,"设置",43,ui,Ivory,TextAnchor.MiddleLeft,true);
-            Type(x+112,y+10,380,42,"FeatherLine    /    v"+DisplayVersion,18,codeFont,Frost);
-            Keys(x+820,y+8,451,42,"Q   /   E    切换分类",19,ui,Ice,TextAnchor.MiddleRight);
-            Fill(x,y+67,1272,1,Alpha(Frost,.28f));Glow(x,y+66,46,Wire,.45f);
-            for(int i=0;i<tabs.Length;i++){
-                var r=TabBox(i);bool on=tab==i;
-                if(on)Fill(r.x,r.y,r.width,r.height,Alpha(Frost,.07f));
-                Type(r.x,r.y,r.width,r.height,tabs[i],22,ui,on?Wire:Frost,TextAnchor.MiddleCenter,true);
-                if(on)Glow(r.center.x-37,r.y+r.height-2,74,Wire,.68f);
-            }
+        void PaintOptionRows(){
+            const float x=0;
             for(int i=0;i<CurrentRows.Length;i++){
-                var r=OptionBox(i);int id=CurrentRows[i];bool hot=i==selected,locked=Locked(id);
+                var r=OptionBox(i);r.x=0;r.y-=ScrollTrack.y;int id=CurrentRows[i];bool hot=i==selected,locked=Locked(id);
                 Edge(r.x,r.y,r.width,r.height,hot && !locked);
                 if(locked && hot)Fill(r.x,r.y,4,r.height,Frost);
                 Color muted=new Color32(134,143,156,255);
-                Color text=locked?muted:hot?Ice:Ivory;
+                Color text=locked?muted:hot?Ivory:Secondary;
                 string label=labels08[id]+(id==FsrRow && fsrGeneration>0?" "+fsrVersion:"");
-                Type(x+26,r.y,306,r.height,label,tab==3?20:22,ui,locked?muted:hot?Ivory:Frost);
-                if(id==24 || id==26){
+                Type(x+26,r.y,306,r.height,label,22,menuFont,locked?muted:hot?Ivory:Secondary);
+                if(id==24 || id==26 || id==43 || id==50){
                     Keys(x+724,r.y,92,66,"Enter",16,codeFont,Frost,TextAnchor.MiddleCenter);
                 }else if(!locked){
                     Type(x+340,r.y,45,r.height-4,"‹",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
@@ -134,9 +146,33 @@ namespace FeatherLine {
                     Segments(x+393,r.y+r.height-13,381,CountFor(id),Choice(id),hot);
                 }
                 if((id==25||id==27) && Choice(id)>0)Fill(x+426,r.y+17,15,15,KitColors[Choice(id)-1]);
-                bool input=id==24 || id==26;
+                bool input=id==24 || id==26 || id==43 || id==50;
                 Type(x+385,r.y+(locked||input?0:1),396,locked||input?r.height:r.height-18,OptionValue(id),21,ui,text,TextAnchor.MiddleCenter);
             }
+        }
+        void SettingsPanel(){
+            float x=SettingsX,y=SettingsY;
+            Fill(0,0,canvasW,canvasH,new Color(.027f,.04f,.076f,.89f));
+            Fill(x+860,y+166,1,508,Alpha(Frost,.18f));
+            Type(x,y,310,61,"设置",43,ui,Ivory,TextAnchor.MiddleLeft,true);
+            Type(x+112,y+10,380,42,"FeatherLine    /    v"+DisplayVersion,18,codeFont,Frost);
+            Keys(x+820,y+8,451,42,"Q   /   E    切换分类",19,ui,Ice,TextAnchor.MiddleRight);
+            Fill(x,y+67,1272,1,Alpha(Frost,.28f));Glow(x,y+66,46,Wire,.45f);
+            for(int i=0;i<tabs.Length;i++){
+                var r=TabBox(i);bool on=tab==i;
+                if(on)Art(fade,r.x,r.y,r.width,r.height,Alpha(Frost,.05f));
+                Type(r.x,r.y,r.width,r.height,tabs[i],22,ui,on?Wire:Frost,TextAnchor.MiddleCenter,true);
+                if(on)Fill(r.center.x-29,r.y+r.height-2,58,2,Wire);
+            }
+            AnimateOptions();
+            if(ScrollLimit>0){
+                var track=ScrollTrack;var thumb=ScrollThumb;
+                Fill(track.center.x-2,track.y,4,track.height,Alpha(Frost,.18f));
+                Fill(thumb.center.x-2,thumb.y,4,thumb.height,Ice);
+                int first=Mathf.RoundToInt(scrollPosition);
+                Type(x+1120,y+97,152,30,(first+1)+" – "+(first+VisibleRows)+" / "+CurrentRows.Length,15,numberFont,Frost,TextAnchor.MiddleRight);
+            }
+            DrawOptions();
             int key=CurrentRows[selected];
             float right=x+886;
             float reveal=quiet||instantKeys?0:12*(1-Response((NowUI-focusStart)/.19f,.19f,.75f,.25f,1));
@@ -147,13 +183,12 @@ namespace FeatherLine {
                     new[]{key==24?"单打、双打和自由训练使用这个名字。":"好友会在比分牌和球衣上看到名字。","输入 1 至 10 个英文字母。","按 Enter 保存，清空后按 Enter 恢复默认。"};
                 for(int i=0;i<lines.Length;i++)Keys(right+reveal,y+262+i*36,380,34,lines[i],19,ui,Frost);
             }else{
-            var help=Block<Text>(right+reveal,y+262,380,229,Frost);
-            help.font=ui;help.fontSize=Mathf.RoundToInt(20*unit);help.lineSpacing=1.38f;
+            var help=Block<Text>(right+reveal,y+250,386,179,Frost);
+            help.font=ui;help.fontSize=Mathf.RoundToInt(18*unit);help.lineSpacing=1.28f;
             help.horizontalOverflow=HorizontalWrapMode.Wrap;help.verticalOverflow=VerticalWrapMode.Truncate;
-            help.alignment=TextAnchor.UpperLeft;help.text=SettingHint(key);
+            help.alignment=TextAnchor.UpperLeft;help.text=SettingHint(key).TrimEnd('。');
             }
-            Fill(right,y+512,386,1,Alpha(Frost,.28f));
-            SettingSummary(right,y);
+            if(!OptionPreview(key,right,y+438))SettingSummary(right,y);
             Fill(x,y+704,1272,1,Alpha(Frost,.28f));
             var b=ExitBox;Edge(b.x,b.y,b.width,b.height,false);
             Keys(x,b.y,b.width,b.height,editingName>=0?"Esc    取消":"Esc    返回",20,ui,Ice,TextAnchor.MiddleCenter);

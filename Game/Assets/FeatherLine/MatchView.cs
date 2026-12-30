@@ -9,8 +9,8 @@ namespace FeatherLine
         Practice training;
         Transform hallA,hallB;
         static Color Mint=>Wire;
-        static readonly Color Coral=new Color32(255,149,106,255),
-            Secondary=new Color32(185,209,224,255),Panel=new Color32(9,13,26,241);
+        static readonly Color Coral=new Color32(255,173,88,255),
+            Secondary=new Color32(185,209,224,255),Panel=new Color32(9,13,22,224);
 
         Transform EndPanel(bool swapped)
         {
@@ -70,13 +70,14 @@ namespace FeatherLine
             if(duel.DeciderBreak && duel.State==RallyState.Interval)flip=!flip;
             hallA.gameObject.SetActive(!flip);hallB.gameObject.SetActive(flip);
             bool waiting=duel.State==RallyState.Serve;
-            human.Pose(practice,waiting && duel.Server==practice);
+            bool preview=predictedHit!=null && practice.Path==previewSource && !viewing && duel.State==RallyState.Play;
+            human.Pose(preview?predictedHit:practice,waiting && duel.Server==practice);
             opponent.Pose(duel.Away,waiting && duel.Server==duel.Away);
             if(Pairs){
                 partnerFigure.Pose(duel.Partner,waiting && duel.Server==duel.Partner);
                 rivalFigure.Pose(duel.RivalPartner,waiting && duel.Server==duel.RivalPartner);
             }
-            SetCamera(snap);DrawBall();
+            SetCamera(snap);DrawBall(preview?predictedHit:null);
             if(duel.State==RallyState.Serve){
                 shuttle.position=HeldBall();shuttle.gameObject.SetActive(true);
                 shuttle.forward=Vector3.down;
@@ -129,7 +130,8 @@ namespace FeatherLine
                 else if(duel.BreakSeconds>0)duel.SkipBreak();
                 else if(duel.State!=RallyState.Play){duel.Continue();Present(true);return;}
             }
-            if(Input.GetKeyDown(KeyCode.Space))duel.ConfirmServer(true);
+            if(duel.Serving && Input.GetKeyDown(KeyCode.Space))duel.ConfirmServer(true);
+            ReadCall();
             ReadStroke();
             if(Input.GetKeyDown(KeyCode.Space) && duel.State==RallyState.Play)practice.Leap();
             float h=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
@@ -167,23 +169,14 @@ namespace FeatherLine
         {
             float w=canvasW,h=canvasH;
             var s=duel.Score;var state=duel.State;
-            if(link!=null){
-                int ms=Transport.Rtt;
-                Color qualityColor=ms<0?Frost:ms<90?Cyan:ms<180?GameGold:Coral;
-                float x=w-206;
-                Fill(x,48,180,37,Panel);
-                Type(x+10,48,50,37,ViaRelay?"中继":link is RoomRelay route && route.P2P?"P2P":"直连",16,ui,Frost);
-                int bars=ms<0?0:ms<90?3:ms<180?2:1;
-                for(int i=0;i<3;i++)Fill(x+59+i*6,75-5-i*5,4,5+i*5,i<bars?qualityColor:Hairline);
-                Type(x+78,48,90,37,ms<0?"-- ms":ms+" ms",19,ui,qualityColor,TextAnchor.MiddleRight);
-            }
-            if(remoteCard!=null && (NowUI-cardTime<4 || Input.GetKey(KeyCode.B)))ShowFriendKit(w);
-            if(link!=null && NowUI<exitUntil)KeyWords(w/2-220,42,440,"再次按 Esc 退出房间",20,Ivory,TextAnchor.MiddleCenter);
+            if(link!=null)VoiceHud(w);
+            if(remoteCard!=null && Input.GetKey(KeyCode.B))ShowFriendKit(w);
+            if(link!=null && NowUI<exitUntil)
+                CourtCue(w*.5f,duel.Notice>0?82:38,"再次按 Esc 退出房间",Coral);
             if(duel.Toss!=TossPhase.Done){TossHud();return;}
-            Color white=Color.white;
             bool playing=state==RallyState.Play,serve=state==RallyState.Serve;
             float t=(float)duel.Timer;
-            float pulse=quiet||playing||serve?1:Mathf.Clamp01(t/.53f);
+            float pulse=quiet||playing||serve?1:Mathf.Clamp01(t/.20f);
             float expand=0;
             if(duel.BreakSeconds>0){
                 float left=(float)Singles.BreakIntro+duel.BreakSeconds-t;
@@ -212,12 +205,13 @@ namespace FeatherLine
                 KeyWords(w/2-230,h-78,460,opening,19,new Color(1,1,1,opacity),TextAnchor.MiddleCenter);
             }
             if(playing && Hint(1) && practice.Reached){
-                Fill(26,h-83,145,42,Mint);
-                Words(26,h-78,145,"现在击球",20,Panel,TextAnchor.MiddleCenter);
+                Fill(w*.5f-78,h-86,156,43,InkBlack);
+                Fill(w*.5f-76,h-84,152,39,Mint);
+                Type(w*.5f-76,h-84,152,39,"现在击球",21,chineseTitle,Night,TextAnchor.MiddleCenter);
             }
             if(!duel.PenaltyPoint && state==RallyState.Point && duel.Timer<1.1 && duel.Reason!=Finish.Winner){
                 string reason=duel.Reason==Finish.Net?"下网":duel.Reason==Finish.Out?"界外":"发球违例";
-                Words(w/2-110,h-82,220,reason,22,white,TextAnchor.MiddleCenter);
+                CourtCue(w*.5f,h-89,reason,Coral,true);
             }
         }
     }

@@ -74,7 +74,7 @@ namespace FeatherLine
         }
         static void Place(Practice p,bool serving,int sign)
         {
-            p.NewBall();p.AttackRun=0;
+            p.NewBall();p.Sweetness=1;p.Rescue=false;p.AttackRun=0;
             p.X=sign*(serving?.85:1.03);p.Z=serving?-2.63:-3.42;
             p.VX=p.VZ=p.Time=p.Height=0;
             p.Jump=p.Swing=2;p.Path=null;p.Phase=Stage.Ready;p.Armed=null;
@@ -87,7 +87,7 @@ namespace FeatherLine
             Home.Rest(pause,rest);Away.Rest(pause,rest);
             ReadyHome=ReadyAway=false;
             RemoteX=RemoteZ=0;RemoteSprint=false;
-            baited=false;
+            baited=false;ResetTeams();
             int sign=Score.ServeRight?1:-1;
             if(Doubles)PreparePairs(pause,rest,sign);
             else {Place(Home,Score.AServes,sign);Place(Away,!Score.AServes,sign);}
@@ -128,12 +128,12 @@ namespace FeatherLine
             State=RallyState.Play;LastA=a;Timer=0;Service=Rally==0;
             Rally++;Longest=Math.Max(Longest,Rally);
             var striker=actor??(a?Home:Away);
-            if(Doubles)path.OnCourt(Width);
+            if(Doubles){path.OnCourt(Width);Called=false;}
             var incoming=path.Opposite();
             hitter=striker;
             receiver=Doubles?PickReceiver(incoming):a?Away:Home;
             if(Doubles){
-                Cover(Other(striker),path);Cover(Other(receiver),incoming);
+                PlanShape(striker,receiver,path);Cover(Other(striker),path);Cover(Other(receiver),incoming);
                 nearX=wantX=receiver.X;nearZ=wantZ=receiver.Z;
             }
             TrackStroke(striker,path);
@@ -198,6 +198,9 @@ namespace FeatherLine
             if(self.Phase==Stage.Incoming && judged && showAttack && !leave && self.Ball.P.Z<0 && self.Ball.P.Y>2.55 && (tier>=2 || style==Disguise))
                 self.Visible=Shot.Smash;
             double dx=wantX-self.X,dz=wantZ-self.Z;
+            if(self.Phase==Stage.Returning){
+                dx-=self.VX*Math.Abs(self.VX)/78;dz-=self.VZ*Math.Abs(self.VZ)/78;
+            }
             double dist=Math.Sqrt(dx*dx+dz*dz);
             double gain=Math.Max(tier>=3?.48:.93,dist);
             double pace=self.Phase==Stage.Returning && self.Swing<.33?.3:.81;
@@ -214,6 +217,19 @@ namespace FeatherLine
             double direction=Math.Abs(other.X)>.75?Math.Sign(other.X):(rand.Next(2)==0?-1:1);
             double depth=-other.Z;
             double roll=rand.NextDouble();
+            // Follow a deep clear with a change of depth, or attack the seam after a wide split.
+            var previous=Doubles && Other(self).Swing<self.Swing?Other(self):self;
+            if(Rally>=2 && tier>=1 && roll<.22+.06*tier && previous.Stroke==Shot.Clear && previous.AimZ>5.4){
+                if(Doubles && Math.Abs(other.X-Other(other).X)>2 && hit.Y>1.98){
+                    self.Request(Shot.Smash,-.5*(other.X+Other(other).X),3.9);return;
+                }
+                if(depth>4.35 && hit.Y>1.65){
+                    self.Request(Shot.Drop,direction*(Width-.52),1.85);return;
+                }
+                if(Math.Abs(other.VX)>1.6 && other.X*other.VX<0){
+                    self.Request(Shot.Clear,-direction*(Width-.48),6.15);return;
+                }
+            }
             if(Event!=Discipline.Standard && EventReply(self,other,rand.NextDouble(),tier))return;
             Shot choice=Shot.Clear;
             double z=5.15+rand.NextDouble()*.98;
@@ -345,6 +361,7 @@ namespace FeatherLine
         }
         internal Flight BotReturn(Practice player,int tier,bool fastDrop=false){
             int control=nearLevel<0 && ErrorTier>=0 && player!=Partner?ErrorTier:tier;
+            if(player.Rescue)return player.ReturnFlight();
             if(control<4 && execution.NextDouble()<Opponent.ErrorRate(control,player)){
                 // Miss the intended line before launch. The receiver can still play the shuttle.
                 double excess=.04+.22*execution.NextDouble();
@@ -431,7 +448,7 @@ namespace FeatherLine
             var last=Hitter;
             if(Timer>=last.Path.Last.Time){FinishPoint(last.Path);return;}
             var next=Defender;
-            int botLevel=next==Home?nearLevel:next==Partner?PartnerLevel:Friends?-1:Level;
+            int botLevel=Friends?-1:next==Home?nearLevel:next==Partner?PartnerLevel:Level;
             if(botLevel>=0 && judged && !leave && next.Reached)Reply(next,last,botLevel,LastA?AwayStyle:nearStyle);
             bool fastDrop=botLevel>=0 && next.Reached && ProtectNet(next,last);
             if(!next.TryContact())return;

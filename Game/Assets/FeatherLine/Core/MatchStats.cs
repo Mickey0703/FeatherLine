@@ -32,8 +32,8 @@ namespace FeatherLine {
                 if(z<=1.98)striker.Front++;else if(z<4.5)striker.Middle++;else striker.Rear++;
             }else if(pressure)striker.Forced++;else striker.Unforced++;
         }
-        internal void Write(BinaryWriter w){
-            w.Write(Rallies);w.Write(Shots);w.Write(Longest);B.Write(w);A.Write(w);
+        internal void Write(BinaryWriter w,bool flip=true){
+            w.Write(Rallies);w.Write(Shots);w.Write(Longest);(flip?B:A).Write(w);(flip?A:B).Write(w);
         }
         internal void Read(BinaryReader r){
             Rallies=r.ReadInt32();Shots=r.ReadInt32();Longest=r.ReadInt32();A.Read(r);B.Read(r);

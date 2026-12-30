@@ -221,7 +221,7 @@ namespace FeatherLine {
         float x=w/2-418;
         Fill(x,y,836,106,new Color32(3,15,42,242));Fill(x,y,836,3,Ice);
         Type(x+20,y+7,600,33,EventName,17,ui,Ice);
-        Type(x+556,y+7,256,33,replay?"REPLAY   /   0.55×":award?"VICTORY":"COURT   01",20,codeFont,Frost,TextAnchor.MiddleRight);
+        Type(x+556,y+7,256,33,replay?"REPLAY   /   0.55×":award?"VICTORY":"COURT   01",17,latinFont,Frost,TextAnchor.MiddleRight);
         if(scene==Segment.Entrance){
             if(touring && !watching)Type(x+14,y+111,540,34,"交手记录    "+RivalLine(farId),17,ui,Ivory);
             for(int i=0;i<2;i++){

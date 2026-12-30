@@ -17,25 +17,62 @@ namespace FeatherLine {
             }
         }
         public void FriendMatch(int round){
-            Friends=true;Away.Guided=true;Away.Professional=Home.Professional;Round=round;
+            Friends=true;
+            if(Doubles){
+                FastPeer=SyncChances=true;Partner.Guided=RivalPartner.Guided=true;
+                Partner.Professional=RivalPartner.Professional=Home.Professional;
+            }
+            Away.Guided=true;Away.Professional=Home.Professional;Round=round;
         }
-        public byte[] Controls(float x,float z,bool sprint,bool jump,bool held,Shot? shot,double u,double v,TossChoice? choice=null){
+        public byte[] Controls(float x,float z,bool sprint,bool jump,bool held,Shot? shot,double u,double v,TossChoice? choice=null,byte call=0){
             var data=new MemoryStream();
             var w=new BinaryWriter(data);
             w.Write(Round);w.Write(Points);w.Write(Rally);w.Write((byte)State);
             w.Write(x);w.Write(z);w.Write(sprint);w.Write(jump);w.Write(held);
             w.Write(choice.HasValue?(byte)(4+(int)choice.Value):shot.HasValue?(byte)shot.Value:(byte)255);w.Write(u);w.Write(v);
-            w.Write(ReadyHome);w.Write(FastVersion);w.Write(++InputSequence);
+            w.Write(ReadyHome);w.Write(FastVersion);w.Write(++InputSequence);if(Doubles)w.Write(call);
             return data.ToArray();
         }
-        public void AcceptControls(byte[] msg){
+        readonly int[] ack=new int[4];
+        void PairControls(BinaryReader r,int seat){
+            var p=Member(seat);
+            float x=r.ReadSingle(),z=r.ReadSingle();
+            Bound(x,1);Bound(z,1);
+            bool sprint=r.ReadBoolean(),jump=r.ReadBoolean(),hold=r.ReadBoolean();
+            int shot=r.ReadByte();
+            double u=Bound(r.ReadDouble(),Width+Placement.Margin+.001),v=Bound(r.ReadDouble(),7.01);
+            bool ready=r.ReadBoolean();
+            if(r.ReadInt32()!=FastVersion)return;
+            int seq=r.ReadInt32(),call=r.ReadByte();
+            if(seq<=ack[seat])return;
+            ack[seat]=seq;
+            if(Toss!=TossPhase.Done){
+                if(shot>=4 && shot<=7)Choose(seat<2,(TossChoice)(shot-4));
+                return;
+            }
+            if(BreakSeconds>0 || State==RallyState.Final){
+                votes[seat]=ready;ReadyAway=votes[1] && votes[2] && votes[3];return;
+            }
+            moveX[seat]=x;moveZ[seat]=z;running[seat]=sprint;
+            if(State==RallyState.Serve && p==Server){
+                if(jump)ConfirmServer(seat<2);
+                if(shot<=2 && v>=.01)RequestService(ServeType((Shot)shot,sprint),new V3(u,0,v));
+            }else if(State==RallyState.Play){
+                if(call==1 || call==2)CallBall(seat,call==1);
+                if(jump)p.Leap();
+                if(hold)p.Hold();
+                if(shot<=2)p.Request((Shot)shot,u,v);
+            }
+        }
+        public void AcceptControls(byte[] msg,int seat=2){
             var r=new BinaryReader(new MemoryStream(msg));
             if(r.ReadInt32()!=Round || r.ReadInt32()!=Points || r.ReadInt32()!=Rally || r.ReadByte()!=(byte)State)return;
+            if(Doubles){PairControls(r,seat);return;}
             RemoteX=Bound(r.ReadSingle(),1);RemoteZ=Bound(r.ReadSingle(),1);RemoteSprint=r.ReadBoolean();
             if(r.ReadBoolean()){if(State==RallyState.Play)Away.Leap();else ConfirmServer(false);}
             if(r.ReadBoolean())Away.Hold();
             int shot=r.ReadByte();
-            double u=Bound(r.ReadDouble(),3),v=Bound(r.ReadDouble(),7);
+            double u=Bound(r.ReadDouble(),3.01),v=Bound(r.ReadDouble(),7);
             if(Toss!=TossPhase.Done){
                 if(shot>=4 && shot<=7)Choose(false,(TossChoice)(shot-4));
                 RemoteX=RemoteZ=0;RemoteSprint=false;
@@ -70,7 +107,7 @@ namespace FeatherLine {
             p.Contact=Vector(r);p.Landing=Vector(r);
             p.Phase=(Stage)r.ReadByte();p.Style=(Variant)r.ReadByte();p.Stroke=(Shot)r.ReadByte();
             int a=r.ReadByte(),v=r.ReadByte();p.Armed=a<3?(Shot?)a:null;p.Visible=v<3?(Shot?)v:null;
-            if((int)p.Phase>3 || (int)p.Style>5 || (int)p.Stroke>2)throw new InvalidDataException();
+            if((int)p.Phase>4 || (int)p.Style>5 || (int)p.Stroke>2)throw new InvalidDataException();
         }
         static byte ShotFlags(Practice p){
             return (byte)((int)p.Style | (p.LeftHanded?16:0) | (p.Backhand?32:0) | (Math.Min(3,p.AttackRun)<<6));
@@ -82,23 +119,37 @@ namespace FeatherLine {
         }
         Flight sent;
         internal void RefreshFlight(){sent=null;}
-        public byte[] Snapshot(){
+        readonly Flight[] sentTo=new Flight[4];
+        public byte[] Snapshot(int seat=2){
+            bool flip=seat>=2;
+            var local=Member(seat);
+            var far=flip?Home:Away;
             var data=new MemoryStream();var w=new BinaryWriter(data);
             // The guest sees the opposite end and owns the opposite turn.
             int state=(int)State;
-            if(Tactical)state|=64 | ((int)Toss<<3) | (HomeChooses?0:32);
-            w.Write(Round);w.Write((byte)state);if(Tactical)WriteReadiness(w);w.Write(Timer);w.Write(Rally);w.Write(Longest);
-            w.Write(!LastA);w.Write(!WonA);w.Write(Service);w.Write((byte)Reason);
-            w.Write(TotalB);w.Write(TotalA);w.Write(WinnersB);w.Write(WinnersA);
+            if(Tactical)state|=64 | ((int)Toss<<3) | (HomeChooses==flip?0:32);
+            w.Write(Round);w.Write((byte)state);if(Tactical)WriteReadiness(w,flip);w.Write(Timer);w.Write(Rally);w.Write(Longest);
+            w.Write(flip!=LastA);w.Write(flip!=WonA);w.Write(Service);w.Write((byte)Reason);
+            w.Write(flip?TotalB:TotalA);w.Write(flip?TotalA:TotalB);w.Write(flip?WinnersB:WinnersA);w.Write(flip?WinnersA:WinnersB);
             w.Write(ReadyHome);
-            w.Write((byte)Score.B);w.Write((byte)Score.A);w.Write(!Score.AServes);
-            w.Write(Tactical?!Score.Swapped:Score.Swapped);w.Write(Score.Interval);
+            w.Write((byte)(flip?Score.B:Score.A));w.Write((byte)(flip?Score.A:Score.B));w.Write(flip!=Score.AServes);
+            w.Write(Tactical?flip!=Score.Swapped:Score.Swapped);w.Write(Score.Interval);
             w.Write((byte)Games.Count);
-            foreach(var g in Games){w.Write((byte)g.B);w.Write((byte)g.A);}
-            Athlete(w,Away);Athlete(w,Home);
-            var f=Away.Path;
-            bool fresh=f!=null && f!=sent;
-            w.Write(fresh);sent=f;
+            foreach(var g in Games){w.Write((byte)(flip?g.B:g.A));w.Write((byte)(flip?g.A:g.B));}
+            Athlete(w,local);Athlete(w,far);
+            if(Doubles){
+                Athlete(w,Other(local));Athlete(w,Other(far));
+                w.Write(ShotFlags(Other(local)));w.Write(ShotFlags(Other(far)));
+                w.Write((flip?awayRight:homeRight)!=(seat%2!=0));w.Write(flip?homeRight:awayRight);
+                w.Write(hitter==Other(LastA!=flip?local:far));
+                w.Write(receiver==Other(LastA!=flip?far:local));w.Write((byte)(Called?(Caller==seat?1:Caller==(seat^1)?2:3):0));
+                w.Write((float)goalX[seat]);w.Write((float)goalZ[seat]);
+                w.Write(local.Rescue);w.Write((float)local.Sweetness);
+            }
+            var f=local.Path;
+            bool fresh=f!=null && f!=(Doubles?sentTo[seat]:sent);
+            w.Write(fresh);
+            if(Doubles)sentTo[seat]=f;else sent=f;
             if(fresh){
                 w.Write((byte)f.Result);w.Write(f.TapeTouch);w.Write(f.Clearance);w.Write(f.Peak);
                 w.Write(f.NetContact.HasValue);
@@ -127,18 +178,18 @@ namespace FeatherLine {
             }
             // Keep play packets small. Only send the host's tables at a break or full time.
             if(BreakSeconds>0 || State==RallyState.Final){
-                w.Write(0x34545346);GameStats.Write(w);AllStats.Write(w);
+                w.Write(0x34545346);GameStats.Write(w,flip);AllStats.Write(w,flip);
                 if(State==RallyState.Final)
-                    for(int i=0;i<40;i++)w.Write((float)Film.PositionTime[1-i/20,i%20]);
+                    for(int i=0;i<40;i++)w.Write((float)Film.PositionTime[flip?1-i/20:i/20,i%20]);
             }
             if(SyncChances){
-                w.Write((byte)Score.ChancesB);w.Write((byte)Score.ChancesA);
-                w.Write((byte)Score.TotalChancesB);w.Write((byte)Score.TotalChancesA);
+                w.Write((byte)(flip?Score.ChancesB:Score.ChancesA));w.Write((byte)(flip?Score.ChancesA:Score.ChancesB));
+                w.Write((byte)(flip?Score.TotalChancesB:Score.TotalChancesA));w.Write((byte)(flip?Score.TotalChancesA:Score.TotalChancesB));
             }
             // Receiver's local athlete first. Keep the base pose readable by previous clients.
             w.Write(Home.Professional);
-            w.Write(ShotFlags(Away));w.Write(ShotFlags(Home));
-            w.Write(FastVersion);w.Write(Acknowledged);
+            w.Write(ShotFlags(local));w.Write(ShotFlags(far));
+            w.Write(FastVersion);w.Write(Doubles?ack[seat]:Acknowledged);
             return data.ToArray();
         }
         public void Mirror(byte[] msg){
@@ -170,6 +221,16 @@ namespace FeatherLine {
             }
             Score.Restore(a,b,wins,count-wins,server,swap,interval);
             Athlete(r,Home);Athlete(r,Away);
+            if(Doubles){
+                Athlete(r,Partner);Athlete(r,RivalPartner);
+                RestoreShot(Partner,r.ReadByte());RestoreShot(RivalPartner,r.ReadByte());
+                homeRight=r.ReadBoolean();awayRight=r.ReadBoolean();
+                hitter=r.ReadBoolean()?(LastA?Partner:RivalPartner):(LastA?Home:Away);
+                receiver=r.ReadBoolean()?(LastA?RivalPartner:Partner):(LastA?Away:Home);
+                int who=r.ReadByte();Called=who!=0;Caller=who-1;
+                goalX[0]=Bound(r.ReadSingle(),4);goalZ[0]=Bound(r.ReadSingle(),8);
+                Home.Rescue=r.ReadBoolean();Home.Sweetness=Bound(r.ReadSingle(),1);
+            }
             if(r.ReadBoolean()){
                 Flight f=new Flight();
                 f.Result=(Verdict)r.ReadByte();f.TapeTouch=r.ReadBoolean();f.Clearance=r.ReadDouble();f.Peak=r.ReadDouble();
@@ -218,11 +279,18 @@ namespace FeatherLine {
             Home.Professional=Away.Professional=(details || remaining==9 || remaining==13) && r.ReadByte()==1;
             if(details){
                 RestoreShot(Home,r.ReadByte());RestoreShot(Away,r.ReadByte());
+                if(Doubles){
+                    Partner.Path=Home.Path;RivalPartner.Path=Away.Path;
+                    Partner.Professional=RivalPartner.Professional=Home.Professional;
+                }
                 if(State!=RallyState.Serve && Home.Path!=null)
-                    Home.Path.Spinning=Away.Path.Spinning=(LastA?Home:Away).Style==Variant.Spin;
+                    Home.Path.Spinning=Away.Path.Spinning=Hitter.Style==Variant.Spin;
             }
             ReadVersion(r);
-            if(State==RallyState.Serve || PenaltyPoint)Home.Path=Away.Path=null;
+            if(State==RallyState.Serve || PenaltyPoint){
+                Home.Path=Away.Path=null;
+                if(Doubles)Partner.Path=RivalPartner.Path=null;
+            }
             else if(Home.Path==null)throw new InvalidDataException();
             else if(State==RallyState.Play)Film.RemoteSample(this,false);
             else if(Points>previousPoints){

@@ -23,6 +23,13 @@ namespace FeatherLine
         public bool Returned {get;private set;}
         public double AimX,AimZ;
         public bool Guided=true,Professional;
+        public double Sweetness=1;
+        public bool Rescue;
+        bool Stretch(V3 p){
+            if(Height>0 || Energy<12 || p.Y<.18 || p.Y>1.42 || p.Z<Z-.12)return false;
+            double x=p.X-X,z=p.Z-Z-.29;
+            return x*VX+z*VZ>.65 && x*x+z*z+(p.Y-.85)*(p.Y-.85)<2.04;
+        }
         public double Width=Flight.HalfWidth;
         public double ReadyTime=1.4;
         double buffer,prepare,changeAt;
@@ -100,7 +107,7 @@ namespace FeatherLine
 
         void Feed()
         {
-            NewBall();AttackRun=0;Rest(10,1);
+            NewBall();Sweetness=1;Rescue=false;AttackRun=0;Rest(10,1);
             int i=Attempts%4;
             double x=0,z=4.78;
             if(Mode==Drill.Corners){x=corners[i,0];z=corners[i,1];}
@@ -115,8 +122,8 @@ namespace FeatherLine
         {
             double dx=p.X-X,dz=p.Z-Z-.29;
             double dy=p.Y-Height-1.48;
-            return Phase==Stage.Incoming && p.Z<-.03 && p.Y>.42+Height &&
-                dx*dx+dz*dz+dy*dy<1.55 && p.Z>Z-.55 && p.Y<=2.58+Height;
+            return Phase==Stage.Incoming && p.Z<-.03 && (Stretch(p) || p.Y>.42+Height &&
+                dx*dx+dz*dz+dy*dy<1.55 && p.Z>Z-.55 && p.Y<=2.58+Height);
         }
         public bool Settled {get{return Height==0 && Jump>=.72 && Swing>=.56 && VX*VX+VZ*VZ<.000001;}}
         public void Move(double horizontal,double forward,bool sprint)
@@ -146,8 +153,12 @@ namespace FeatherLine
             else if(Height==0 && Swing>.32)Rest(6.5*Tick,0);
             double speed=MovementFactor*pace*Explosive*(sprint?5.9:4.35)/Math.Max(1,Math.Sqrt(horizontal*horizontal+forward*forward));
             double ax=horizontal*speed-VX,az=forward*speed-VZ;
-            bool braking=Guided && horizontal==0 && forward==0;
-            double correction=Math.Min(1,Tick*(Height>0?5:braking?42*acceleration:27*acceleration)/Math.Max(.001,Math.Sqrt(ax*ax+az*az)));
+            bool braking=effort<.01 || VX*horizontal+VZ*forward<0;
+            double impulse=braking?39:VX*VX+VZ*VZ<1.6?33:27;
+            // Plant after a lunge, then push back off the loaded foot.
+            if(Swing<.23)impulse*=Rescue?.42:.81;
+            impulse*=acceleration*(.78+.22*Explosive);
+            double correction=Math.Min(1,Tick*(Height>0?5:impulse)/Math.Max(.001,Math.Sqrt(ax*ax+az*az)));
             VX+=ax*correction;VZ+=az*correction;
             X=Clamp(X+VX*Tick,-3.45,3.45);Z=Clamp(Z+VZ*Tick,-7.28,-.38);
             if(Math.Abs(X)>=3.45)VX=0;
@@ -175,6 +186,16 @@ namespace FeatherLine
                     if(fast && Contact.Y<2.12)Style=Variant.Block;
                     else if(Contact.Z> -1.98 && Contact.Y>=1.05 && Contact.Y<=1.95 && AimZ<=1.8)
                         Style=Variant.Spin;
+                }
+                double side=Math.Abs(Contact.X-X),ahead=Contact.Z-Z;
+                double reach=Math.Max(0,side-.42)+Math.Abs(ahead-.36)*.65;
+                double high=Stroke==Shot.Smash && overhead?Clamp(Contact.Y-Height,2.18,2.53):Clamp(Contact.Y-Height,1.05,2.18);
+                double off=Math.Abs(Contact.Y-Height-high);
+                Sweetness=Clamp(1-.46*reach-.35*off-.12*Clamp((.12-prepare)/.12,0,1)
+                    -.045*Math.Max(0,Math.Sqrt(VX*VX+VZ*VZ)-2.5),0,1);
+                Rescue=Stretch(Contact) && (Contact.Y<.54 || reach>.85 || side>1.15);
+                if(Rescue){
+                    Stroke=Shot.Clear;Style=Variant.Basic;Sweetness=.1;Spend(12);
                 }
                 AttackRun=Stroke==Shot.Smash?AttackRun+1:0;
                 Spend((AttackRun>1?1.5:0)+(overhead?(Style==Variant.Snap?5:11):2)+(Deceived?4:0));
@@ -215,6 +236,11 @@ namespace FeatherLine
             }
             if(AttackRun>1)smash*=.96+.04*Explosive;
             double x=AimX,z=AimZ;
+            if(Rescue)return Flight.StrokePath(Contact,Shot.Clear,x*.58,4.15+.13*z,true,0,null,Width);
+            double miss=Math.Max(0,.8-Sweetness);
+            smash*=1-.27*miss;
+            x+=miss*(.21*(Contact.X-X)+.032*VX);
+            z+=miss*(Stroke==Shot.Drop?.42:-.53);
             if(Professional && Guided){
                 // Apply once at contact, leaving the locked reticle and replay input intact.
                 double rush=Clamp((.20-prepare)/.20,0,1);

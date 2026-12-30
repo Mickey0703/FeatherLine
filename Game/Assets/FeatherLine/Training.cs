@@ -13,7 +13,7 @@ namespace FeatherLine
         Vector2 aim=new Vector2(0,5.75f);
         AudioSource speaker;
         AudioClip strike,launch;
-        Font ui,chineseTitle;
+        Font ui,chineseTitle,menuFont,numberFont,scoreFont,latinFont;
         readonly string[] drills={"定点喂球","四角步法","随机落点","后场压线","网前轻放","长短交替","边线控制"};
 
 
@@ -44,6 +44,10 @@ namespace FeatherLine
             verify=Array.IndexOf(Environment.GetCommandLineArgs(),"--training-test")>=0;
             ui=Resources.Load<Font>("Type/CourtSC");
             chineseTitle=Resources.Load<Font>("Type/CourtDisplay");
+            menuFont=Resources.Load<Font>("Type/CourtMenu");
+            latinFont=Resources.Load<Font>("Type/CourtLatin");
+            numberFont=Resources.Load<Font>("Type/CourtMono");
+            scoreFont=Resources.Load<Font>("Type/D-DIN-Bold");
             eye.gameObject.AddComponent<AudioListener>();
             speaker=gameObject.AddComponent<AudioSource>();
             strike=Tap(782,.16f);launch=Tap(371,.11f);
@@ -140,11 +144,11 @@ namespace FeatherLine
             Vector3 v=eye.transform.InverseTransformDirection(delta);
             return Mathf.Max(Mathf.Abs(v.x)/eye.aspect,Mathf.Abs(v.y)*(v.y<0?1.21f:1.03f))/Mathf.Max(1,v.z);
         }
-        void DrawBall()
+        void DrawBall(Practice preview=null)
         {
             PreviewAim();
             Effects();
-            var m=practice;
+            var m=preview??practice;
             Sample sample=m.Phase==Stage.Rest?m.Path.Last:m.Ball;
             shuttle.gameObject.SetActive(m.Phase!=Stage.Ready);
             if(m.Path!=null)RenderShuttle(m.Path,sample,m.Phase==Stage.Rest?(float)(singles?duel.Timer:m.Time):-1);
@@ -197,7 +201,7 @@ namespace FeatherLine
             float f=(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0);
             Advance(Math.Min(.05,Time.deltaTime)*.85,h,f,Input.GetKey(KeyCode.LeftShift));
         }
-        void OnApplicationFocus(bool focused){if(link==null && !testingAudio && !focused && page==Page.Play && !verify && !lab && practice!=null && (singles||practice.Attempts>0))paused=true;}
+        void OnApplicationFocus(bool focused){if(!focused)ReleaseMic();if(link==null && !testingAudio && !focused && page==Page.Play && !verify && !lab && practice!=null && (singles||practice.Attempts>0))paused=true;}
 
         void TrainingHud()
         {

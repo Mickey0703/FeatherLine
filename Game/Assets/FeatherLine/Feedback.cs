@@ -46,11 +46,14 @@ namespace FeatherLine
             theme.volume=.73f;
         }
         void MixLevels(){
+            if(umpire)umpire.volume=.84f*media[3]/10f;
+            if(stands)stands.volume=crowdGain*media[1]/10f;
+            if(speaker)speaker.volume=page==Page.Play?media[2]/10f:1;
             if(!theme || feature)return;
             float gain=paused?.19f:page==Page.Play?(singles?.29f:.39f):.73f;
             if(stands.isPlaying)gain*=.66f;
             if(umpire.isPlaying)gain*=.4f;
-            theme.volume=Mathf.MoveTowards(theme.volume,gain,Time.unscaledDeltaTime*.68f);
+            theme.volume=Mathf.MoveTowards(theme.volume,gain*media[0]/10f,Time.unscaledDeltaTime*.68f);
         }
         sealed class Footfalls{
             Practice athlete;
@@ -80,7 +83,7 @@ namespace FeatherLine
         void Audience(bool big,bool final){
             CrowdBeat(big,final);
             int index=final?4:big?2+(cheerIndex++%2):applauseIndex++%2;
-            stands.clip=reactions[index];stands.volume=final?.84f:big?.68f:.61f;
+            stands.clip=reactions[index];stands.volume=(crowdGain=final?.84f:big?.68f:.61f)*media[1]/10f;
             stands.Play();
         }
         Flight heard;
@@ -155,11 +158,29 @@ namespace FeatherLine
         }
         void Coach(){
             if(paused || practice.Path==null || (singles && duel.State==RallyState.Final))return;
-            if(Hint(5) && practice.Phase==Stage.Incoming && practice.Path.Result==Verdict.Out)
-                Words(canvasW-250,canvasH-159,216,"预计出界",20,Coral,TextAnchor.MiddleRight);
+            bool predictedOut=Hint(5) && practice.Phase==Stage.Incoming && practice.Path.Result==Verdict.Out;
+            if(predictedOut)CourtCue(canvasW-28,canvasH-165,"预计出界",Coral,true,true);
+            if(singles && Hint(4) && duel.State==RallyState.Play && duel.LastA && practice.Swing>.24 && !watching && !viewing){
+                var goal=duel.Recovery(practice);
+                double dx=practice.X-goal.X,dz=practice.Z-goal.Z;
+                if(dx*dx+dz*dz>.81){
+                    var px=eye.WorldToScreenPoint(World(goal));
+                    if(px.z>0){
+                        float x=Mathf.Clamp(px.x/unit,48,canvasW-48),y=Mathf.Clamp(canvasH-px.y/unit,80,canvasH-88);
+                        Fill(x-32,y-32,64,28,Alpha(Night,.85f));
+                        Type(x-32,y-32,64,28,"回位",17,menuFont,Ivory,TextAnchor.MiddleCenter);
+                        Fill(x-4,y-4,8,8,Ice,45);
+                    }
+                }
+            }
             if(Hint(6)&&practice.Swing<.92){
                 string qualityInfo=practice.Contact.Y>2.2?"高点":practice.Contact.Y>1.1?"平稳":"低点";
-                Words(canvasW-334,canvasH-150,296,StrokeName(practice)+"   /   "+qualityInfo,21,Mint,TextAnchor.MiddleRight);
+                if((link==null || link.Host || Pairs) && (!singles || !duel.Service)){
+                    if(practice.Rescue)qualityInfo="极限救球";
+                    else if(practice.Sweetness>=.8)qualityInfo="甜区";
+                    else if(practice.Sweetness<.52)qualityInfo="偏离甜区";
+                }
+                CourtCue(canvasW-28,canvasH-(predictedOut?110:148),StrokeName(practice)+"   /   "+qualityInfo,Ice,false,true);
             }
         }
     }

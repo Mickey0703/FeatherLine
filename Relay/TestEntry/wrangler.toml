@@ -1,0 +1,7 @@
+name = "featherline-test120"
+pages_build_output_dir = "../Entry/public"
+compatibility_date = "2026-10-30"
+
+[[services]]
+binding = "ROOMS"
+service = "featherline-test120"

@@ -147,6 +147,9 @@ namespace FeatherLine
             if(Array.IndexOf(args,"--line-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(CheckLines());}
             if(Array.IndexOf(args,"--broadcast-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(BroadcastCheck());}
             if(Array.IndexOf(args,"--movement-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(CheckMovement());}
+            if(Array.IndexOf(args,"--star-check")>=0 || Array.IndexOf(args,"--solo-check")>=0){
+                verify=true;Application.runInBackground=true;StartCoroutine(CheckStar());
+            }
             if(pairsCheck)StartCoroutine(PairProbe());
             if(probeRoom)StartCoroutine(RoomProbe());
             if(Array.IndexOf(args,"--match-soak")>=0){StartCoroutine(MatchSoak());return;}
@@ -154,7 +157,10 @@ namespace FeatherLine
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());
             if(Array.IndexOf(args,"--transition-check")>=0)StartCoroutine(TransitionCheck());
             if(profileTest)StartCoroutine(CheckPreview());
-            if(Array.IndexOf(args,"--update-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(UpdateProbe());}
+            if(Array.IndexOf(args,"--score-ui-check")>=0 || Array.IndexOf(args,"--ui120-check")>=0 || Array.IndexOf(args,"--cue-check")>=0){visualCheck=verify=true;Application.runInBackground=true;StartCoroutine(InspectInterface());}
+            else if(Array.IndexOf(args,"--options-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(OptionsProbe());}
+            else if(Array.IndexOf(args,"--news-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(NewsProbe());}
+            else if(Array.IndexOf(args,"--update-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(UpdateProbe());}
             else StartCoroutine(StartupUpdate(args));
         }
         void Capture(string name)
@@ -221,7 +227,7 @@ namespace FeatherLine
         }
         void Update()
         {
-            if(testingAudio || FeatureInput())return;
+            if(visualCheck || testingAudio || FeatureInput())return;
             if(page==Page.Room || link!=null){RoomUpdate();return;}
             if(!verify && page==Page.Play && singles && duel.Show!=Segment.Live){
                 DirectShow(true);return;

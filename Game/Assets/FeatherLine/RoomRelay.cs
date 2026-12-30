@@ -9,18 +9,21 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace FeatherLine {
-    public sealed class RoomRelay : MatchLink {
-        public const string Endpoint="wss://featherline-play.pages.dev/v1/";
+    public sealed partial class RoomRelay : MatchLink {
+        public const string Endpoint="wss://featherline-test120.pages.dev/v1/";
         public volatile bool Registered,Direct;
-        public bool P2P=>peer!=null && peer.Active;
-        public MatchLink Transport=>Direct?(MatchLink)candidate:P2P?(MatchLink)peer:this;
+        public readonly bool Four;
+        public bool PreferDirect=true;
+        public byte[] Roster;
+        readonly ConcurrentQueue<byte[]> lobby=new ConcurrentQueue<byte[]>();
+        public int Seat=>Roster==null?0:Roster[1];
+        public bool P2P=>single?.Direct==true;
+        public MatchLink Transport=>Direct?(MatchLink)candidate:single?.Transport??this;
         public bool Negotiating=>paired && !Ready;
-        public bool Resync {get;private set;}
         readonly ConcurrentQueue<byte[]> negotiation=new ConcurrentQueue<byte[]>();
         volatile bool paired;
-        PeerPath peer;
-        float started;
-        bool attempted,retried,awaitingRetry;
+        StarLink single;
+        internal int SingleAttempts=>single?.Attempts??0;
         internal bool OnlyV6;
         internal string[] LabStun;
         internal bool BlockIce,InterruptTest,MappedOnly;
@@ -32,11 +35,13 @@ namespace FeatherLine {
 #endif
         readonly CancellationTokenSource stop=new CancellationTokenSource();
         readonly ConcurrentQueue<byte[]> inbox=new ConcurrentQueue<byte[]>(),pending=new ConcurrentQueue<byte[]>();
+        readonly ConcurrentQueue<byte[]> speechQueue=new ConcurrentQueue<byte[]>();
         readonly SemaphoreSlim signal=new SemaphoreSlim(0);
         readonly IPAddress local;
         readonly bool test;
         CourtLink candidate;
-        public RoomRelay(string code,IPAddress address,string endpoint=Endpoint,bool testMode=false){
+        public RoomRelay(string code,IPAddress address,string endpoint=Endpoint,bool testMode=false,bool four=false){
+            Four=four;if(four)endpoint=endpoint.Replace("/v1/","/v4/");
             Host=code==null;local=address;test=testMode;
             if(Host){
                 var bytes=new byte[4];
@@ -59,31 +64,41 @@ namespace FeatherLine {
                 socket.Connect(uri);
                 if(test)UnityEngine.Debug.Log("ROOM_CONNECTED host="+uri.Host+" proxy=none");
                 if(Closed){socket.Dispose();return;}
-                var buffer=new byte[Host?128:60000];
+                var buffer=new byte[Four?60100:Host?516:60000];
                 while(!Closed){
                     bool text;
                     int used=socket.Receive(buffer,out text);
                     if(!text){
-                        if(!paired || used<1 || inbox.Count>=150 || (Host && used>64))throw new InvalidDataException();
+                        if(!paired || used<1 || inbox.Count>=150 || (!Four && Host && used>64 && used!=VoiceFrame.Size && used!=VoiceFrame.OpusSize))throw new InvalidDataException();
                         byte[] data=new byte[used];Buffer.BlockCopy(buffer,0,data,0,used);
-                        if(PeerPath.IsSignal(data)){
-                            if(negotiation.Count>=128)throw new InvalidDataException();
+                        if(Four && used==48 && (data[0]>=11 && data[0]<=13))lobby.Enqueue(data);
+                        else if(Four && data[0]==244){
+                            if(surveyQueue.Count>=256)throw new InvalidDataException();
+                            surveyQueue.Enqueue(data);
+                        }else if(Four && data[0]==243){
+                            if(starQueue.Count>=512)throw new InvalidDataException();
+                            starQueue.Enqueue(data);
+                        }else if(!Four){
+                            if(negotiation.Count>=512)throw new InvalidDataException();
                             negotiation.Enqueue(data);
                         }else if(!Timing(data))inbox.Enqueue(data);
                         continue;
                     }
                     if(paired || Ready)throw new InvalidDataException();
                     string msg=Encoding.ASCII.GetString(buffer,0,used);
+                    if(Four && msg=="PAIR"){
+                        paired=Registered=true;Task.Run(Pump);continue;
+                    }
                     if(msg=="WAIT" && Host){Registered=true;continue;}
                     if(msg=="OFFER" && Host){
-                        if(local!=null && (test || !IPAddress.IsLoopback(local))){
+                        if(PreferDirect && local!=null && (test || !IPAddress.IsLoopback(local))){
                             try{candidate=new CourtLink(local,CourtLink.Port);}catch(System.Net.Sockets.SocketException){}
                         }
                         Control(candidate==null?"RELAY":candidate.Invite);
                     }else if(msg.StartsWith("FL6/") && !Host){
                         string[] p=msg.Split('/');
                         IPAddress ip;
-                        if(p.Length==4 && p[2]=="45860" && IPAddress.TryParse(p[1],out ip) && Nearby(ip)){
+                        if(PreferDirect && p.Length==4 && p[2]=="45860" && IPAddress.TryParse(p[1],out ip) && Nearby(ip)){
                             candidate=new CourtLink(msg);
                             for(int i=0;i<65 && !candidate.Ready && !candidate.Closed;i++)Thread.Sleep(20);
                         }
@@ -100,6 +115,7 @@ namespace FeatherLine {
                     }else throw new InvalidDataException();
                 }
             }catch(Exception ex){
+                if(Closed){socket.Dispose();return;}
                 Failure=ex.GetType().Name;
                 if(test)UnityEngine.Debug.Log("ROOM_CAUSE "+ex.GetBaseException().Message);
                 Dispose();socket.Dispose();
@@ -110,81 +126,65 @@ namespace FeatherLine {
                 while(!Closed){
                     signal.Wait(stop.Token);
                     byte[] data;
-                    if(pending.TryDequeue(out data))
+                    if(pending.TryDequeue(out data) || speechQueue.TryDequeue(out data))
                         socket.Send(data);
                 }
             }catch(Exception){Dispose();}
         }
-        void BeginIce(float now){
-            if(peer!=null)peer.Dispose();
-            started=now;
-            peer=new PeerPath(Host,QueueRelay,test,BlockIce,MappedOnly,OnlyV6,LabStun);
-            QueueRelay(PeerPath.Frame(PeerPath.Op.Hello));
-        }
-        // A single fresh ICE agent gets a new UDP socket and mappings. The ordered
-        // acknowledgement separates in-flight SDP from the previous generation.
-        void Retry(float now){
-            retried=true;awaitingRetry=Host;
-            if(test)UnityEngine.Debug.Log("P2P_RETRY fresh ICE");
-            QueueRelay(PeerPath.Frame(PeerPath.Op.Retry));
-            BeginIce(now);
-        }
         // Only the Unity thread owns the WebRTC connection. WinHTTP stays alive for recovery.
         public void TickPeer(){
             if(!paired || Closed)return;
-            float now=UnityEngine.Time.realtimeSinceStartup;
-            try{
-                if(!attempted){
-                    attempted=true;BeginIce(now);
+            if(Four){
+                while(lobby.TryDequeue(out var row)){
+                    Roster=row;Ready=row[0]==12;
+                    if(Ready){EndSurvey();Host=Seat==0;}
                 }
-                byte[] msg;
-                while(negotiation.TryDequeue(out msg)){
-                    if(peer==null)continue;
-                    if(msg[4]==(byte)PeerPath.Op.Retry){
-                        if(!Host && !retried && peer.CanRetry && !P2P)Retry(now);
-                        else if(Host && awaitingRetry)awaitingRetry=false;
-                        continue;
-                    }
-                    if(awaitingRetry)continue;
-                    if(msg[4]==(byte)PeerPath.Op.Hello && !peer.HasPeer)Probe();
-                    peer.Accept(msg);
-                }
-                if(peer==null)return;
-                peer.Advance(now,Rtt);
-                float elapsed=now-started;
-                if(Host && !retried && peer.CanRetry && peer.Checking && elapsed>4.5f && inbox.IsEmpty){
-                    Retry(now);return;
-                }
-                float deadline=peer.HasPeer?(retried?5.5f:6.5f):2.35f;
-                if(peer.Failed || (!P2P && (elapsed>deadline || !inbox.IsEmpty)) || (P2P && InterruptTest)){
-                    UseRelay();
-                }else if(P2P)Ready=true;
-            }catch(Exception ex){
-                if(test)UnityEngine.Debug.LogWarning("P2P negotiation "+ex.Message);
-                UseRelay();
+                if(Surveying)Survey();else if(Ready)TickStar();
+                return;
             }
+            if(single==null){
+                single=new StarLink(Host,Host?1:0,QueueRelay,inbox.Enqueue,test,BlockIce,LabStun,true,MappedOnly,OnlyV6,PreferDirect);
+                Ready=true;
+            }
+            single.Blocked=BlockIce;
+            while(negotiation.TryDequeue(out var packet))single.RelayPacket(packet);
+            single.Tick(UnityEngine.Time.realtimeSinceStartup);
+            if(InterruptTest && single.Direct){InterruptTest=false;single.Fallback();}
         }
-        void UseRelay(){
-            var old=peer;
-            if(old!=null && old.HasPeer)QueueRelay(PeerPath.Frame(PeerPath.Op.Fallback));
-            Resync=P2P;
-            peer=null;Ready=true;
-            if(test)UnityEngine.Debug.Log("P2P_RELAY recovery="+Resync+" srflx="+(old==null?0:old.Mappings)+" cause="+(old?.Failure??(InterruptTest?"test":"timeout-or-legacy")));
-            if(old!=null)old.Dispose();
-        }
-        public void Synced(){Resync=false;}
         public void ReleasePeer(){
-            var old=peer;peer=null;
-            if(old!=null)old.Dispose();
+            EndSurvey();foreach(var leg in legs)leg?.Dispose();
+            single?.Dispose();single=null;
         }
         public override void Send(byte[] msg){
             if(Closed)return;
+            if(Four && Ready){
+                if(VoiceFrame.IsVoice(msg)){
+                    // The opposing pair never sends private audio through the host.
+                    if(msg[2]==0){
+                        if(Seat<2 && legs[Seat^1].Voice(msg))return;
+                    }else if(Host){
+                        ForwardRoomVoice(msg);return;
+                    }else if(legs[0].Voice(msg))return;
+                    QueueRelay(msg);return;
+                }
+                if(!Host && msg.Length==51){legs[0].Game(msg);return;}
+            }
             if(Direct){candidate.Send(msg);return;}
-            if(P2P && (msg.Length!=9 || msg[0]==4)){peer.Send(msg);return;}
+            if(single!=null){
+                if(VoiceFrame.IsVoice(msg)){
+                    if(!single.Voice(msg))QueueRelay(msg);
+                }else single.Game(msg);
+                return;
+            }
             QueueRelay(msg);
         }
         void QueueRelay(byte[] msg){
-            if(pending.Count>=90){Dispose();return;}
+            // Preserve the order of gameplay and ICE; never let stale voice delay a shot.
+            if(VoiceFrame.IsVoice(msg) || msg.Length==VoiceFrame.OpusSize+2 && msg[0]==243 && msg[2]==250){
+                if(pending.Count>32 || speechQueue.Count>=16)return;
+                speechQueue.Enqueue(msg);signal.Release();return;
+            }
+            if(pending.Count>=(Four?256:90)){Dispose();return;}
             pending.Enqueue(msg);signal.Release();
         }
         public override byte[] Receive(){
@@ -192,7 +192,6 @@ namespace FeatherLine {
                 if(candidate.Closed){Dispose();return null;}
                 return candidate.Receive();
             }
-            if(P2P)return peer.Receive();
             byte[] data;return inbox.TryDequeue(out data)?data:null;
         }
         public override void Dispose(){

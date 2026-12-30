@@ -18,10 +18,10 @@ namespace FeatherLine {
         if(!speedReadout || lastSpeed==0 || t>1.6f)return;
         paintAlpha=quiet?1:Mathf.Clamp01(Mathf.Min(t/.1f,(1.6f-t)/.22f));
         float x=26-(quiet?0:18*(1-paintAlpha)),y=54+2*RowHeight+BoardShift;
-        Fill(x,y,188,82,new Color32(2,17,48,238));Fill(x,y,5,82,TeamColor(speedHome?0:1));
+        Fill(x,y,188,82,Night);Fill(x,y,5,82,TeamColor(speedHome?0:1));
         Type(x+16,y+2,159,29,speedName,18,codeFont,Ice);
-        Type(x+15,y+22,90,55,lastSpeed.ToString(),44,brand,Ivory);
-        Type(x+104,y+37,75,34,"km/h",21,codeFont,Frost);
+        Type(x+15,y+22,90,55,lastSpeed.ToString(),44,scoreFont,Ivory);
+        Type(x+104,y+37,75,34,"km/h",16,latinFont,Frost);
         paintAlpha=1;
     }
     void StatsBoard(bool final,float alpha){
@@ -32,7 +32,7 @@ namespace FeatherLine {
         var a=data.A;var b=data.B;
         float w=836,h=final?730:670,x=(canvasW-w)/2,y=(canvasH-h)/2+24*(1-alpha);
         Fill(0,0,canvasW,canvasH,new Color(0,.02f,.055f,.48f));
-        Fill(x,y,w,h,new Color32(4,15,38,247));Fill(x,y,w,3,Ice);
+        Fill(x,y,w,h,Solid);Fill(x,y,w,3,Ice);
         string title=final?(s.GamesA==2?HomeTeam:AwayTeam)+" 获胜":duel.State==RallyState.Interval?(duel.DeciderBreak?"决胜局间歇 · 交换场地":"局中间歇"):"本局结束 · 交换场地";
         Type(x+25,y+9,520,48,title,26,ui,Ivory);
         Type(x+535,y+9,275,48,final?"全场技术统计":"第 "+duel.Number+" 局     00:"+duel.Remaining.ToString("00"),22,ui,Ice,TextAnchor.MiddleRight);
@@ -49,21 +49,25 @@ namespace FeatherLine {
             int home=done?duel.Games[j].A:s.A,away=done?duel.Games[j].B:s.B;
             float cx=x+w/2+(j-(games-1)*.5f)*95;
             Type(cx-47,y+67,94,30,"第 "+(j+1)+" 局",14,ui,Frost,TextAnchor.MiddleCenter);
-            Type(cx-46,y+91,38,43,home.ToString(),25,brand,ScoreColor(home,away,done),TextAnchor.MiddleRight);
+            Type(cx-46,y+91,38,43,home.ToString(),28,scoreFont,ScoreColor(home,away,done),TextAnchor.MiddleRight);
             Type(cx-8,y+91,16,43,"–",20,codeFont,Frost,TextAnchor.MiddleCenter);
-            Type(cx+8,y+91,38,43,away.ToString(),25,brand,ScoreColor(away,home,done));
+            Type(cx+8,y+91,38,43,away.ToString(),28,scoreFont,ScoreColor(away,home,done));
         }
         float top=y+161;
         if(final && chart!=0)CourtCharts(x,top);
         else {
-        void Row(string label,string l,string r,float fraction=-1){
-            Type(x+28,top,152,36,l,21,codeFont,Ivory,TextAnchor.MiddleCenter);
+        void Row(string label,string l,string r,float fraction=-1,bool speed=false){
+            var face=speed?scoreFont:numberFont;
+            int size=speed?21:18;
+            Type(x+28,top,152,36,l,size,face,Ivory,TextAnchor.MiddleCenter);
             Type(x+284,top,268,36,label,17,ui,Frost,TextAnchor.MiddleCenter);
-            Type(x+w-180,top,152,36,r,21,codeFont,Ivory,TextAnchor.MiddleCenter);
+            Type(x+w-180,top,152,36,r,size,face,Ivory,TextAnchor.MiddleCenter);
             if(fraction>=0){
                 Fill(x+182,top+16,97,4,LiveCell);Fill(x+w-279,top+16,97,4,LiveCell);
-                Fill(x+279-97*fraction,top+16,97*fraction,4,Ice);
-                Fill(x+w-279,top+16,97*(1-fraction),4,Ice);
+                float progress=quiet?1:Mathf.SmoothStep(0,1,alpha);
+                float left=97*fraction*progress,right=97*(1-fraction)*progress;
+                Fill(x+279-left,top+16,left,4,Ice);
+                Fill(x+w-279,top+16,right,4,Ice);
             }
             top+=37;
         }
@@ -76,8 +80,8 @@ namespace FeatherLine {
         Pair("受迫失误",a.Forced,b.Forced);
         Pair("非受迫失误",a.Unforced,b.Unforced);
         Pair("杀球次数",a.Smashes,b.Smashes);
-        Row("最高杀速   km/h",a.Smashes==0?"–":a.Peak.ToString(),b.Smashes==0?"–":b.Peak.ToString());
-        Row("平均杀速   km/h",a.Smashes==0?"–":a.Average.ToString(),b.Smashes==0?"–":b.Average.ToString());
+        Row("最高杀速   km/h",a.Smashes==0?"–":a.Peak.ToString(),b.Smashes==0?"–":b.Peak.ToString(),speed:true);
+        Row("平均杀速   km/h",a.Smashes==0?"–":a.Average.ToString(),b.Smashes==0?"–":b.Average.ToString(),speed:true);
         Row("跑动距离   m",a.Metres.ToString("F1"),b.Metres.ToString("F1"));
         Row("本局局点兑现",s.Conversion(true,false),s.Conversion(false,false));
         if(final)Row("全场局点兑现",s.Conversion(true,true),s.Conversion(false,true));

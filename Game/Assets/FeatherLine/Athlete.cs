@@ -324,9 +324,9 @@ namespace FeatherLine
                 body.localRotation=Quaternion.Euler(6+6*raise.dip-12*raise.shrug,raise.centre.x*105,0);
             // Solve neck, sleeves and jersey from the same final chest transform.
             if(idleTime.HasValue){
-                float t=idleTime.Value,breath=Mathf.Sin(t*6);
-                body.localRotation*=Quaternion.Euler(-6+.45f*breath,2.5f*Mathf.Sin(t*2),-3);
-                body.localPosition+=Vector3.up*.0025f*breath;
+                float t=idleTime.Value,breath=Mathf.Sin(t*6+.25f*Mathf.Sin(t*2.2f)),shift=Mathf.Sin(3.2f*t);
+                body.localRotation*=Quaternion.Euler(-6+.45f*breath,3.5f*Mathf.Sin(t*2),-3+1.25f*shift);
+                body.localPosition+=Vector3.up*.005f*breath+Vector3.right*.013f*shift;
             }
             neck.localPosition=body.localPosition+body.localRotation*Vector3.up*.50f;
             head.localPosition=neck.localPosition+new Vector3(0,.133f,.028f);

@@ -36,26 +36,78 @@ namespace FeatherLine {
             if(Score.AServes!=WonA)return;
             if(WonA)homeRight=!homeRight;else awayRight=!awayRight;
         }
-        double LaneOf(Practice p){
-            bool right=p==Home?homeRight:p==Partner?!homeRight:p==Away?awayRight:!awayRight;
-            double lane=Event==Discipline.Mixed?.59:Event==Discipline.MensDoubles?1.26:1.54;
-            return right?lane:-lane;
+        public bool Called;
+        public int Caller;
+        public V3 Recovery(Practice p){
+            if(Doubles)return new V3(goalX[Seat(p)],0,goalZ[Seat(p)]);
+            double x=p.Path==null?0:p.Path.Last.P.X*.27;
+            return new V3(x,0,p.Stroke==Shot.Clear?-3.84:p.Stroke==Shot.Drop?-2.95:-3.31);
+        }
+        public int Seat(Practice p){return p==Home?0:p==Partner?1:p==Away?2:3;}
+        public Practice Member(int i){return i==0?Home:i==1?Partner:i==2?Away:RivalPartner;}
+        readonly double[] goalX=new double[4],goalZ=new double[4];
+        readonly float[] moveX=new float[4],moveZ=new float[4];
+        readonly bool[] running=new bool[4],votes=new bool[4];
+        void ResetTeams(){
+            Called=false;
+            Array.Clear(moveX,0,4);Array.Clear(moveZ,0,4);Array.Clear(running,0,4);Array.Clear(votes,0,4);
+        }
+        void Goal(Practice p,double x,double z){goalX[Seat(p)]=x;goalZ[Seat(p)]=z;}
+        void Split(Practice p,double bias){
+            var q=Other(p);
+            double side=p.X<q.X?-1:1;
+            double depth=Event==Discipline.WomensDoubles?-3.95:-3.65;
+            Goal(p,bias+side*1.43,depth);Goal(q,bias-side*1.43,depth);
+        }
+        void PlanShape(Practice p,Practice next,Flight path){
+            // Freeze lanes at contact so crossing the centre line cannot flip both assignments.
+            double bias=path.Last.P.X*.21;
+            var mate=Other(p);
+            if(path.Peak>3.45 && path.Last.P.Z>4.5)Split(p,bias);
+            else{
+                var front=p.Z>mate.Z?p:mate;
+                if(Event==Discipline.Mixed && Math.Abs(p.Z-mate.Z)<1.8)front=FrontPlayer(p)?p:mate;
+                Goal(front,bias,-1.85);Goal(Other(front),-bias*.46,-4.68);
+            }
+            Support(next);
+        }
+        void Support(Practice next){
+            var other=Other(next);
+            if(Service || Math.Abs(next.Z-other.Z)<1.25 && Math.Abs(next.X-other.X)>1.6)Split(next,0);
+            else{
+                bool front=next.Z>other.Z;
+                Goal(other,-next.X*.22,front?-4.57:-1.97);
+                Goal(next,0,front?-1.97:-4.57);
+            }
+        }
+        public bool CallBall(int seat,bool mine){
+            if(!Doubles || State!=RallyState.Play || Service || Called || (seat<2)==LastA)return false;
+            var target=Member(mine?seat:seat^1);
+            if(receiver.Path.Last.Time-Timer<.1)return false;
+            Called=true;Caller=seat;
+            if(target==receiver)return true;
+            var path=receiver.Path;
+            Cover(receiver,path);receiver.Time=Timer;
+            receiver=target;receiver.NewBall();receiver.Phase=Stage.Incoming;
+            receiver.Path=path;receiver.Time=Timer;receiver.Landing=path.Last.P;
+            judged=leave=false;delay=Timer+.045;Support(receiver);
+            return true;
         }
         double Cost(Practice p,V3 spot){
             double dx=spot.X-p.X,dz=spot.Z-.29-p.Z;
             double distance=Math.Sqrt(dx*dx+dz*dz);
-            if(Event==Discipline.Mixed)
-                return distance+Math.Abs(spot.Z-BaseDepth(p))*.82;
-            return distance+(spot.X*LaneOf(p)<0?.48:0);
+            double closing=(dx*p.VX+dz*p.VZ)/Math.Max(.3,distance);
+            double role=Event==Discipline.Mixed?.24*Math.Abs(spot.Z-BaseDepth(p)):0;
+            return distance-.12*closing+role+(p.AcrossBody(spot.X)?.19:0)+Math.Max(0,.3-p.Swing);
         }
         Practice PickReceiver(Flight incoming){
             if(Service)return Receiver;
             var first=LastA?Away:Home;
             var second=Other(first);
             var spot=incoming.Last.P;
-            if(Event==Discipline.Mixed){
+            if(Math.Abs(first.Z-second.Z)>.9 || Event==Discipline.Mixed){
                 // A low drive can be intercepted before reaching the rear player.
-                var front=FrontPlayer(first)?first:second;
+                var front=first.Z>second.Z?first:second;
                 for(double t=.14;t<incoming.Last.Time;t+=.04){
                     var p=incoming.At(t).P;
                     if(p.Z< -3.1)break;
@@ -73,11 +125,12 @@ namespace FeatherLine {
             double oldX=p.X,oldZ=p.Z;
             bool home=p==Home || p==Partner;
             if(p==Home && nearLevel<0)p.Move(x,z,sprint);
+            else if(Friends){int i=Seat(p);p.Move(moveX[i],moveZ[i],running[i]);}
             else if(p==receiver){
                 if(home)Track(p,hitter,nearBrain,PartnerLevel,ref nearX,ref nearZ);
                 else Track(p,hitter,Brain,Level,ref wantX,ref wantZ);
             }else{
-                double dx=LaneOf(p)-p.X,dz=BaseDepth(p)-p.Z;
+                double dx=goalX[Seat(p)]-p.X-p.VX*.055,dz=goalZ[Seat(p)]-p.Z-p.VZ*.055;
                 double gain=Math.Max(.85,Math.Sqrt(dx*dx+dz*dz));
                 double pace=p.Swing<.24?.2:.79;
                 p.Move(dx*pace/gain,dz*pace/gain,false);
@@ -97,7 +150,7 @@ namespace FeatherLine {
         void PairStep(double x,double z,bool sprint){
             MovePairMember(Home,x,z,sprint);MovePairMember(Partner,x,z,sprint);
             MovePairMember(Away,x,z,sprint);MovePairMember(RivalPartner,x,z,sprint);
-            Separate(Home,Partner);
+            if(receiver==Partner)Separate(Partner,Home);else Separate(Home,Partner);
             if(receiver==RivalPartner)Separate(RivalPartner,Away);else Separate(Away,RivalPartner);
         }
         bool Landed {get{return Home.Height==0 && Away.Height==0 && (!Doubles || Partner.Height==0 && RivalPartner.Height==0);}}

@@ -8,6 +8,8 @@ using UnityEngine;
 namespace FeatherLine {
     public sealed partial class CourtView {
         MatchLink link;
+        static string MatchEndpoint=>Array.IndexOf(Environment.GetCommandLineArgs(),"--local-relay")>=0?
+            "ws://127.0.0.1:8787/v1/":RoomRelay.Endpoint;
         bool localRoom,typingCode;
         string digits="";
         bool ViaRelay=>link is RoomRelay relay && !relay.Direct && !relay.P2P;
@@ -16,6 +18,28 @@ namespace FeatherLine {
         bool backgroundBefore,holdInput,peerSeen;
         float exitUntil,nextPacket,lastGuestInput;
         Shot? guestShot,pendingStroke;
+        Practice predictedHit;
+        Flight previewSource;
+        float previewAt;
+        // Only render a short speculative follow-through. A private copy owns the
+        // provisional stroke, so rejected inputs cannot affect energy, replay or score.
+        void PredictReturn(){
+            if(practice.Path!=previewSource || duel.State!=RallyState.Play || practice.Phase!=Stage.Incoming){
+                predictedHit=null;previewSource=null;
+            }
+            if(duel.State!=RallyState.Play || practice.Phase!=Stage.Incoming)return;
+            if(previewSource==null && practice.Armed.HasValue && practice.Reached){
+                var copy=practice.Snapshot();
+                if(!copy.TryContact())return;
+                copy.Path=copy.ReturnFlight();copy.Phase=Stage.Returning;
+                predictedHit=copy;previewSource=practice.Path;previewAt=NowUI;
+            }
+            if(predictedHit==null)return;
+            double t=(NowUI-previewAt)*LiveRate;
+            if(t>.105){predictedHit=null;return;}
+            predictedHit.Time=predictedHit.Swing=t;
+            predictedHit.X=practice.X;predictedHit.Z=practice.Z;predictedHit.Height=practice.Height;
+        }
         int strokeSequence,jumpSequence;
         double pendingJump;
         Vector2 pendingAim,lastDirection;
@@ -34,13 +58,13 @@ namespace FeatherLine {
                 }
             }
             addresses.Add(IPAddress.Loopback);
-            adapter=0;roomNote="";typingCode=localRoom=false;Open(Page.Room);
+            fourRoom=false;adapter=0;roomNote="";typingCode=localRoom=false;Open(Page.Room);
         }
         void LeaveRoom(string reason){
             ClearScene();pendingFilm=0;viewing=highlightOnly=false;
             CloseLink();
             ClearFriend();
-            link=null;typingCode=false;guestShot=null;exitUntil=0;paused=false;
+            predictedHit=null;previewSource=null;link=null;discipline=Discipline.Standard;playFront=false;registeredCard=false;pendingCall=0;typingCode=false;guestShot=null;exitUntil=0;paused=false;
             Application.runInBackground=backgroundBefore;
             roomNote=reason;
             DressForPlay();
@@ -49,25 +73,30 @@ namespace FeatherLine {
             Lobby();
         }
         void CloseLink(){
+            StopVoice();
             if(link is RoomRelay room)room.ReleasePeer();
             if(link!=null)link.Dispose();
         }
         void OnDestroy(){CloseLink();if(lineMaterial!=null)Destroy(lineMaterial);}
-        Rect RoomRow(int i){return new Rect(canvasW/2-310,canvasH/2-96+i*62,620,55);}
+        Rect RoomRow(int i){
+            if(Squad!=null)return new Rect(canvasW/2-310,canvasH/2+8+i*41,620,37);
+            if(link==null && !typingCode && !localRoom)return new Rect(canvasW/2-310,canvasH/2-119+i*53,620,48);
+            return new Rect(canvasW/2-310,canvasH/2-96+i*62,620,55);}
         void RoomPanel(){
             float x=canvasW/2-352,y=canvasH/2-258;
             Fill(0,0,canvasW,canvasH,new Color(0,.015f,.04f,.59f));
             Fill(x,y,704,516,Solid);Glow(x,y,104,Wire,.56f);
             Words(x+42,y+24,450,"好友对战",35,Color.white);
             Type(x+464,y+34,198,36,link!=null && !link.Host?"跟随房主":professional?"建房模式  /  专业":"建房模式  /  标准",18,ui,Cyan,TextAnchor.MiddleRight);
+            if(Squad!=null){SquadPanel(x,y);if(Squad.Roster!=null)VoiceHud(canvasW);return;}
             var relay=link as RoomRelay;
-            string heading=typingCode?"输入好友发来的六位房间码":localRoom?"请让两台电脑连接到同一局域网。": "创建房间后，把六位房间码发给好友。";
+            string heading=typingCode?(fourRoom?"四人双打    /    输入六位房间码":"好友单打    /    输入六位房间码"):localRoom?"请让两台电脑连接到同一局域网。": "创建房间后，把六位房间码发给好友。";
             if(link!=null)heading=link.Host?(relay!=null && !relay.Registered?"正在创建房间":"已创建房间，等待好友加入"):"正在连接房主";
             if(relay!=null && relay.Negotiating)heading="正在连接   /   P2P";
             Words(x+42,y+96,620,heading,19,Frost);
             string[] options=link==null?(typingCode?new[]{digits.PadRight(6,'_'),"加入房间","返回"}:
                 localRoom?new[]{"创建直连房间","从剪贴板加入","切换本机地址     "+addresses[adapter],"返回"}:
-                new[]{"创建房间","输入房间码","局域网直连","联机姓名与球衣","返回"}):
+                new[]{fourRoom?"创建双打房间":"创建单打房间","输入房间码","局域网直连   /   单打","联机姓名与球衣",fourRoom?"比赛模式      ‹    四人双打    ›":"比赛模式      ‹    双人单打    ›","返回"}):
                 link.Host?new[]{relay==null?"复制邀请":"复制房间码","取消房间"}:new[]{"取消连接"};
             for(int i=0;i<options.Length;i++){
                 var r=RoomRow(i);
@@ -87,18 +116,20 @@ namespace FeatherLine {
             KeyWords(x+42,y+468,620,roomNote,17,Cyan);
         }
         void RoomSelect(){
+            if(Squad!=null){SquadSelect();return;}
             try{
                 if(link==null){
                     if(typingCode){
                         if(selected==2){typingCode=false;selected=1;roomNote="";return;}
                         if(digits.Length!=6){roomNote="请输入六位数字";return;}
-                        link=new RoomRelay(digits,addresses[adapter]);typingCode=false;
+                        link=new RoomRelay(digits,addresses[adapter],MatchEndpoint,four:fourRoom){PreferDirect=media[13]!=0};typingCode=false;
                     }else if(!localRoom){
-                        if(selected==4){LeaveRoom("");return;}
-                        if(selected==3){Open(Page.Settings);SwitchTab(4);selected=2;return;}
+                        if(selected==4){fourRoom=!fourRoom;roomNote="建房和加入时请选相同模式";return;}
+                        if(selected==5){LeaveRoom("");return;}
+                        if(selected==3){Open(Page.Settings);SwitchTab(6);selected=2;return;}
                         if(selected==2){localRoom=true;selected=0;roomNote="";return;}
                         if(selected==1){typingCode=true;digits="";selected=0;roomNote="可按 Ctrl + V 粘贴，按 Enter 加入";return;}
-                        link=new RoomRelay(null,addresses[adapter]);
+                        link=new RoomRelay(null,addresses[adapter],MatchEndpoint,four:fourRoom){PreferDirect=media[13]!=0};
                     }else if(selected==2){adapter=(adapter+1)%addresses.Count;roomNote="";return;}
                     else if(selected==3){localRoom=false;selected=0;roomNote="";return;}
                     else if(selected==0){
@@ -121,9 +152,10 @@ namespace FeatherLine {
             try{
                 if(link is RoomRelay route){
                     route.TickPeer();
-                    if(route.Resync){
-                        duel.RefreshFlight();SendCard();nextPacket=0;nextProbe=0;
-                        route.Synced();
+                    if(route.Four && route.Registered && !registeredCard){
+                        var p=PlayerLook(true,link.Host);
+                        route.Send(KitPacket.Encode(p.tag,p.hand,p.build,p.kit,p.bat,p.line,p.tension,p.style,true));
+                        registeredCard=true;
                     }
                 }
                 if(link!=null && link.Closed){
@@ -132,12 +164,20 @@ namespace FeatherLine {
                 }
                 if(page==Page.Room){
                     Lobby();
+                    if(Squad?.Roster!=null && !Squad.Ready){
+                        StartRoomVoice();
+                        byte[] packet;
+                        while((packet=link.Receive())!=null)ReceiveVoice(packet);
+                        VoiceTick();
+                    }
                     if(link!=null && link.Ready){
                         if(probeRoom)Debug.Log("ROOM_PATH "+(link is RoomRelay rv && rv.P2P?"P2P":ViaRelay?"relay":"LAN"));
+                        if(Squad!=null)LoadTeam();
                         Begin(true);duel.FriendMatch(1);nextPacket=nextProbe=nextEdge=0;peerSeen=false;
                         pendingStroke=null;jumpSequence=0;lastDirection=Vector2.zero;lastSprint=lastHold=false;
-                        SendCard();
-                        if(link.Host)link.Send(duel.Snapshot());
+                        if(Pairs){DressTeam();ClearTalkers();}else SendCard();
+                        StartRoomVoice();
+                        if(link.Host)SendState();
                         return;
                     }
                     if(Input.GetKeyDown(KeyCode.Escape)){
@@ -154,7 +194,7 @@ namespace FeatherLine {
                             if(c=='\b' && digits.Length>0)digits=digits.Substring(0,digits.Length-1);
                         }
                     }
-                    int n=link==null?(typingCode?3:localRoom?4:5):link.Host?2:1;
+                    int n=link==null?(typingCode?3:localRoom?4:6):Squad!=null?(link.Host?5:4):link.Host?2:1;
                     selected=(selected+n+MenuStep())%n;
                     Vector3 p=Input.mousePosition;
                     bool click=Input.GetMouseButtonDown(0);
@@ -171,7 +211,7 @@ namespace FeatherLine {
                     if(NowUI<exitUntil){LeaveRoom("");return;}
                     exitUntil=NowUI+2;
                 }
-                PlayFriends();
+                VoiceTick();PlayFriends();
             }catch(Exception ex){
                 Debug.LogWarning("Friend room: "+ex.GetType().Name);
                 LeaveRoom("连接异常，已返回房间");
@@ -182,32 +222,40 @@ namespace FeatherLine {
             var before=duel.State;
             bool choosing=duel.Toss!=TossPhase.Done;
             var previous=practice.Path;
+            bool urgent=false;
             byte[] packet;bool received=false;
             double oldX=practice.X,oldZ=practice.Z;
             while((packet=link.Receive())!=null){
-                if(packet.Length==9 && packet[0]==4){ReceiveCard(packet);continue;}
+                if(ReceiveVoice(packet))continue;
+                if(!Pairs && packet.Length==9 && packet[0]==4){ReceiveCard(packet);continue;}
                 received=true;
                 if(host){
                     if(probeRoom && duel.Points==0 && duel.Rally==1 && !duel.Away.Armed.HasValue)
                         Debug.Log("FIRST_INPUT "+duel.Timer.ToString("F3"));
-                    duel.AcceptControls(packet);
+                    if(Pairs){
+                        if(packet.Length!=52 || packet[0]<1 || packet[0]>3)continue;
+                        var body=new byte[51];Buffer.BlockCopy(packet,1,body,0,51);
+                        duel.AcceptControls(body,packet[0]);
+                        urgent|=body[22]!=0 || body[24]!=255 || body[50]!=0;
+                    }else duel.AcceptControls(packet);
                     lastGuestInput=NowUI;
                 }
                 else duel.Mirror(packet);
             }
-            if(!kitConfirmed && kitAttempts<8 && NowUI>=retryKitAt)SendCard();
+            if(!Pairs && !kitConfirmed && kitAttempts<8 && NowUI>=retryKitAt)SendCard();
             if(!peerSeen){
                 if(!received)return;
                 peerSeen=true;
                 if(probeRoom)Debug.Log("FRIEND_READY ms="+Mathf.RoundToInt(1000*(NowUI-opened)));
             }
-            if(duel.FastPeer && NowUI>=nextProbe){
+            if(!Pairs && duel.FastPeer && NowUI>=nextProbe){
                 if(probeRoom)Debug.Log("PEER_RTT "+Transport.Rtt);
-                Transport.Probe();nextProbe=NowUI+.5f;
+                if(!(link is RoomRelay r) || r.Direct)Transport.Probe();
+                nextProbe=NowUI+.5f;
             }
             if(!host && practice.Path!=previous && duel.State==RallyState.Play){
                 if(duel.Service)speaker.PlayOneShot(launch,.72f);
-                else CourtSound(duel.LastA?practice:duel.Away,duel.LastA?1:.72f);
+                else CourtSound(duel.Hitter,duel.LastA?1:.72f);
             }
             if(duel.Show!=Segment.Live){
                 if(!host && NowUI>=nextPacket){
@@ -220,7 +268,7 @@ namespace FeatherLine {
                     silence>.5f && silence<6f && !Input.GetKeyDown(KeyCode.Space) && !Input.GetKeyDown(KeyCode.Return);
                 DirectShow(host && !holdReplay);
                 if(host && (NowUI>=nextPacket || duel.Show==Segment.Live)){
-                    link.Send(duel.Snapshot());nextPacket=NowUI+(holdReplay?.1f:1f/30);
+                    SendState();nextPacket=NowUI+(holdReplay?.1f:1f/30);
                 }
                 return;
             }
@@ -230,7 +278,7 @@ namespace FeatherLine {
                 var choice=duel.Toss==TossPhase.Done?(TossChoice?)null:ReadToss();
                 if(host && choice.HasValue)duel.Choose(true,choice.Value);
                 if(choice.HasValue || choosing!=(duel.Toss!=TossPhase.Done) || NowUI>=nextPacket){
-                    link.Send(host?duel.Snapshot():duel.Controls(0,0,false,false,false,null,0,0,choice));
+                    if(host)SendState();else link.Send(duel.Controls(0,0,false,false,false,null,0,0,choice));
                     nextPacket=NowUI+.06f;
                 }
                 Present(true);return;
@@ -238,7 +286,7 @@ namespace FeatherLine {
             CycleStats();
             if(duel.State==RallyState.Final && !duel.ReadyHome && !probeRoom && FilmInput()){
                 if(NowUI>=nextPacket){
-                    link.Send(host?duel.Snapshot():duel.Controls(0,0,false,false,false,null,0,0));
+                    if(host)SendState();else link.Send(duel.Controls(0,0,false,false,false,null,0,0));
                     nextPacket=NowUI+.08f;
                 }
                 return;
@@ -259,6 +307,7 @@ namespace FeatherLine {
             bool jump=!probeRoom && Input.GetKeyDown(KeyCode.Space) && (duel.State==RallyState.Play || duel.Serving);
             if(enter && (duel.BreakSeconds>0 || duel.State==RallyState.Final))duel.ReadyHome=true;
             if(enter && duel.State==RallyState.Serve && duel.Score.AServes)Hit(Shot.Clear);
+            ReadCall();
             if(!probeRoom && (duel.State==RallyState.Play || duel.State==RallyState.Serve))ReadStroke();
             float h=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
             float v=(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0);
@@ -273,7 +322,7 @@ namespace FeatherLine {
                     sprint=false;aim=new Vector2(1.25f,2.15f);if(NowUI>=nextPacket)guestShot=Shot.Drop;
                 }
             }
-            float cadence=ViaRelay?(duel.State==RallyState.Play || duel.State==RallyState.Serve?1f/30:.12f):1f/60;
+            float cadence=Pairs && (duel.State==RallyState.Play || duel.State==RallyState.Serve)?1f/60:ViaRelay?(duel.State==RallyState.Play || duel.State==RallyState.Serve?1f/30:.12f):1f/60;
             // Send key edges promptly. Tiny analog changes use the normal cadence.
             var direction=new Vector2(Mathf.Round(h),Mathf.Round(v));
             bool changed=(duel.State==RallyState.Play || duel.State==RallyState.Serve) && NowUI>=nextEdge &&
@@ -288,31 +337,30 @@ namespace FeatherLine {
                 if(duel.ReadyHome && duel.ReadyAway){
                     if(duel.State==RallyState.Final){
                         int round=duel.Round+1;
-                        Rematch(Environment.TickCount);duel.FriendMatch(round);duel.Away.LeftHanded=remoteCard?.hand==1;Entrance();
+                        Rematch(Environment.TickCount);duel.FriendMatch(round);if(Pairs)DressTeam();else duel.Away.LeftHanded=remoteCard?.hand==1;Entrance();
                     }else duel.SkipBreak();
                 }
                 if(before==RallyState.Serve && duel.State==RallyState.Play)speaker.PlayOneShot(launch,.72f);
                 UpdateRally(dt,h,v,sprint);
-                if(previous!=practice.Path || before!=duel.State || changed || jump || NowUI>=nextPacket){
-                    duel.SyncChances=gotKit;
-                    var snapshot=duel.Snapshot();
-                    link.Send(snapshot);nextPacket=NowUI+cadence;
+                if(urgent || previous!=practice.Path || before!=duel.State || changed || jump || NowUI>=nextPacket){
+                    duel.SyncChances=Pairs || gotKit;
+                    int bytes=SendState();nextPacket=NowUI+cadence;
                     if(probeRoom && previous!=practice.Path && practice.Path!=null && duel.Points==0)
-                        Debug.Log("FLIGHT_BYTES "+snapshot.Length+" samples="+practice.Path.Path.Count);
+                        Debug.Log("FLIGHT_BYTES "+bytes+" samples="+practice.Path.Path.Count);
                 }
             }else{
                 if(before!=RallyState.Play || duel.State!=RallyState.Play || previous!=practice.Path){
                     pendingStroke=null;jumpSequence=0;
                 }
-                if(guestShot.HasValue || jump || changed || (enter && !probeRoom) || NowUI>=nextPacket){
-                    link.Send(duel.Controls(h,v,sprint,jump,holdInput,guestShot,aim.x,aim.y));
+                if(pendingCall!=0 || guestShot.HasValue || jump || changed || (enter && !probeRoom) || NowUI>=nextPacket){
+                    link.Send(duel.Controls(h,v,sprint,jump,holdInput,guestShot,aim.x,aim.y,null,pendingCall));pendingCall=0;
                     if(duel.FastPeer && guestShot.HasValue && practice.Phase==Stage.Incoming){
                         pendingStroke=guestShot;pendingAim=aim;strokeSequence=duel.InputSequence;
                     }
                     if(duel.FastPeer && jump && duel.State==RallyState.Play && practice.Jump>.72){
                         pendingJump=0;jumpSequence=duel.InputSequence;
                     }
-                    guestShot=null;nextPacket=NowUI+cadence;
+                    guestShot=null;nextPacket=NowUI+(Pairs?.075f:cadence);
                 }
                 // Preview the local windup until the host acknowledges this input.
                 // Contact, flight, stamina and score are always reconciled to the host.
@@ -334,6 +382,7 @@ namespace FeatherLine {
                     duel.Timer+=dt;
                     if(duel.BreakSeconds>0)duel.Timer=Math.Min(duel.Timer,Singles.BreakIntro+duel.BreakSeconds-.001);
                 }
+                PredictReturn();
                 Present(before!=duel.State && duel.State==RallyState.Serve);
             }
         }

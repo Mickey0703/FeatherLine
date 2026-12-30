@@ -59,7 +59,7 @@ namespace FeatherLine {
         }
         void ShowFriendKit(float w){
             var p=remoteCard;
-            float x=w-488;
+            float x=w*.5f-231;
             Fill(x,146,462,80,Panel);Fill(x,146,3,80,Cyan);
             Type(x+16,151,430,33,p.tag+"    /    "+options[2][p.hand]+"    "+options[5][p.style]+"    "+options[4][p.kit],17,ui,Mint);
             Type(x+360,184,88,33,duel.Home.Professional?"专业模式":"标准模式",17,ui,Ice,TextAnchor.MiddleRight);

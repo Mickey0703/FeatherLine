@@ -107,7 +107,8 @@ namespace FeatherLine
             float x=canvasW-205,y=canvasH*.5f-132,w=144,h=178;
             Fill(x-17,y-44,w+34,h+(singles?60:92),new Color(.018f,.074f,.066f,.87f));
             string title=outside?"界外落点":locked?"落点已锁定":Fine?aimNames[ActiveAim]:Lane==autoLane && mouseLane==0?"自动选点":Lane<0?"左路":"右路";
-            Words(x,y-36,w,title,16,targetColor,TextAnchor.MiddleCenter);
+            if(outside)Art(marks[28],x-5,y-35,22,22,Coral);
+            Type(x,y-40,w,34,title,17,menuFont,outside?Ivory:targetColor,TextAnchor.MiddleCenter);
             Fill(x,y,w,h,new Color(.04f,.25f,.19f,1));
             Fill(x,y,w,2,Frost);Fill(x,y,2,h,Frost);Fill(x+w-2,y,2,h,Frost);
             Fill(x,y+h-3,w,3,Color.white);Fill(x,y+h*.7f,w,1,Frost);Fill(x+w*.5f,y,1,h*.7f,Frost);

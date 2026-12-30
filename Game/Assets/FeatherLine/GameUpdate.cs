@@ -32,6 +32,7 @@ namespace FeatherLine {
     }
     IEnumerator StartupUpdate(string[] args){
         if(!UpdateSupported || verify || profileTest || recording || feature)yield break;
+        if(Array.IndexOf(args,"--fl-restored")<0)FirstLaunchNews(NewsKey);
         yield return null;
         int success=Array.IndexOf(args,"--fl-updated");
         int status=success>=0?success:Array.IndexOf(args,"--fl-restored");

@@ -5,9 +5,9 @@ namespace FeatherLine {
     bool Pairs=>singles && duel!=null && duel.Doubles;
     bool WomensEvent=>discipline==Discipline.WomensSingles || discipline==Discipline.WomensDoubles;
     bool Mixed=>discipline==Discipline.Mixed;
-    string MateName=>WomensEvent || Mixed && !playFront?"YUE":"HAO";
-    string RivalName=>WomensEvent || Mixed?"RUI":"CHEN";
-    string FirstRival=>WomensEvent?"MEI":FriendTag;
+    string MateName=>Squad?.Ready==true?players[1].tag:WomensEvent || Mixed && !playFront?"YUE":"HAO";
+    string RivalName=>Squad?.Ready==true?players[3].tag:WomensEvent || Mixed?"RUI":"CHEN";
+    string FirstRival=>Squad?.Ready==true?players[2].tag:WomensEvent?"MEI":FriendTag;
     string HomeTeam=>Pairs?PlayerTag+" / "+MateName:PlayerTag;
     string AwayTeam=>Pairs?FirstRival+" / "+RivalName:FirstRival;
     string NameOf(Practice p)=>p==duel.Home?PlayerTag:p==duel.Away?FirstRival:p==duel.Partner?MateName:RivalName;
@@ -54,15 +54,40 @@ namespace FeatherLine {
         float need=Mathf.Max(broadcast?46:44,2*Mathf.Atan(fit*1.045f)*Mathf.Rad2Deg);
         eye.fieldOfView=snap?need:Mathf.Max(need,Mathf.MoveTowards(eye.fieldOfView,need,24*Time.unscaledDeltaTime));
     }
+    byte pendingCall;
+    Flight announcedCall;float callTime;
+    void ReadCall(){
+        if(!Pairs || duel.State!=RallyState.Play || duel.LastA || duel.Service || duel.Called)return;
+        byte call=Input.GetKeyDown(KeyCode.F)?(byte)1:Input.GetKeyDown(KeyCode.E)?(byte)2:(byte)0;
+        if(call==0)return;
+        if(link!=null && !link.Host)pendingCall=call;
+        else duel.CallBall(0,call==1);
+    }
     void PairMarker(){
         Vector3 pixel=eye.WorldToScreenPoint(player.position);
         float x=pixel.x/unit,y=canvasH-pixel.y/unit+12;
         Fill(x-6,y-4,12,8,InkBlack,45);Fill(x-4,y-4,9,6,Mint,45);
         if(duel.State!=RallyState.Play || duel.LastA)return;
         bool mine=duel.Defender==practice;
+        if(duel.Called && duel.Caller==1){
+            if(announcedCall!=practice.Path){announcedCall=practice.Path;callTime=NowUI;}
+            var p=eye.WorldToScreenPoint(partnerFigure.root.position+Vector3.up*(2.1f+(float)duel.Partner.Height));
+            float life=NowUI-callTime;
+            if(p.z>0 && life<.9f){
+                float u=Mathf.Clamp(p.x/unit,60,canvasW-60),v=canvasH-p.y/unit-32;
+                float a=Mathf.Clamp01((.9f-life)*5);
+                Fill(u-42,v,84,30,Alpha(Night,.86f*a));
+                Type(u-42,v,84,30,mine?"你接":"我来",17,menuFont,Alpha(Ice,a),TextAnchor.MiddleCenter);
+            }
+        }
         float top=BoardShift+136+(lastSpeed>0 && speedReadout && NowUI-speedAt<1.6f?96:0);
-        Fill(26,top,134,34,Alpha(InkBlack,.68f));
-        Type(36,top,114,34,mine?"你来接球":"搭档接球",17,ui,mine?Mint:Ivory,TextAnchor.MiddleCenter);
+        if(!duel.Service && !duel.Called){
+            Fill(26,top+36,184,35,Alpha(Night,.84f));
+            Keys(36,top+36,164,35,"F 我来    E 你接",17,menuFont,Ivory,TextAnchor.MiddleCenter);
+        }
+        Fill(26,top,184,34,Alpha(Night,.9f));
+        Fill(26,top,3,34,mine?Mint:Ice);
+        Type(36,top,164,34,duel.Called?(mine?"我来！":"搭档来接！"):mine?"你来接球":"搭档接球",18,menuFont,mine?Mint:Ivory,TextAnchor.MiddleCenter);
     }
  }
 }

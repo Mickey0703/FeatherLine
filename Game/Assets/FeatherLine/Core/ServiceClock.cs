@@ -56,8 +56,8 @@ namespace FeatherLine {
             AwardPoint();
             return true;
         }
-        void WriteReadiness(BinaryWriter w){
-            w.Write((byte)CallB);w.Write((byte)CallA);w.Write((byte)LastCall);w.Write(!CalledHome);
+        void WriteReadiness(BinaryWriter w,bool flip){
+            w.Write((byte)(flip?CallB:CallA));w.Write((byte)(flip?CallA:CallB));w.Write((byte)LastCall);w.Write(flip!=CalledHome);
             w.Write(PenaltyPoint);w.Write(ServerSet);w.Write(ReceiverSet);
             w.Write((float)ReadySeconds);w.Write((float)Notice);
         }

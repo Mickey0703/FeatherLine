@@ -9,18 +9,19 @@ using Unity.WebRTC;
 namespace FeatherLine {
     // Main-thread ICE negotiation. The room carries control frames only during direct play.
     internal sealed class PeerPath : MatchLink {
-        internal enum Op : byte { Hello=1, Description, Candidate, Up, Commit, Fallback, Alive, Retry }
+        internal enum Op : byte { Hello=1, Description, Candidate, Up, Commit, Fallback, Alive, Retry, RelayOnly }
         readonly Action<byte[]> relay;
         readonly Queue<byte[]> received=new Queue<byte[]>();
         readonly Queue<string> ice=new Queue<string>();
         readonly MemoryStream fragments=new MemoryStream();
         Op assembling;
         RTCPeerConnection pc;
-        RTCDataChannel channel;
+        RTCDataChannel channel,voice;
+        readonly bool singles;
         RTCSetSessionDescriptionAsyncOperation operation;
         bool writing,remoteSet,disposed,reported,otherReady;
         string remote;
-        const float ReceiveTimeout=4f;
+        const float ReceiveTimeout=1.25f;
         const int ReceiveQueueLimit=512;
         float lastData,nextKeepAlive,nextPeerProbe;
         public bool Active {get;private set;}
@@ -33,13 +34,12 @@ namespace FeatherLine {
         readonly int[] echoes=new int[3];
         int echoCount,accepted,globalV6;
         bool awaiting;
-        public bool CanRetry { get;private set; }
-        public bool Checking=>HasPeer && !Ready && !Failed;
         public string Failure {get;private set;}
         void Log(string s){if(trace)UnityEngine.Debug.Log("PEER_ICE "+s);}
         void Fail(string why){if(!Failed)Failure=why;Failed=true;}
         public int Mappings {get;private set;}
-        public PeerPath(bool host,Action<byte[]> send,bool test,bool block,bool mapped,bool onlyV6,string[] lab){
+        public PeerPath(bool host,Action<byte[]> send,bool test,bool block,bool mapped,bool onlyV6,string[] lab,bool solo){
+            singles=solo;
             Host=host;relay=send;blockIce=block;trace=test;mappedOnly=mapped;v6Only=onlyV6;
             stun=lab??new[]{"stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"};
         }
@@ -53,7 +53,7 @@ namespace FeatherLine {
         void Signal(Op op,string text){
             byte[] bytes=Encoding.UTF8.GetBytes(text);
             // Guest frames are limited to 64 bytes. Never fragment gameplay on this path.
-            int part=Host?4096:58;
+            int part=Host || !singles?4096:58;
             for(int p=0;p<bytes.Length;p+=part){
                 int n=Math.Min(bytes.Length-p,part);
                 var frame=new byte[n+6];
@@ -97,11 +97,19 @@ namespace FeatherLine {
                 if(s==RTCPeerConnectionState.Failed || s==RTCPeerConnectionState.Closed)Fail("connection-"+s);
             };
             channel=pc.CreateDataChannel("court",new RTCDataChannelInit{negotiated=true,id=0,ordered=true});
+            voice=pc.CreateDataChannel("voice",new RTCDataChannelInit{negotiated=true,id=1,ordered=false,maxRetransmits=0});
+            voice.OnMessage=data=>{
+                if(!disposed && VoiceFrame.IsVoice(data) && received.Count<32)received.Enqueue(data);
+            };
             channel.OnClose=()=>Fail("channel-closed");
             channel.OnMessage=msg=>{
                 if(disposed)return;
-                if(msg.Length<1 || msg.Length>(Host?64:60000) || received.Count>=ReceiveQueueLimit){Fail("receive-limit");return;}
+                if(msg.Length<1 || msg.Length>(Host?64:60016) && !VoiceFrame.IsVoice(msg) || received.Count>=ReceiveQueueLimit){Fail("receive-limit");return;}
                 lastData=UnityEngine.Time.realtimeSinceStartup;
+                // Complete the handoff over the already-open direct connection.
+                if(IsSignal(msg) && (msg[4]==(byte)Op.Up || msg[4]==(byte)Op.Commit)){
+                    Accept(msg);return;
+                }
                 bool pong=msg.Length==9 && msg[0]==2;
                 if(!Timing(msg))received.Enqueue(msg);
                 else if(pong && awaiting && Rtt>0 && echoCount<echoes.Length){
@@ -116,7 +124,7 @@ namespace FeatherLine {
             var op=(Op)msg[4];
             if(op==Op.Fallback){Fail("remote-fallback");return;}
             if(op==Op.Hello){
-                if(!HasPeer){HasPeer=true;CanRetry=msg.Length==9 && msg[8]>=2;StartIce();}
+                if(!HasPeer){HasPeer=true;StartIce();}
                 return;
             }
             if(!HasPeer || Active || Failed)return;
@@ -207,9 +215,14 @@ namespace FeatherLine {
                 int median=echoes[1];
                 if(trace)UnityEngine.Debug.Log("P2P_ECHO ms="+median+" relayMs="+relayMs+" srflx="+Mappings);
                 if(median>50 && relayMs>0 && median>relayMs+10){Fail("slower-than-relay");return;}
-                reported=true;relay(Frame(Op.Up));
+                reported=true;Send(Frame(Op.Up));
             }
-            if(Host && otherReady){relay(Frame(Op.Commit));Activate();}
+            if(Host && otherReady){Send(Frame(Op.Commit));if(!Failed)Activate();}
+        }
+        internal bool SendVoice(byte[] data){
+            if(voice==null || voice.ReadyState!=RTCDataChannelState.Open)return false;
+            try{if(voice.BufferedAmount<4096)voice.Send(data);return true;}
+            catch(Exception){return false;}
         }
         public override void Send(byte[] data){
             try{if(!disposed && channel.ReadyState==RTCDataChannelState.Open)channel.Send(data);else Fail("send-not-open");}
@@ -219,6 +232,7 @@ namespace FeatherLine {
         public override void Dispose(){
             if(disposed)return;
             disposed=true;Closed=true;
+            if(voice!=null)voice.Dispose();
             if(channel!=null)channel.Dispose();
             if(pc!=null)pc.Dispose();
             fragments.Dispose();

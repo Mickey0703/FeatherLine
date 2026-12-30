@@ -14,6 +14,7 @@ namespace FeatherLine {
         // Peer echo on the transport thread, independent of game time, frame rate and clock sync.
         long outstanding,answered;
         int lastRtt;
+        internal long LastEcho {get{return Interlocked.Read(ref answered);}}
         public int Rtt {
             get {
                 long when=Interlocked.Read(ref answered);
@@ -119,7 +120,7 @@ namespace FeatherLine {
             });
             while(!Closed){
                 int size=reader.ReadUInt16();
-                if(size<1 || size>(Host?64:60000))throw new IOException();
+                if(size<1 || size>(Host?64:60000) && size!=VoiceFrame.Size && size!=VoiceFrame.OpusSize)throw new IOException();
                 var msg=reader.ReadBytes(size);
                 if(msg.Length!=size)throw new IOException();
                 if(Timing(msg))continue;

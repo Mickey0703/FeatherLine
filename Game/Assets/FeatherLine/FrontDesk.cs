@@ -33,9 +33,9 @@ namespace FeatherLine
         float paintAlpha=1;
         Font brand;
         Texture2D fade;
-        static readonly Color Frost=new Color32(181,192,207,255);
+        static readonly Color Frost=new Color32(163,172,185,255);
         static readonly Color InkBlack=new Color32(7,20,20,255);
-        static readonly Color Solid=new Color32(11,16,26,247);
+        static readonly Color Solid=new Color32(9,13,22,248);
         static readonly Color Hairline=new Color32(150,172,194,75);
         // Keep the action and its icon together when rearranging the home menu.
         readonly (string label,int icon,int action)[] homeOptions={
@@ -159,16 +159,18 @@ namespace FeatherLine
         }
         void Words(float x,float y,float width,string value,int size,Color color,TextAnchor align=TextAnchor.MiddleLeft,bool sport=false){
             var text=Block<Text>(x,y,width,size*1.6f,color);
-            text.lineSpacing=1;text.font=sport?brand:size>=23?chineseTitle:ui;text.fontSize=Mathf.RoundToInt(size*unit);
+            text.lineSpacing=1;text.font=sport?brand:size>=32?chineseTitle:size>=21?menuFont:ui;text.fontSize=Mathf.RoundToInt(size*unit);
             text.fontStyle=FontStyle.Normal;
             text.alignment=align;text.horizontalOverflow=HorizontalWrapMode.Overflow;text.verticalOverflow=VerticalWrapMode.Overflow;
             text.text=value;
         }
-        void LateUpdate(){RefreshPipeline();UmpireUpdate();MixLevels();CrowdUpdate();FootShadows();UpdateBoards();PaintUI();}
+        void LateUpdate(){RefreshPipeline();UmpireUpdate();MixLevels();CrowdUpdate();FootShadows();UpdateBoards();PaintUI();RefreshFps();}
         void PaintUI()
         {
             if(overlay==null)return;
             Measure();itemCount=0;MenuFocus();UpdateBackdrop();
+            if(page!=Page.Settings && optionLayer && optionLayer.transform.parent==currentPage.transform)
+                optionLayer.gameObject.SetActive(false);
             if(feature){FeatureScore();}
             else if(page==Page.Play && singles && duel.Show!=Segment.Live){ShowHud();}
             else if(viewing){FilmHud();}
@@ -183,11 +185,13 @@ namespace FeatherLine
                 Keys(32,canvasH-60,1018,44,"1 高远    2 放短    3 杀球    左键 瞄准    滚轮 力度    空格 重播    S 慢放    Tab 视角    Esc 返回",17,ui,Ivory);
             }
             if(page==Page.Play && singles && !lab && !feature)ReplayWipe();
-            if(updatePanel && page==Page.Home)UpdateDialog();
+            if(newsOpen && page==Page.Home)DrawNews();
+            else if(updatePanel && page==Page.Home)UpdateDialog();
             DrawSlide();
             for(int i=itemCount;i<items.Count;i++)if(items[i].gameObject.activeSelf)items[i].gameObject.SetActive(false);
         }
         void Open(Page next){
+            if(page==Page.Settings && next!=Page.Settings){StopMicTest();ClosePreview();}
             BeginSlide(next);
             // F1 is a temporary switch. Only returning to a menu abandons the match.
             if((page==Page.Play || page==Page.Pause) && (next==Page.Home || next==Page.Campus || next==Page.Tour) && duel!=null){
@@ -254,7 +258,7 @@ namespace FeatherLine
         }
         bool UIInput(){
             if(verify)return true;
-            if(UpdateInput())return true;
+            if(NewsInput() || UpdateInput())return true;
             if(page==Page.Settings){SettingsInput();return true;}
             if(page==Page.Tour){TourInput();return true;}
             if(touring && page==Page.Play && FinishTour())return true;
@@ -302,14 +306,15 @@ namespace FeatherLine
             return true;
         }
         string SettingHint(int row){
+            if(row>=36)return mediaHints[row-36];
             switch(row){
                 case 0: return "选择游戏画面的宽度和高度。所选高度达到屏幕高度时，游戏会切换到无边框全屏。";
                 case 1: return "窗口模式方便切换应用，无边框全屏让游戏画面铺满屏幕。";
                 case 2: return "竞技预设优先保证帧率。精细预设会开启更多阴影效果。单独调整渲染比例、抗锯齿或阴影后，预设会切换为自定义。";
-                case 34: return "调整场内外地胶的压纹、接缝、磨痕和反光细节。";
+                case 34: return "调整地胶压纹、接缝、磨痕和反光。";
                 case 32: return "精彩回合结束后自动播放慢镜头。好友对战由房主控制，关闭后仍可在赛后按 G 回看。";
                 case 33: return "显示杀球离拍时的速度，单位为公里每小时。关闭显示不影响技术统计。";
-                case 30: return professional?"专业模式需要自己完成最后一步。触球过低、跑动中出手或准备不足会让落点偏移。好友对战跟随房主。":"标准模式会辅助最后一步，尽量让球落在选定的位置。好友对战跟随房主。";
+                case 30: return professional?"专业模式需要自己完成最后一步。触球过低、跑动中出手或准备不足会让落点偏移。联机时跟随比赛主机。":"标准模式会辅助最后一步，尽量让球落在选定的位置。联机时跟随比赛主机。";
                 case 31: return "选择普通单打和双打对手的打法。校队和巡回赛选手各有自己的习惯。";
                 case 3: return "难度越高，电脑预判越快，回球失误越少。世界级不会主动打出界或下网，但仍可能接不到球。";
                 case 4: return "同时调节菜单音乐、击球声、脚步声和观众声。调至 0% 可静音。";
@@ -336,6 +341,7 @@ namespace FeatherLine
                 case 18: return Rebuilt?"当前图像重建已包含抗锯齿。关闭后即可使用多重采样。":"多重采样可以减轻球拍和球网边缘的锯齿。采样次数越多，显卡负担越大。";
                 case 19: return "设置相机绘制实时阴影的最远距离。缩短距离可以减少远处看台的渲染开销。";
                 case 20: return "让球员、球网和地面相接处的阴影更明显。关闭后可以减轻显卡负担。";
+                case 35: return "选择帧率显示的位置，或关闭显示。每半秒刷新一次，不改变帧率上限。";
                 case 21: return sync?"垂直同步已开启。关闭垂直同步后即可单独设置帧率上限。":"限制游戏每秒绘制的画面数量。降低上限可以减少耗电和发热。";
                 case 22: return "让画面更新与显示器刷新保持同步，减少画面撕裂。开启后可能增加操作延迟。";
                 case 23: return "为球员的躯干和双腿在地胶上补充阴影，方便判断起跳时离地的高度。";

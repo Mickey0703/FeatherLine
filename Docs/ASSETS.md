@@ -9,7 +9,7 @@
 | 专项动作 | 根据关节、重心与触球点进行程序动画 | 检查远端伸拍、触球与回位连贯性 |
 | 球馆与声音 | 场馆与配乐由项目生成，脚步及观众声使用 CC0 录音 | 见下方 Arc 录音清单 |
 | 试玩版字体 | Arc 使用随包字体 | 许可随安装包提供 |
-| [思源黑体](https://github.com/adobe-fonts/source-han-sans)、[Inter](https://rsms.me/inter/)、[Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | 候选，尚未随测试场分发 | 归档具体版本、授权原文和字形覆盖报告 |
+| [思源黑体](https://github.com/adobe-fonts/source-han-sans)、[Inter](https://rsms.me/inter/) | 候选，尚未随测试场分发 | 归档具体版本、授权原文和字形覆盖报告 |
 | 联机与云服务 | Cloudflare Workers Free，房间中继使用 SQLite Durable Objects | 不开通付费。免费额度按账号共享，耗尽时保留局域网直连 |
 
 新增素材必须记录作者、原始链接、版本、许可证明、本地路径和可否上传源码库。编辑器安装文件与工作缓存不纳入游戏发行包。
@@ -36,12 +36,14 @@ NameAtlas.png 取自项目已有的 Barlow Semi Condensed Bold 大写字形，�
 
 | 原字体和来源 | 作者 | 随包文件与用途 |
 |---|---|---|
-| [得意黑 2.0.1](https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1) | atelierAnchor | CourtDisplay.ttf，菜单标题和选项 |
-| [Noto Sans SC 2.004](https://github.com/google/fonts/tree/main/ofl/notosanssc) | Adobe | CourtSC.ttf，取字重 600，用于中文说明 |
-| [Barlow Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | The Barlow Project Authors | BarlowCondensed-ExtraBoldItalic.ttf，英文标题 |
+| [Montserrat](https://github.com/google/fonts/tree/main/ofl/montserrat) | The Montserrat.Git Project Authors | CourtLatin.ttf，字重 650，用于英文栏目和项目缩写 |
+| [Roboto Mono](https://github.com/google/fonts/tree/main/ofl/robotomono) | The Roboto Mono Project Authors | CourtMono.ttf，字重 500，用于帧率、网络和统计 |
+| [Noto Sans SC 2.004](https://github.com/google/fonts/tree/main/ofl/notosanssc) | Adobe | CourtSC.ttf、CourtMenu.ttf、CourtDisplay.ttf，分别为 450、550、780 字重，用于正文、菜单、标题 |
+| [Barlow Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | The Barlow Project Authors | BarlowCondensed-ExtraBoldItalic.ttf 用于品牌 |
+| [D-DIN Bold](https://github.com/amcchord/datto-d-din) | Datto Inc. | 原版 D-DIN-Bold.ttf 用于比分与杀球速度。随包保留 D-DIN-OFL.txt 和 D-DIN-README.txt。 |
 | [Barlow Semi Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) | The Barlow Project Authors | Bold 用于姓名和比分，SemiBold 用于国籍和菜单编号 |
 
-中文字体在本机裁剪并改名。增加中文文案后，将下载的原版得意黑压缩包和 Noto Sans SC 可变字体分别放到 Scratch/Type/display.zip 和 Scratch/Type/Noto.full.ttf，在项目根目录运行 `python Tools/subset_fonts.py`，依赖 fontTools。脚本只读取本地文件。
+中文字体在本机裁剪并改名。增加中文文案后，将 Noto Sans SC 和 Montserrat 可变字体分别放到 Scratch/Type/Noto.full.ttf 和 Scratch/Type/Montserrat.ttf，在项目根目录运行 `python Tools/subset_fonts.py`，依赖 fontTools。脚本只读取本地文件。
 
 ## Arc v0.5.5 音频
 
