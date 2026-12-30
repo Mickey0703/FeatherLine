@@ -52,7 +52,7 @@ namespace FeatherLine
                 Type(x+4,y-198,452,37,"中央球场",18,ui,Alpha(Frost,entry));
                 UpdateBadge();
                 Type(NewsLink.x,NewsLink.y,NewsLink.width,NewsLink.height,"F3   本次更新    /    v"+DisplayVersion,17,ui,Alpha(Ivory,entry),TextAnchor.MiddleRight);
-            }else Type(x,y-262,511,110,"暂停",65,ui,Alpha(Color.white,entry),TextAnchor.MiddleLeft,true);
+            }else Type(x,y-262,511,110,"暂停",65,chineseTitle,Alpha(Color.white,entry),TextAnchor.MiddleLeft);
             Keys(88,canvasH-84,650,38,quiet?"↑ ↓   选择        Enter   确认        F8   开启动效":"↑ ↓   选择        Enter   确认        F8   简化动效",17,ui,Frost);
         }
         void DrawChoice(int i,bool guide){
@@ -68,7 +68,7 @@ namespace FeatherLine
             float offset=quiet?0:12*f;
             Art(marks[symbol],x+19+offset,y+(h-26)/2,26,26,Alpha(Color.Lerp(Frost,Wire,f),enter));
             string name=guide?"返回":touring && i==4?"返回巡回赛":campusPlay && i==4?"返回周历":page==Page.Home?homeOptions[i].label:pauseOptions[i];
-            Type(x+73+offset,y,285,h,name,24+Mathf.RoundToInt(f*3),menuFont,Alpha(ink,enter),TextAnchor.MiddleLeft,true);
+            Type(x+73+offset,y,285,h,name,24+Mathf.RoundToInt(f*3),menuFont,Alpha(ink,enter),TextAnchor.MiddleLeft);
             if(f>0)Type(x+w-48,y-2,36,h,"›",30,ui,Alpha(Ivory,f*enter));
         }
         System.Collections.IEnumerator ArcPreview(){

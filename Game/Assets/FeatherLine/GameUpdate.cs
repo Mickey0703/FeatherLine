@@ -252,7 +252,7 @@ namespace FeatherLine {
             case PatchState.Verifying:body="正在校验并解压安装包…";button="";break;
             case PatchState.Installing:body="正在准备重启，请稍候…";button="";break;
         }
-        Type(x+36,y+25,610,52,title,32,ui,Ivory,TextAnchor.MiddleLeft,true);
+        Type(x+36,y+25,610,52,title,32,chineseTitle,Ivory,TextAnchor.MiddleLeft);
         Type(x+36,y+83,610,31,"当前版本  v"+(updateProbe?"0.0.0  (TEST)":DisplayVersion),18,ui,Frost);
         Type(x+36,y+126,610,43,body,20,ui,Ivory);
         if(patch==PatchState.Downloading){Fill(x+36,y+181,608,5,LiveCell);Fill(x+36,y+181,608*downloaded,5,Wire);}

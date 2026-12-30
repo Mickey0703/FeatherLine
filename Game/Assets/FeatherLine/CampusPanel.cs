@@ -29,20 +29,21 @@ namespace FeatherLine
             var s=season;
             Fill(x,y,1304,800,Solid);Glow(x,y,138,Wire,.73f);
             Fill(x+546,y+32,1,736,Hairline);
-            void Line(float dx,float dy,string value,int size,Color ink){
-                if(dy==748)Keys(x+dx,y+dy,490,36,value,size,ui,ink);
-                else Type(x+dx,y+dy,690,36,value,size,ui,ink);
+            void Line(float dx,float dy,string value,int size,Color ink,Font face=null){
+            face??=ui;
+                if(dy==748)Keys(x+dx,y+dy,490,36,value,size,face,ink);
+                else Type(x+dx,y+dy,690,36,value,size,face,ink);
             }
-            Line(30,23,"校队生涯    /    西安云川大学",30,Color.white);
-            Line(30,76,"0"+(activeSlot+1)+"   "+PlayerTag+"     "+options[5][activeCard.style]+"    "+options[6][activeCard.bat]+"    "+
-                options[7][activeCard.line]+"    "+(20+activeCard.tension*2)+" lb",18,Frost);
+            Line(30,23,"校队生涯    /    西安云川大学",30,Color.white,chineseTitle);
+            Runs(x+30,y+76,1220,36,18,Frost,TextAnchor.MiddleLeft,("0"+(activeSlot+1)+"   ",ui),(PlayerTag,playerNameFont),("     "+options[5][activeCard.style]+"    "+options[6][activeCard.bat]+"    "+
+                options[7][activeCard.line]+"    "+(20+activeCard.tension*2)+" lb",ui));
             if(s==null){
-                Line(30,144,"新生报到",28,Ice);
+                Line(30,144,"新生报到",28,Ice,menuFont);
                 Line(30,195,"开季后，修改工坊档案不会改变生涯装备。",18,Color.white);
                 Line(30,235,"本赛季不计算年龄衰退和退役。",17,Frost);
             }else{
                 string title=s.Done?(s.pro?"获得职业资格":"赛季结束"):"第 "+s.week+" 周    "+CampusSeason.Calendar[s.week-1];
-                Line(30,127,title,27,Ice);
+                Line(30,127,title,27,Ice,menuFont);
                 Line(30,174,(s.week<=2?"试训":s.starter?"主力":"替补")+"     余额 "+s.cash+"     疲劳 "+s.fatigue+" / 100     技术 "+s.skill+" / "+s.potential,19,Color.white);
                 Line(30,215,s.sponsor==1?"云弦赞助    每周 +40":s.sponsor==2?"迅羽赞助    每胜一场 +140":
                     s.week<=5?"第 3 至 5 周可选择一家赞助商签约。":"赞助签约已截止",17,Cyan);
@@ -61,7 +62,7 @@ namespace FeatherLine
                 Type(r.x+17,r.y,r.width-34,r.height,CampusLabel(i),18,ui,hot?Ice:disabled?Frost:Color.white);
             }
             Line(30,748,campusNotice==""?"↑ ↓ 选择     Enter 确认     Esc 返回":campusNotice,17,Cyan);
-            Line(580,23,"赛程与周报",26,Color.white);
+            Line(580,23,"赛程与周报",26,Color.white,menuFont);
             Line(1112,23,"2027   /   秋季",18,Cyan);
             for(int i=0;i<CampusSeason.Weeks;i++){
                 float top=78+i*43;
@@ -76,7 +77,7 @@ namespace FeatherLine
                 if(played)Line(1200,top,s.balance[i].ToString("+0;-0;0"),17,s.balance[i]<0?Coral:Cyan);
             }
             Fill(x+580,y+519,690,1,Hairline);
-            Line(580,540,"高校联赛",24,Color.white);
+            Line(580,540,"高校联赛",24,Color.white,menuFont);
             Line(810,540,"胜场积 3 分，同分并列    /    交手胜负",17,Frost);
             for(int row=0;row<4;row++){
                 int i=row;
@@ -87,9 +88,9 @@ namespace FeatherLine
                 }
                 float top=592+row*44;
                 Color ink=i==0?Ice:Color.white;
-                Line(583,top,"0"+(s?.Rank(i)??1),18,ink);
+                Line(583,top,"0"+(s?.Rank(i)??1),18,ink,rankingFont);
                 Line(635,top,CampusSeason.Schools[i],18,ink);
-                Line(811,top,i==0?PlayerTag:CampusSeason.Names[i],17,ink);
+                Line(811,top,i==0?PlayerTag:CampusSeason.Names[i],17,ink,playerNameFont);
                 Line(1009,top,(s?.points[i]??0)+" 分",18,ink);
                 if(i!=0)Line(1120,top,(s?.wins[i]??0)+" 胜    "+(s?.losses[i]??0)+" 负",17,Frost);
             }

@@ -155,7 +155,7 @@ namespace FeatherLine {
     void StudioPanel(){
         float top=canvasH*.5f-410;
         Fill(42,top,638,824,Solid);Glow(42,top,116,Wire,.73f);
-        Words(78,top+12,300,"球员工坊",34,Color.white);
+        Words(78,top+12,300,"球员工坊",34,Color.white,face:chineseTitle);
         Keys(354,top+20,289,38,"ESC   /   返回主菜单",17,ui,Frost,TextAnchor.MiddleRight);
         var fields=Fields();
         for(int i=0;i<13;i++){
@@ -169,7 +169,7 @@ namespace FeatherLine {
             Type(r.x+20,r.y,200,r.height,fieldNames[i],19,ui,ink);
             string value=i==1?draft.tag+(typing?"_":""):i==8?(20+2*draft.tension)+" lb":options[i][fields[i]];
             if(i==0)value+="   "+draft.tag;
-            Type(r.x+244,r.y-(i==1?0:5),274,r.height,value,20,ui,ink,TextAnchor.MiddleCenter);
+            Type(r.x+244,r.y-(i==1?0:5),274,r.height,value,20,i==1?playerNameFont:ui,ink,TextAnchor.MiddleCenter);
             if(i!=1)Segments(r.x+260,r.y+39,246,i==8?5:options[i].Length,fields[i],hot);
             if(i==4){
                 var hues=KitColors;
@@ -177,14 +177,14 @@ namespace FeatherLine {
                     Fill(r.x+124+j*19,r.y+(draft.kit==j?14:19),13,draft.kit==j?22:12,hues[j]);
             }
             if(i!=1){
-                Type(r.x+237,r.y,28,r.height,"‹",25,ui,ink);
-                Type(r.x+526,r.y,28,r.height,"›",25,ui,ink);
+                Type(r.x+237,r.y,28,r.height,"‹",25,menuFont,ink);
+                Type(r.x+526,r.y,28,r.height,"›",25,menuFont,ink);
             }
         }
         Keys(78,top+650,565,60,status!=""?status:studioRow<10?fieldTips[studioRow]:"Esc 返回，未保存的修改会丢弃。",15,ui,Cyan);
         float x=canvasW-466,y=28;
         Fill(x,y,424,166,Panel);Fill(x,y,424,2,Cyan);
-        Type(x+20,y+9,245,42,draft.tag,26,brand,Ice);
+        Type(x+20,y+9,245,42,draft.tag,26,playerNameFont,Ice);
         Type(x+240,y+12,164,36,"单机属性   /   "+options[5][draft.style],16,ui,Frost,TextAnchor.MiddleRight);
         MeterLine(0,"杀球速度",draft.Power);MeterLine(1,"跑动速度",draft.Pace);
         void MeterLine(int i,string name,double value){
@@ -202,11 +202,11 @@ namespace FeatherLine {
     void ChallengeHud(Practice p){
         float w=canvasW,h=canvasH;
         Fill(26,22,320,86,Panel);Fill(26,22,4,86,Mint);
-        Words(44,32,280,drills[(int)p.Mode]+"    "+Math.Max(1,p.Attempts)+" / 10",21,Mint);
+        Words(44,32,280,drills[(int)p.Mode]+"    "+Math.Max(1,p.Attempts)+" / 10",21,Mint,face:menuFont);
         Words(44,69,290,"命中  "+p.Targets+"     连中  "+p.Chain+(campusPlay?"     校队测试":"     纪录  "+PlayerPrefs.GetInt(RecordKey,0)),16,Color.white);
         if(p.Complete){
             Fill(w/2-256,h/2-124,512,248,Solid);
-            Type(w/2-256,h/2-112,512,52,drills[(int)p.Mode]+"   /   完成",24,ui,Color.white,TextAnchor.MiddleCenter);
+            Type(w/2-256,h/2-112,512,52,drills[(int)p.Mode]+"   /   完成",24,menuFont,Color.white,TextAnchor.MiddleCenter);
             Type(w/2-256,h/2-62,512,84,p.Targets+" / 10",56,scoreFont,Mint,TextAnchor.MiddleCenter);
             Type(w/2-256,h/2+23,512,38,"最长连中   "+p.BestChain+(campusPlay?"      校队测试":"      最佳成绩   "+PlayerPrefs.GetInt(RecordKey,0)),19,ui,Cyan,TextAnchor.MiddleCenter);
         }else if(p.Phase!=Stage.Rest){

@@ -14,8 +14,8 @@ namespace FeatherLine
         void TacticalHud(){
             if(singles){
                 if(Pairs && duel.State!=RallyState.Final && duel.Toss==TossPhase.Done){
-                    Type(28,canvasH-104,170,24,NameOf(practice),16,codeFont,Ivory);
-                    Type(28,canvasH-78,170,24,NameOf(duel.Partner),16,codeFont,Ice);
+                    Type(28,canvasH-104,170,24,NameOf(practice),16,compactNameFont,Ivory);
+                    Type(28,canvasH-78,170,24,NameOf(duel.Partner),16,compactNameFont,Ice);
                 }
                 return;
             }
@@ -123,18 +123,22 @@ namespace FeatherLine
             var f=duel.Film;var current=f.At(playhead);
             float w=canvasW,h=canvasH;
             Fill(26,24,373,78,Panel);Fill(26,24,5,78,Mint);
-            Words(47,32,327,"第 "+(f.Selected+1)+" / "+f.Total+" 分    0.5×    第 "+current.Rally+" 拍",21,Mint);
+            Words(47,32,327,"第 "+(f.Selected+1)+" / "+f.Total+" 分    0.5×    第 "+current.Rally+" 拍",21,Mint,face:menuFont);
             var hitter=current.Striker;
             string action=current.Rally==1?"发球":StrokeName(hitter);
             int speed=Singles.SmashSpeed(hitter,hitter.Path,current.Rally==1);
-            Words(47,67,338,(hitter==current.A?PlayerTag:hitter==current.Partner?MateName:hitter==current.RivalPartner?RivalName:FirstRival)+"   "+(hitter.Deceived?"变招 · ":"")+action+
-                (speed>0?"    "+speed+" km/h":"    "+hitter.Contact.Y.ToString("F2")+" m"),16,Color.white);
+            string playerLabel=hitter==current.A?PlayerTag:hitter==current.Partner?MateName:hitter==current.RivalPartner?RivalName:FirstRival;
+            Runs(47,67,338,26,16,Ivory,TextAnchor.MiddleLeft,(playerLabel,compactNameFont),
+                ("   "+(hitter.Deceived?"变招 · ":"")+action+"    ",ui),
+                (speed>0?speed.ToString():hitter.Contact.Y.ToString("F2"),scoreFont),(speed>0?" km/h":" m",latinFont));
             Fill(0,h-129,w,129,Panel);
             Fill(35,h-128,w-70,4,Secondary);
             Fill(35,h-128,(w-70)*(float)(playhead/(f.Duration+LandingTail)),4,Mint);
             var p=f.Current;
-            string why=watching||duel.Friends||Pairs?(p.won?HomeTeam:AwayTeam)+" 得分":f.Explanation;
-            Words(0,h-110,w,"第 "+p.game+" 局   "+p.a+" : "+p.b+"    "+why,22,Color.white,TextAnchor.MiddleCenter);
+            bool team=watching||duel.Friends||Pairs;
+            Runs(0,h-110,w,35,22,Ivory,TextAnchor.MiddleCenter,("第 "+p.game+" 局   ",menuFont),
+                (p.a+" : "+p.b,scoreFont),("    ",ui),(team?(p.won?HomeTeam:AwayTeam):f.Explanation,team?playerNameFont:menuFont),
+                (team?" 得分":"",menuFont));
             if(coachReview){
                 Fill(0,h-203,w,74,Panel);
                 string note=p.won?"本场尚未丢分。回看这次得分，留意击球前的站位。":

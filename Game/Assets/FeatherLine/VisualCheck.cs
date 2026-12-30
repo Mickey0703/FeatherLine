@@ -11,7 +11,12 @@ namespace FeatherLine {
             if(fonts){
                 quiet=true;newsOpen=false;
                 yield return new WaitForSecondsRealtime(.8f);
-                Begin(true);duel.Show=Segment.Live;
+                toastUntil=NowUI+4;
+                yield return new WaitForEndOfFrame();SaveOptionsScreen("MixedHome");
+                Open(Page.Settings);SwitchTab(4);selected=6;
+                yield return new WaitForSecondsRealtime(.4f);
+                yield return new WaitForEndOfFrame();SaveOptionsScreen("MixedSettings");
+                Open(Page.Home);Begin(true);duel.Show=Segment.Live;
             }
             var steps=fonts?InspectStatFonts():Array.IndexOf(Environment.GetCommandLineArgs(),"--studio130-check")>=0?InspectStudio130():
                 Array.IndexOf(Environment.GetCommandLineArgs(),"--score-ui-check")>=0?InspectScores():
@@ -33,17 +38,19 @@ namespace FeatherLine {
             yield return new WaitForSecondsRealtime(.55f);
             yield return new WaitForEndOfFrame();
             SaveOptionsScreen("StatFaces");
-            bool title=false,score=false;
+            bool title=false,score=false,won=false,athlete=false;
             for(int i=0;i<itemCount;i++){
                 var t=items[i] as UnityEngine.UI.Text;
                 if(t && t.text=="第 1 局")title=t.font==ui;
-                if(t && t.text=="15")score=t.font==scoreFont;
-                if(t && !string.IsNullOrEmpty(t.text) && char.IsDigit(t.text[0]) && t.font!=scoreFont)
+                if(t && t.text=="15")score=t.font==scoreBold;
+                if(t && t.text.Trim()=="获胜")won=t.font==menuFont;
+                if(t && t.text==HomeTeam)athlete=t.font==playerNameFont;
+                if(t && !string.IsNullOrEmpty(t.text) && char.IsDigit(t.text[0]) && t.font!=DataFace(Mathf.RoundToInt(t.fontSize/unit)))
                     throw new Exception("stat face "+t.text);
             }
-            if(!title || !score || InterfaceFace("01",ui)!=latinFont || InterfaceFace("WU",brand)!=brand)
-                throw new Exception("font roles");
-            Debug.Log("FONT_PASS title="+ui.name+" score="+scoreFont.name+" label="+latinFont.name);
+            if(!title || !score || !won || !athlete || !scoreBold || DataFace(23)!=scoreFont || DataFace(24)!=scoreBold || InterfaceFace("01",ui)!=latinFont || InterfaceFace("WU",playerNameFont)!=playerNameFont)
+                throw new Exception($"font roles title={title} score={score} won={won} athlete={athlete}");
+            Debug.Log("FONT_PASS title="+ui.name+" score="+scoreBold.name+" stats="+scoreFont.name+" label="+latinFont.name);
             inspectStats=false;
         }
         IEnumerator InspectStudio130(){

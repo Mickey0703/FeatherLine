@@ -41,7 +41,7 @@ namespace FeatherLine {
         float y=canvasH*.5f;
         Retarget();
         Type(88,y-362,500,34,quick?"QUICK MATCH":"CAREER",17,latinFont,Wire);
-        Type(86,y-325,560,93,quick?"快速比赛":"生涯模式",61,ui,Ivory,TextAnchor.MiddleLeft,true);
+        Type(86,y-325,560,93,quick?"快速比赛":"生涯模式",61,chineseTitle,Ivory,TextAnchor.MiddleLeft);
         Fill(88,y-219,558,1,Hairline);Glow(88,y-219,86,Wire);
         if(quick)Type(356,y-294,290,46,levels[difficulty]+"    /    "+(professional?"专业模式":"标准模式"),18,ui,Frost,TextAnchor.MiddleRight);
         for(int i=0;i<Rows-1;i++){
@@ -54,7 +54,7 @@ namespace FeatherLine {
             }
             if(quick)Type(x+19,cy-20,56,40,eventCodes[i],21,latinFont,hot?Wire:Frost,TextAnchor.MiddleCenter);
             else Art(marks[i==0?14:7],x+23,cy-19,38,38,hot?Wire:Frost);
-            Type(x+94,cy-(quick?36:44),398,42,quick?eventNames[i]:paths[i],(quick?24:29)+Mathf.RoundToInt(2*f),menuFont,hot?Color.white:Ivory,TextAnchor.MiddleLeft,true);
+            Type(x+94,cy-(quick?36:44),398,42,quick?eventNames[i]:paths[i],(quick?24:29)+Mathf.RoundToInt(2*f),menuFont,hot?Color.white:Ivory,TextAnchor.MiddleLeft);
             Type(x+94,cy+(quick?5:10),395,30,quick?eventNotes[i]:pathNotes[i],17,ui,hot?Ivory:Frost);
             if(quick && i==4 && hot){
                 var b=MixedSwitch();Fill(b.x,b.y,b.width,b.height,Alpha(InkBlack,.63f));

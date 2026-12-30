@@ -227,13 +227,16 @@ namespace FeatherLine {
             for(int i=0;i<2;i++){
                 float a=x+20+435*i;
                 Fill(a,y+51,5,38,TeamColor(i));AssociationFlag(a+16,y+57,touring?WorldTour.Association(i==0?nearId:farId):0);
-                Type(a+62,y+39,308,60,(i==0?PlayerTag:FirstRival)+(touring?"  "+(i==0?nearRank:farRank):""),32,brand,Ivory);
+                string athlete=i==0?PlayerTag:FirstRival;
+                if(touring)Runs(a+62,y+39,308,60,32,Ivory,TextAnchor.MiddleLeft,
+                    (athlete,playerNameFont),("  "+(i==0?nearRank:farRank),rankingFont));
+                else Type(a+62,y+39,308,60,athlete,32,playerNameFont,Ivory);
             }
             Type(x+386,y+39,64,60,"VS",24,latinFont,Frost,TextAnchor.MiddleCenter);
         }else{
             bool a=award?duel.Score.GamesA==2:duel.WonA;
             Fill(x+20,y+51,5,38,TeamColor(a?0:1));
-            Type(x+43,y+39,340,60,a?PlayerTag:FirstRival,34,brand,Ivory);
+            Type(x+43,y+39,340,60,a?PlayerTag:FirstRival,34,playerNameFont,Ivory);
             string detail=award?"获胜    "+duel.Score.GamesA+"  –  "+duel.Score.GamesB:
                 "精彩回放     "+duel.Rally+" 拍"+(duel.Film.Total>0 && duel.Film.Current.peak>0?"     最高杀速 "+duel.Film.Current.peak+" km/h":"");
             Type(x+366,y+39,446,60,detail,21,ui,Ivory,TextAnchor.MiddleRight);

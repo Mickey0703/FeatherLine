@@ -147,21 +147,21 @@ namespace FeatherLine {
                 }
                 if((id==25||id==27) && Choice(id)>0)Fill(x+426,r.y+17,15,15,KitColors[Choice(id)-1]);
                 bool input=id==24 || id==26 || id==43 || id==50;
-                Type(x+385,r.y+(locked||input?0:1),396,locked||input?r.height:r.height-18,OptionValue(id),21,ui,text,TextAnchor.MiddleCenter);
+                Type(x+385,r.y+(locked||input?0:1),396,locked||input?r.height:r.height-18,OptionValue(id),21,(id==24||id==26)?playerNameFont:menuFont,text,TextAnchor.MiddleCenter);
             }
         }
         void SettingsPanel(){
             float x=SettingsX,y=SettingsY;
             Fill(0,0,canvasW,canvasH,new Color(.027f,.04f,.076f,.89f));
             Fill(x+860,y+166,1,508,Alpha(Frost,.18f));
-            Type(x,y,310,61,"设置",43,ui,Ivory,TextAnchor.MiddleLeft,true);
+            Type(x,y,310,61,"设置",43,chineseTitle,Ivory,TextAnchor.MiddleLeft);
             Type(x+112,y+10,380,42,"FeatherLine    /    v"+DisplayVersion,18,latinFont,Frost);
             Keys(x+820,y+8,451,42,"Q   /   E    切换分类",19,ui,Ice,TextAnchor.MiddleRight);
             Fill(x,y+67,1272,1,Alpha(Frost,.28f));Glow(x,y+66,46,Wire,.45f);
             for(int i=0;i<tabs.Length;i++){
                 var r=TabBox(i);bool on=tab==i;
                 if(on)Art(fade,r.x,r.y,r.width,r.height,Alpha(Frost,.05f));
-                Type(r.x,r.y,r.width,r.height,tabs[i],22,ui,on?Wire:Frost,TextAnchor.MiddleCenter,true);
+                Type(r.x,r.y,r.width,r.height,tabs[i],22,menuFont,on?Wire:Frost,TextAnchor.MiddleCenter);
                 if(on)Fill(r.center.x-29,r.y+r.height-2,58,2,Wire);
             }
             AnimateOptions();
@@ -177,7 +177,7 @@ namespace FeatherLine {
             float right=x+886;
             float reveal=quiet||instantKeys?0:12*(1-Response((NowUI-focusStart)/.19f,.19f,.75f,.25f,1));
             Fill(right,y+172,386,1,Alpha(Frost,.34f));
-            Type(right+reveal,y+190,386,54,key>=51?Tracks[key-51]:labels08[key],27,ui,Ivory,TextAnchor.MiddleLeft,true);
+            Type(right+reveal,y+190,386,54,key>=51?Tracks[key-51]:labels08[key],27,menuFont,Ivory,TextAnchor.MiddleLeft);
             if(key==24 || key==26 || key==32){
                 string[] lines=key==32?new[]{"精彩回合结束后自动播放慢镜头。","好友对战由房主控制。关闭后仍可","在赛后按 G 回看。"}:
                     new[]{key==24?"单打、双打和自由训练使用这个名字。":"好友会在比分牌和球衣上看到名字。","输入 1 至 10 个英文字母。","按 Enter 保存，清空后按 Enter 恢复默认。"};

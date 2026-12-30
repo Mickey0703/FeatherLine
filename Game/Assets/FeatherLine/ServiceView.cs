@@ -37,14 +37,14 @@ namespace FeatherLine {
         string task=duel.Toss==TossPhase.Free?"选择发接发或场地":
             duel.Toss==TossPhase.End?(duel.Score.AServes?"我方先发，选择场地":"对方先发，选择场地"):
             (duel.Score.Swapped?"我方在 B 端，选择发接发":"我方在 A 端，选择发接发");
-        Type(x,y+63,760,62,who+"赢得挑边    "+task,27,ui,Ivory,TextAnchor.MiddleCenter);
+        Type(x,y+63,760,62,who+"赢得挑边    "+task,27,menuFont,Ivory,TextAnchor.MiddleCenter);
         if(!duel.HomeChooses || watching){
-            Type(x,y+155,760,55,"等待对方选择",22,ui,Frost,TextAnchor.MiddleCenter);return;
+            Type(x,y+155,760,55,"等待对方选择",22,menuFont,Frost,TextAnchor.MiddleCenter);return;
         }
         for(int i=0;i<TossCount;i++){
             Rect r=TossRect(i);bool active=tossIndex==i;
             Fill(r.x,r.y,r.width,r.height,active?Mint:LiveCell);
-            Type(r.x,r.y,r.width,r.height,tossLabels[TossStart+i],23,ui,active?InkBlack:Ivory,TextAnchor.MiddleCenter);
+            Type(r.x,r.y,r.width,r.height,tossLabels[TossStart+i],23,menuFont,active?InkBlack:Ivory,TextAnchor.MiddleCenter);
         }
         Keys(x,y+232,760,40,"← →   选择       Enter   确认",17,ui,Frost,TextAnchor.MiddleCenter);
     }
@@ -80,9 +80,11 @@ namespace FeatherLine {
         string ends=(duel.Score.Swapped?"B 端":"A 端")+"    "+(duel.Score.ServeRight?"右区":"左区");
         string pair=discipline!=Discipline.Standard?EventName+"    ":"";
         string serviceInfo=pair+ends+"    "+NameOf(duel.Server)+" 发球    "+NameOf(duel.Receiver)+" 接发";
-        float infoWidth=NameWidth(serviceInfo,17,menuFont)+24;
+        float infoWidth=NameWidth(serviceInfo,17,menuFont)+32;
         Fill(26,132+BoardShift,infoWidth,33,Alpha(Night,.78f));
-        Type(38,132+BoardShift,infoWidth,33,serviceInfo,17,menuFont,Ivory);
+        Runs(38,132+BoardShift,infoWidth,33,17,Ivory,TextAnchor.MiddleLeft,
+            (pair+ends+"    ",menuFont),(NameOf(duel.Server),compactNameFont),(" 发球    ",menuFont),
+            (NameOf(duel.Receiver),compactNameFont),(" 接发",menuFont));
         if(!mine || !Hint(2))return;
         // All serve types share the same lateral aim and map depth into legal bands.
         if(!duel.InServiceBox(ServiceAim(ServeKind.Low)))

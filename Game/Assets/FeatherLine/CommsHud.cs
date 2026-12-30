@@ -30,7 +30,7 @@ namespace FeatherLine {
             Color tint=ms<0?Frost:ms>100?Coral:Ice;
             float left=right-(name==""?0:114)-(detail?206:148);
             Fill(left,y,right-left,27,Alpha(Night,.77f));
-            if(name!="")Type(left+9,y,108,27,name,16,codeFont,Ivory);
+            if(name!="")Type(left+9,y,108,27,name,16,compactNameFont,Ivory);
             float v=right-(detail?206:148);
             int bars=ms<=0?0:ms<=60?3:ms<=110?2:1;
             for(int i=0;i<3;i++)Fill(v+10+i*5,y+19-4*(i+1),3,4*(i+1),i<bars?tint:Hairline);
@@ -73,7 +73,7 @@ namespace FeatherLine {
                 var name=TalkName(i);if(name=="")continue;
                 Fill(right-153,y,153,27,Alpha(Night,.7f));
                 Wave(right-143,y+13,talkLevel[i],Ice);
-                Type(right-116,y,105,27,name,17,codeFont,Ice,TextAnchor.MiddleRight);
+                Type(right-116,y,105,27,name,17,compactNameFont,Ice,TextAnchor.MiddleRight);
                 y+=29;
             }
         }

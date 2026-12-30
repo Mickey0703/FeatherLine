@@ -49,14 +49,14 @@ namespace FeatherLine {
             Fill(x,y,844,564,Night);
             Glow(x,y,152,Wire,.7f);
             Type(x+46,y+26,540,33,"FEATHERLINE    /    v"+DisplayVersion,17,latinFont,Wire);
-            Type(x+44,y+59,550,65,"本次更新",44,ui,Ivory,TextAnchor.MiddleLeft,true);
+            Type(x+44,y+59,550,65,"本次更新",44,chineseTitle,Ivory,TextAnchor.MiddleLeft);
             Art(marks[0],x+716,y+39,74,74,Alpha(Ice,.72f));
             for(int i=0;i<highlights.Length;i++){
                 float row=y+135+i*80;
                 var item=highlights[i];
                 Fill(x+46,row,752,1,Alpha(Frost,.17f));
                 Type(x+46,row+11,52,30,(i+1).ToString("D2"),18,latinFont,Ice);
-                Type(x+99,row+7,470,37,item.title,24,ui,Ivory,TextAnchor.MiddleLeft,true);
+                Type(x+99,row+7,470,37,item.title,24,menuFont,Ivory,TextAnchor.MiddleLeft);
                 Type(x+99,row+41,653,28,item.detail,17,ui,Frost);
                 Type(x+556,row+8,242,34,item.keys,17,ui,Ice,TextAnchor.MiddleRight);
             }

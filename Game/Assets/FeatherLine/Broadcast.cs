@@ -5,15 +5,12 @@ namespace FeatherLine {
  public sealed partial class CourtView {
     static Color Cyan=>Ice;
     static readonly Color Hot=new Color32(255,83,83,255), Glass=new Color32(10,16,27,244);
-    Font displayFont,codeFont;
     static readonly Color32 TeamPanel=new Color32(21,29,41,255);
     static readonly Color32 DividerBlue=new Color32(52,81,102,255);
     Texture2D flags,scoreDivider,serveMark,headerEnd,liveGradient;
     float opened,selectedAt;
     int paintedSelection=-1;
     void GraphicsKit(){
-        displayFont=Resources.Load<Font>("Type/BarlowCondensed-ExtraBoldItalic");
-        codeFont=Resources.Load<Font>("Type/BarlowSemiCondensed-SemiBold");
         flags=Resources.Load<Texture2D>("TourFlags");
         // Mix opaque colours across the diagonal, including its antialiased edge.
         // A transparent cutout here would expose the crowd behind the score.
@@ -42,22 +39,6 @@ namespace FeatherLine {
         // Inset the sampled rectangle to keep the mipmaps inside each flag.
         flag.uvRect=new Rect((index%4*256+4)/1024f,(index<4?291:35)/512f,248/1024f,186/512f);
     }
-    // Only sports data opts into D-DIN. A number in a label follows that label.
-    Font InterfaceFace(string value,Font face){
-        if(!latinFont || string.IsNullOrEmpty(value) || (face!=ui && face!=menuFont && face!=chineseTitle))return face;
-        foreach(char ch in value)
-            if(ch>127 && ch!='–' && ch!='×' && ch!='·')return face;
-        return latinFont;
-    }
-    void Type(float x,float y,float width,float height,string value,int px,Font font,Color tint,
-              TextAnchor align=TextAnchor.MiddleLeft,bool headline=false){
-        font=InterfaceFace(value,font);
-        var e=Block<Text>(x,y,width,height,tint);
-        e.lineSpacing=1;e.font=font==ui?(headline && px>=32?chineseTitle:headline || px>=21?menuFont:ui):font;e.fontStyle=FontStyle.Normal;
-        e.fontSize=Mathf.RoundToInt(px*unit);e.alignment=align;
-        e.horizontalOverflow=HorizontalWrapMode.Overflow;e.verticalOverflow=VerticalWrapMode.Overflow;
-        e.text=value;
-    }
     static readonly Color CompletedCell=new Color32(26,35,52,255);
     static readonly Color LiveCell=new Color32(43,73,98,255);
     static readonly Color GameGold=new Color32(255,222,57,255);
@@ -66,16 +47,6 @@ namespace FeatherLine {
     }
     const int NameSize=29;
     const float TeamStripWidth=5;
-    float NameWidth(string text,int size=NameSize,Font font=null){
-        if(font==null)font=brand;
-        font=InterfaceFace(text,font);
-        int px=Mathf.Max(1,Mathf.RoundToInt(size*unit));
-        font.RequestCharactersInTexture(text,px,FontStyle.Normal);
-        float width=0;
-        foreach(char c in text)
-            width+=font.GetCharacterInfo(c,out var glyph,px,FontStyle.Normal)?glyph.advance:px;
-        return Mathf.Ceil(width/unit)+4;
-    }
     float ScoreNameWidth(string other)=>Mathf.Max(NameWidth(PlayerTag),NameWidth(other));
     Color TeamColor(int row)=>row==0?KitColors[Look.kit]:remoteCard!=null?KitColors[remoteCard.kit]:KitColors[opponent.KitIndex];
     string visiblePoint="",targetPoint="";
@@ -132,8 +103,8 @@ namespace FeatherLine {
             Fill(x,top,TeamStripWidth,RowHeight,TeamColor(i));
             AssociationFlag(x+18,top+(RowHeight-25.5f)/2,ranked?WorldTour.Association(i==0?nearId:farId):0);
             float width=i==0?nearWidth:farWidth;
-            Type(x+64,top-1,width,RowHeight,i==0?HomeTeam:other,NameSize,brand,Color.white);
-            if(ranked)Type(x+68+width,top,40,RowHeight,i==0?nearRank:farRank,22,codeFont,new Color32(206,229,251,255));
+            Type(x+64,top-1,width,RowHeight,i==0?HomeTeam:other,NameSize,playerNameFont,Color.white);
+            if(ranked)Type(x+68+width,top,40,RowHeight,i==0?nearRank:farRank,22,rankingFont,new Color32(206,229,251,255));
             if(cards)DisciplineCard(column-76,top+10,i==0?duel.CallA:duel.CallB);
             if(!lastComplete && server==i)Art(serveMark,column-25-i*16,top+(RowHeight-24)/2,16,24,Wire);
         }

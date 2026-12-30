@@ -86,7 +86,7 @@ namespace FeatherLine {
             float x=canvasW/2-352,y=canvasH/2-258;
             Fill(0,0,canvasW,canvasH,new Color(0,.015f,.04f,.59f));
             Fill(x,y,704,516,Solid);Glow(x,y,104,Wire,.56f);
-            Words(x+42,y+24,450,"好友对战",35,Color.white);
+            Words(x+42,y+24,450,"好友对战",35,Color.white,face:chineseTitle);
             Type(x+464,y+34,198,36,link!=null && !link.Host?"跟随房主":professional?"建房模式  /  专业":"建房模式  /  标准",18,ui,Cyan,TextAnchor.MiddleRight);
             if(Squad!=null){SquadPanel(x,y);if(Squad.Roster!=null)VoiceHud(canvasW);return;}
             var relay=link as RoomRelay;
@@ -102,7 +102,7 @@ namespace FeatherLine {
                 var r=RoomRow(i);
                 bool active=selected==i;
                 Edge(r.x,r.y,r.width,r.height,active);
-                Type(r.x+24,r.y,568,r.height,options[i],22,ui,active?Ice:Color.white);
+                Type(r.x+24,r.y,568,r.height,options[i],22,menuFont,active?Ice:Color.white);
             }
             if(link!=null && link.Host){
                 if(relay==null){

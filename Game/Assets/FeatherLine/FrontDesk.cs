@@ -31,7 +31,6 @@ namespace FeatherLine
         List<Graphic> items=new List<Graphic>();
         int itemCount;
         float paintAlpha=1;
-        Font brand;
         Texture2D fade;
         static readonly Color Frost=new Color32(163,172,185,255);
         static readonly Color InkBlack=new Color32(7,20,20,255);
@@ -56,7 +55,6 @@ namespace FeatherLine
             GameObject go=new GameObject("Match graphics",typeof(RectTransform),typeof(Canvas));
             overlay=go.GetComponent<Canvas>();overlay.renderMode=RenderMode.ScreenSpaceCamera;
             overlay.worldCamera=eye;overlay.planeDistance=.096f;overlay.sortingOrder=8;
-            brand=Resources.Load<Font>("Type/BarlowSemiCondensed-Bold");
             overlay.pixelPerfect=true;currentPage=PageLayer();
             GraphicsKit();MakeArcArt();NeonArt();quiet=PlayerPrefs.GetInt(pref+"reducedMotion",0)==1;
             fade=new Texture2D(128,1,TextureFormat.RGBA32,false);
@@ -156,13 +154,6 @@ namespace FeatherLine
         }
         void Fill(float x,float y,float w,float h,Color c,float angle=0){
             Block<RawImage>(x,y,w,h,c,angle).texture=Texture2D.whiteTexture;
-        }
-        void Words(float x,float y,float width,string value,int size,Color color,TextAnchor align=TextAnchor.MiddleLeft,bool sport=false){
-            var text=Block<Text>(x,y,width,size*1.6f,color);
-            text.lineSpacing=1;text.font=InterfaceFace(value,sport?brand:size>=32?chineseTitle:size>=21?menuFont:ui);text.fontSize=Mathf.RoundToInt(size*unit);
-            text.fontStyle=FontStyle.Normal;
-            text.alignment=align;text.horizontalOverflow=HorizontalWrapMode.Overflow;text.verticalOverflow=VerticalWrapMode.Overflow;
-            text.text=value;
         }
         void LateUpdate(){RefreshPipeline();UmpireUpdate();MixLevels();CrowdUpdate();FootShadows();UpdateBoards();PaintUI();RefreshFps();}
         void PaintUI()
@@ -358,10 +349,10 @@ namespace FeatherLine
             if(guide){Fill(58,y-391,624,783,Solid);Glow(58,y-391,94,Wire,.56f);}
             else MenuRail(y);
             if(guide){
-                Words(88,y-367,538,"第一场比赛",39,Color.white);
+                Words(88,y-367,538,"第一场比赛",39,Color.white,face:chineseTitle);
                 string[] steps={"01   发球","左键 / J 短球，右键 / K 高远，L 平快，Shift + J 偷后场。","02   接球","WASD 调整接发站位或跑位，Shift 加速，空格起跳。","03   选择球路","左键 击杀或平抽，Q 搓球或挡网，右键 打高远球或平高球。","04   选择落点","M 切换落点模式。按住左 Alt 直指，红色准星表示界外。","05   假动作与回放","提前按住 J 引拍，触球前改按 L。按 V 回看上一分。"};
                 for(int i=0;i<5;i++){
-                    Words(90,y-257+i*100,565,steps[i*2],23,Ivory);
+                    Words(90,y-257+i*100,565,steps[i*2],23,Ivory,face:menuFont);
                     KeyWords(90,y-218+i*100,565,steps[i*2+1],19,Color.white);
                 }
             }

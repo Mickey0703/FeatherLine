@@ -40,10 +40,10 @@ NameAtlas.png 取自项目已有的 Barlow Semi Condensed Bold 大写字形，�
 | [Roboto Mono](https://github.com/google/fonts/tree/main/ofl/robotomono) | The Roboto Mono Project Authors | CourtMono.ttf，字重 500，用于帧率、网络和房间码 |
 | [Noto Sans SC 2.004](https://github.com/google/fonts/tree/main/ofl/notosanssc) | Adobe | CourtSC.ttf、CourtMenu.ttf、CourtDisplay.ttf，分别为 450、550、780 字重，用于正文、菜单、标题 |
 | [Barlow Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | The Barlow Project Authors | BarlowCondensed-ExtraBoldItalic.ttf 用于品牌 |
-| [D-DIN Regular](https://github.com/amcchord/datto-d-din) | Datto Inc. | 原版 D-DIN.ttf，字重 400，用于比分、球速、训练成绩、比赛倒计时和技术统计。随包保留 D-DIN-OFL.txt 和 D-DIN-README.txt。 |
-| [Barlow Semi Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) | The Barlow Project Authors | Bold 用于姓名，SemiBold 用于紧凑姓名和国籍 |
+| [D-DIN Regular / Bold](https://github.com/amcchord/datto-d-din) | Datto Inc. | 原版 D-DIN.ttf 和 D-DIN-Bold.ttf，字重 400 和 700，用于比分、球速、训练成绩、比赛倒计时和技术统计。随包保留 D-DIN-OFL.txt 和 D-DIN-README.txt。 |
+| [Barlow Semi Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) | The Barlow Project Authors | Bold 用于姓名，SemiBold 用于紧凑姓名和排名 |
 
-中文字体在本机裁剪并改名。增加中文文案后，将 Noto Sans SC 和 Montserrat 可变字体分别放到 Scratch/Type/Noto.full.ttf 和 Scratch/Type/Montserrat.ttf，在项目根目录运行 `python Tools/subset_fonts.py`，依赖 fontTools。脚本只读取本地文件。
+三套中文字体在本机裁剪并改名，西文字形、数字和方向箭头取自 Montserrat 550，同时保留两套字体的版权声明。增加中文文案后，将 Noto Sans SC 和 Montserrat 可变字体分别放到 Scratch/Type/Noto.full.ttf 和 Scratch/Type/Montserrat.ttf，在项目根目录运行 `python Tools/subset_fonts.py`，依赖 fontTools 和 Pillow，同时生成发球倒计时图集。脚本只读取本地文件。
 
 ## Arc v0.5.5 音频
 

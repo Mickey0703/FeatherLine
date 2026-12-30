@@ -192,15 +192,16 @@ namespace FeatherLine {
     void TourPanel(){
         float x=CampusX,y=CampusY;
         Fill(x,y,1304,800,Solid);Glow(x,y,146,Wire,.7f);
-        void Line(float dx,float dy,string value,int size,Color ink){
+        void Line(float dx,float dy,string value,int size,Color ink,Font face=null){
+            face??=ui;
             float w=dx<520?504-dx:1274-dx;
-            if(dy==747 || dy==372)Keys(x+dx,y+dy,w,39,value,size,ui,ink);
+            if(dy==747 || dy==372)Keys(x+dx,y+dy,w,39,value,size,face,ink);
             else {
-                while(size>13 && NameWidth(value,size,ui)>w)size--;
-                Type(x+dx,y+dy,w,39,value,size,ui,ink);
+                while(size>13 && NameWidth(value,size,face)>w)size--;
+                Type(x+dx,y+dy,w,39,value,size,face,ink);
             }
         }
-        Line(36,37,"国际巡回赛",32,Ivory);
+        Line(36,37,"国际巡回赛",32,Ivory,chineseTitle);
         Line(36,698,tourNote,16,Ice);
         Line(36,747,"↑ ↓ 选择     Enter 确认     Esc 返回",16,Frost);
         var t=tour;
@@ -216,10 +217,10 @@ namespace FeatherLine {
         if(tourBlocked)return;
         Fill(x+520,y+36,1,724,Hairline);
         Line(36,110,t.Year+" 赛季     第 "+(t.Stop+1)+" / 6 站     "+t.Size+" 人",19,Frost);
-        Line(36,158,WorldTour.Stops[t.Stop],31,Wire);
-        Line(36,222,WorldTour.Round(t.RoundIndex(t.match))+"    "+t.names[t.Near]+"  vs  "+t.names[t.Far],19,Ivory);
+        Line(36,158,WorldTour.Stops[t.Stop],31,Wire,menuFont);
+        Runs(x+36,y+222,468,39,19,Ivory,TextAnchor.MiddleLeft,(WorldTour.Round(t.RoundIndex(t.match))+"    ",ui),(t.names[t.Near],playerNameFont),("  vs  ",latinFont),(t.names[t.Far],playerNameFont));
         Line(36,274,"胜者积分 +"+t.Award+"      胜奖 "+(t.Award*5),18,Frost);
-        Line(36,324,t.names[0]+"    世界第 "+(Array.IndexOf(t.Order(),0)+1)+" 名    余额 "+t.cash,18,Ice);
+        Runs(x+36,y+324,468,39,18,Ice,TextAnchor.MiddleLeft,(t.names[0],playerNameFont),("    世界第 ",ui),((Array.IndexOf(t.Order(),0)+1).ToString(),rankingFont),(" 名    余额 "+t.cash,ui));
         Line(36,372,t.PlayerMatch?"对阵 "+t.names[t.Far]+"    "+RivalLine(t.Far):
             t.Stop==5 && Array.IndexOf(t.draw,0)<0?"本赛季未入围上海总决赛，可观战或模拟。":"观战时按 Tab 换机位，按 X 加速，按 V 回放。",16,Frost);
         for(int i=0;i<6;i++){
@@ -234,9 +235,9 @@ namespace FeatherLine {
                 int a=t.draw[2*i],b=t.draw[2*i+1];float top=135+(i-start)*59;
                 if(i==t.MatchIndex)Edge(x+556,y+top-7,687,51,true);
                 Line(577,top,WorldTour.Round(t.RoundIndex(i)),18,i==t.MatchIndex?Wire:Frost);
-                Line(708,top,a<0?"待定":t.names[a],18,a==0?Ice:Ivory);
-                Line(904,top,i<t.MatchIndex?t.scores[i]/10+" : "+t.scores[i]%10:"vs",19,Frost);
-                Line(995,top,b<0?"待定":t.names[b],18,b==0?Ice:Ivory);
+                Line(708,top,a<0?"待定":t.names[a],18,a==0?Ice:Ivory,a<0?ui:playerNameFont);
+                Line(904,top,i<t.MatchIndex?t.scores[i]/10+" : "+t.scores[i]%10:"vs",19,Frost,i<t.MatchIndex?scoreFont:latinFont);
+                Line(995,top,b<0?"待定":t.names[b],18,b==0?Ice:Ivory,b<0?ui:playerNameFont);
             }
             Line(572,640,t.champions.Length==0?"首站比赛尚未结束。":"上一站冠军    "+t.champions[t.champions.Length-1],18,Ice);
             if(t.Size==16)tip+="     Page Up / Page Down 翻签表    "+(drawPage+1)+" / 2";
@@ -248,11 +249,11 @@ namespace FeatherLine {
             var order=t.Order(race);
             for(int j=0;j<8;j++){
                 int k=j+rankPage%2*8,i=order[k];float top=166+j*55;var ink=i==0?Wire:Ivory;
-                Line(columns[0],top,(k+1).ToString("00"),18,ink);Line(columns[1],top,t.names[i],16,ink);
+                Line(columns[0],top,(k+1).ToString("00"),18,ink,rankingFont);Line(columns[1],top,t.names[i],16,ink,playerNameFont);
                 Line(columns[2],top,WorldTour.Countries[WorldTour.Association(i)],18,ink);
                 Line(columns[3],top,i==0?options[5][activeCard.style]:WorldTour.Styles[WorldTour.Style(i)],17,ink);
-                Line(columns[4],top,(race?t.race[i]:t.points[i]).ToString(),18,ink);Line(columns[5],top,t.titles[i].ToString(),18,ink);
-                Line(columns[6],top,i==0?"-":t.wins[i]+" / "+t.losses[i],17,ink);
+                Line(columns[4],top,(race?t.race[i]:t.points[i]).ToString(),18,ink,scoreFont);Line(columns[5],top,t.titles[i].ToString(),18,ink,scoreFont);
+                Line(columns[6],top,i==0?"-":t.wins[i]+" / "+t.losses[i],17,ink,scoreFont);
             }
             Line(572,638,race?"上海资格    前五站赛季分前八名入围。":"世界排名    赛季结束后保留一半积分。",18,Ice);
             tip+="     Page Up / Page Down 世界榜与赛季榜    "+(rankPage+1)+" / 4";
@@ -264,7 +265,7 @@ namespace FeatherLine {
                 if(lines.Length>1)Line(558,149+71*i,lines[1],15,Ice);
             }
         }else if(tourTab==3){
-            Line(574,132,(2028+historyYear)+" 赛季",24,Wire);
+            Line(574,132,(2028+historyYear)+" 赛季",24,Wire,menuFont);
             for(int i=0;i<WorldTour.Stops.Length;i++){
                 int k=historyYear*6+i;
                 Line(574,203+i*64,WorldTour.Stops[i],19,Frost);
@@ -274,11 +275,11 @@ namespace FeatherLine {
             if(historyYear<t.seasons.Length && !string.IsNullOrEmpty(t.seasons[historyYear]))Line(574,684,t.seasons[historyYear],17,Ivory);
             tip+="     Page Up / Page Down 切换赛季";
         }else if(tourTab==4){
-            Line(566,129,t.names[0]+"    /    "+t.Year+" 赛季",25,Wire);
+            Runs(x+566,y+129,708,39,25,Wire,TextAnchor.MiddleLeft,(t.names[0],playerNameFont),("    /    "+t.Year+" 赛季",menuFont));
             Line(566,201,"技术    "+t.skill+" / 40         疲劳    "+t.fatigue+" / 100         余额    "+t.cash,20,Ivory);
             Line(566,260,"比赛奖金  "+t.prizeMoney+"      目标奖金  "+t.goalMoney+"      备战支出  "+t.expenses,18,Frost);
             Fill(x+566,y+326,678,1,Hairline);
-            Line(566,351,"赛季目标",22,Ice);
+            Line(566,351,"赛季目标",22,Ice,menuFont);
             Line(566,408,"赢得三场比赛      "+Math.Min(3,t.yearWins)+" / 3      奖金 500",19,Ivory);
             Line(566,463,"夺得首个冠军      "+Math.Min(1,t.seasonTitles)+" / 1      奖金 1000",19,Ivory);
             var order=t.Order(true);
@@ -288,7 +289,7 @@ namespace FeatherLine {
             Line(566,648,"每站结束恢复 36 点疲劳，休赛期完全恢复。",17,Frost);
         }else{
             int id=opponentPage;
-            Line(566,116,t.names[id]+"    /    "+WorldTour.Styles[WorldTour.Style(id)],25,Wire);
+            Runs(x+566,y+116,708,39,25,Wire,TextAnchor.MiddleLeft,(t.names[id],playerNameFont),("    /    "+WorldTour.Styles[WorldTour.Style(id)],menuFont));
             Line(566,173,RivalLine(id),20,Ivory);
             int recent=0;
             for(int i=t.meetings.Length-1;i>=0 && recent<5;i--){

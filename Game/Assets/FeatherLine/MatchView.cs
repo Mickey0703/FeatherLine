@@ -191,7 +191,7 @@ namespace FeatherLine
             if(!duel.PenaltyPoint)SpeedHud();
             if(touring && serve && s.A+s.B==0 && duel.Number==1 && duel.Timer<4){
                 Fill(w/2-172,22,344,44,Panel);
-                Type(w/2-172,22,344,44,WorldTour.Stops[dressedStop],22,ui,Ivory,TextAnchor.MiddleCenter);
+                Type(w/2-172,22,344,44,WorldTour.Stops[dressedStop],22,menuFont,Ivory,TextAnchor.MiddleCenter);
             }
             if(watching){
                 Keys(w-514,25,484,45,"观战   "+watchSpeed+"×    X 变速    Tab 换机位    V 回放",18,ui,Ice,TextAnchor.MiddleRight);return;

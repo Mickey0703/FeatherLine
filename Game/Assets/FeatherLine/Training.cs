@@ -13,7 +13,6 @@ namespace FeatherLine
         Vector2 aim=new Vector2(0,5.75f);
         AudioSource speaker;
         AudioClip strike,launch;
-        Font ui,chineseTitle,menuFont,numberFont,scoreFont,latinFont;
         readonly string[] drills={"定点喂球","四角步法","随机落点","后场压线","网前轻放","长短交替","边线控制"};
 
 
@@ -42,12 +41,7 @@ namespace FeatherLine
         void SetupTraining()
         {
             verify=Array.IndexOf(Environment.GetCommandLineArgs(),"--training-test")>=0;
-            ui=Resources.Load<Font>("Type/CourtSC");
-            chineseTitle=Resources.Load<Font>("Type/CourtDisplay");
-            menuFont=Resources.Load<Font>("Type/CourtMenu");
-            latinFont=Resources.Load<Font>("Type/CourtLatin");
-            numberFont=Resources.Load<Font>("Type/CourtMono");
-            scoreFont=Resources.Load<Font>("Type/D-DIN");
+            LoadTypography();
             eye.gameObject.AddComponent<AudioListener>();
             speaker=gameObject.AddComponent<AudioSource>();
             strike=Tap(782,.16f);launch=Tap(371,.11f);
@@ -211,7 +205,7 @@ namespace FeatherLine
             Color lime=new Color32(195,251,75,255),dim=new Color32(186,205,198,255),bg=new Color32(7,21,17,228);
             Fill(24,23,292,86,bg);Fill(24,23,5,86,lime);
             Words(44,30,265,"FeatherLine    /    09",17,lime);
-            Words(44,58,260,drills[(int)m.Mode]+"    "+(broadcast?"转播视角":"跟随视角"),21,Color.white);
+            Words(44,58,260,drills[(int)m.Mode]+"    "+(broadcast?"转播视角":"跟随视角"),21,Color.white,face:menuFont);
             Fill(w-340,23,316,86,bg);
             string[] labels={"回球入界","连续入界","最佳连击"};
             int[] counts={m.In,m.Streak,m.Best};
@@ -226,7 +220,7 @@ namespace FeatherLine
             if(page==Page.Play && (Hint(1) || m.Phase==Stage.Rest)){
                 bool hot=m.Reached&&!paused;
                 Fill(24,h-154,212,45,hot?lime:bg);
-                Words(24,h-150,212,msg,22,hot?bg:Color.white,TextAnchor.MiddleCenter);
+                Words(24,h-150,212,msg,22,hot?bg:Color.white,TextAnchor.MiddleCenter,face:menuFont);
             }
             Fill(0,h-78,w,78,bg);
             KeyWords(0,h-73,w,"WASD  移动      左键 / J  进攻      右键 / K  高远      Q / L  轻放      按住可提前准备",19,Color.white,TextAnchor.MiddleCenter);
