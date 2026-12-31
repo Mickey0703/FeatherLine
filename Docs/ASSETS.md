@@ -40,7 +40,6 @@ NameAtlas.png 取自项目已有的 Barlow Semi Condensed Bold 大写字形，�
 | [Roboto Mono](https://github.com/google/fonts/tree/main/ofl/robotomono) | The Roboto Mono Project Authors | CourtMono.ttf，字重 500，用于帧率、延迟和网络地址 |
 | [Noto Sans SC 2.004](https://github.com/google/fonts/tree/main/ofl/notosanssc) | Adobe | CourtSC.ttf、CourtMenu.ttf、CourtDisplay.ttf，分别为 450、550、780 字重，用于正文、菜单、标题 |
 | [Barlow Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | The Barlow Project Authors | BarlowCondensed-ExtraBoldItalic.ttf 用于品牌 |
-| [D-DIN Regular / Bold](https://github.com/amcchord/datto-d-din) | Datto Inc. | 原版 D-DIN.ttf 和 D-DIN-Bold.ttf，字重 400 和 700，用于比分、球速、训练成绩、比赛倒计时和技术统计。随包保留 D-DIN-OFL.txt 和 D-DIN-README.txt。 |
 | [Barlow Semi Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) | The Barlow Project Authors | Bold 用于姓名，SemiBold 用于紧凑姓名和排名 |
 
 三套中文字体在本机裁剪并改名，西文字形、数字和方向箭头取自 Montserrat 550，同时保留两套字体的版权声明。增加中文文案后，将 Noto Sans SC 和 Montserrat 可变字体分别放到 Scratch/Type/Noto.full.ttf 和 Scratch/Type/Montserrat.ttf，在项目根目录运行 `python Tools/subset_fonts.py`，依赖 fontTools 和 Pillow，同时生成发球倒计时图集。脚本只读取本地文件。
@@ -70,3 +69,11 @@ Tools/master_ost.py 读取同名 WAV，用 FFmpeg 双遍响度处理，以 −17
 ## v1.2.2 围挡
 
 Aster、Kivo、Orbis、Tempo 为项目虚构品牌。Tools/sponsor_panels.py 使用项目内的 Montserrat 和 Barlow 字体及程序绘制的几何图形生成背面广告。
+
+## v1.3 场馆广告
+
+Strata、Cove、Sora、Nami 为本项目设计的虚构品牌。运行 `python Tools/sponsor_panels.py` 生成场边图及 1140 × 230 的悬挂屏版本。横屏按原比例缩放标识，仅延展左右背景。巡回赛图集使用独立 UV 区域，屏幕高度按有效像素比例设置。
+
+四边屏幕共用同一组边界和接缝尺寸，前后各五块，左右各九块。发球准备时由原广告位淡入 READY TO SERVE 倒计时。英文 READY TO SERVE 占左侧约 54%，使用 Barlow Semi Condensed Bold。右侧数字使用 68 像素 Montserrat 550，由 Tools/subset_fonts.py 生成图集。
+
+比赛主比分牌、关键分动态标签和统计页各局比分使用 [D-DIN Bold](https://github.com/amcchord/datto-d-din)，随包附带作者说明及 OFL 许可。

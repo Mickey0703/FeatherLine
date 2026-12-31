@@ -10,13 +10,108 @@ namespace FeatherLine {
         return false;
     }
     IEnumerator PairViewProbe(){
-        var steps=PairViewFrames();
+        var steps=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--practice-check")>=0?PracticeFrames():System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--table-check")>=0?TableFrames():PairViewFrames();
         for(;;){
             try{if(!steps.MoveNext())break;}
             catch(System.Exception e){Debug.LogException(e);Application.Quit(6);yield break;}
             yield return steps.Current;
         }
         Application.Quit();
+    }
+    // Replay late and duplicated star frames locally, using the actual framing and decoder.
+    void CheckStarOrder(){
+        for(int seat=1;seat<=3;seat++){
+            var wire=new System.Collections.Generic.List<byte[]>();
+            int delivered=0;
+            var host=new StarLink(true,seat,frame=>{
+                if(frame[2]!=5 && frame[2]!=7)return;
+                byte[] body=new byte[frame.Length-2];
+                System.Buffer.BlockCopy(frame,2,body,0,body.Length);wire.Add(body);
+            },p=>{},true,true,null,prefer:false);
+            var guest=new StarLink(false,0,p=>{},p=>{
+                if(p[8]!=++delivered)throw new System.Exception("star ordering");
+            },true,true,null,prefer:false);
+            for(byte k=1;k<=8;k++){var data=new byte[96];data[8]=k;host.Game(data);}
+            foreach(int i in new[]{1,2,0,2,0,5,4,7,3,6})guest.RelayPacket(wire[i]);
+            if(delivered!=8)throw new System.Exception("star missing frame");
+            guest.Dispose();host.Dispose();
+        }
+        Debug.Log("STAR_REORDER_PASS");
+    }
+    IEnumerator PracticeFrames(){
+        while(!menuRendered)yield return null;
+        quiet=true;newsOpen=false;instantKeys=true;
+        Open(Page.Home);
+        activity=new LiveEvent{id="new-year-2027",effect="burst",title="新年快乐",message="2027"};
+        revealed=true;
+        if(!YearInput() || newYear==null)throw new System.Exception("seasonal entry");
+        yield return new WaitForEndOfFrame();
+        EndYear();revealed=false;activity=null;
+        Debug.Log("PRACTICE_EVENT_PASS");
+        SelectItem(1);selected=3;
+        yield return null;yield return new WaitForEndOfFrame();SaveOptionsScreen("LessonMenu");
+        SelectItem(3);
+        if(!Pairs || !InLesson || duel.State!=RallyState.Play)throw new System.Exception("pair scenario");
+        yield return null;yield return new WaitForEndOfFrame();SaveOptionsScreen("LessonPair");
+        ResetLesson();ExitLesson();
+        if(page!=Page.PracticeMenu || selected!=3)throw new System.Exception("lesson return");
+        SelectItem(0);
+        if(singles || InLesson)throw new System.Exception("machine");
+        Open(Page.Home);SelectItem(0);
+        if(Rows!=3)throw new System.Exception("quick formats");
+        yield return null;yield return new WaitForEndOfFrame();SaveOptionsScreen("QuickFormats");
+        SelectItem(0);
+        if(Pairs || duel.Event!=Discipline.MensSingles)throw new System.Exception("singles");
+        Open(Page.Home);SelectItem(0);SelectItem(1);
+        if(!Pairs || duel.Event!=Discipline.MensDoubles)throw new System.Exception("doubles");
+        duel.Show=Segment.Live;
+        duel.StartFlight(true,Flight.Guided(Flight.Origin,Shot.Clear,1,5.6),duel.Server);
+        duel.StartFlight(false,Flight.Guided(Flight.Origin,Shot.Clear,1,5.4),duel.Defender);
+        for(int i=0;i<3000 && duel.State==RallyState.Play;i++)duel.Step(0,0,false);
+        if(duel.Film.Total!=1)throw new System.Exception("no recording");
+        var official=duel;
+        EnterFilm(true);playhead=duel.Film.Duration;ShowFrame();
+        yield return null;yield return new WaitForEndOfFrame();SaveOptionsScreen("PairCoach");
+        StartRetry(false);
+        if(duel==official || duel.State!=RallyState.Play)throw new System.Exception("incoming");
+        ExitLesson();StartRetry(true);
+        if(!duel.Serving)throw new System.Exception("service");
+        ExitLesson();
+        if(!viewing || duel!=official || duel.Points!=1)throw new System.Exception("official match");
+        Debug.Log("PRACTICE_VIEW_PASS");
+    }
+    IEnumerator TableFrames(){
+        while(!menuRendered)yield return null;
+        CheckStarOrder();
+        quiet=true;newsOpen=false;instantKeys=true;
+        Open(Page.Home);SelectItem(0);SelectItem(1);duel.Show=Segment.Live;
+        duel.Choose(duel.HomeChooses,duel.HomeChooses?TossChoice.Serve:TossChoice.Receive);
+        duel.Choose(duel.HomeChooses,TossChoice.EndB);
+        Present(true);
+        for(int i=0;i<68;i++)yield return null;
+        yield return new WaitForEndOfFrame();SaveOptionsScreen("ReadyLayout");
+        duel.FriendMatch(1);
+        for(int run=0;run<2;run++){
+            if(run==1){duel.Continue();duel.Games.Add(new Singles.GameScore(15,8));}
+            duel.Score.Restore(run==0?7:14,3,run,0,true,false,false);
+            duel.StartFlight(true,Flight.Guided(Flight.Origin,Shot.Clear,-1,5.4),duel.Server);
+            duel.StartFlight(false,Flight.Guided(Flight.Origin,Shot.Clear,1,5.1),duel.Defender);
+            duel.StartFlight(true,Flight.Guided(Flight.Origin,Shot.Clear,1,5.3),duel.Partner);
+            for(int j=0;j<600 && duel.State==RallyState.Play;j++)duel.Step(0,0,false);
+            if(duel.State!=(run==0?RallyState.Interval:RallyState.Final))throw new System.Exception("table state "+duel.State);
+            duel.Timer=1.1;Present(true);
+            int builds=tableBuilds;
+            var timer=System.Diagnostics.Stopwatch.StartNew();
+            PaintUI();Canvas.ForceUpdateCanvases();timer.Stop();
+            for(int i=0;i<12;i++)yield return null;
+            if(!showingTable || tableBuilds!=builds+1)throw new System.Exception("table cache "+tableBuilds);
+            Debug.Log("TABLE_PASS "+duel.State+" rebuilds=1 cpuMs="+timer.Elapsed.TotalMilliseconds);
+            yield return new WaitForEndOfFrame();SaveOptionsScreen(run==0?"BreakTable":"FinalTable");
+        }
+        chart=3;
+        yield return null;yield return new WaitForEndOfFrame();SaveOptionsScreen("PairCoverage");
+        if(!tableItems.Exists(g=>g is UnityEngine.UI.Text text && text.text=="双人跑位复盘"))throw new System.Exception("pair tab");
+        Debug.Log("PAIR_COVERAGE_PASS");
     }
     IEnumerator PairViewFrames(){
         while(!menuRendered)yield return null;
@@ -26,7 +121,7 @@ namespace FeatherLine {
             for(int i=1;i<row.Length;i++)if(row[i]==row[i-1])throw new System.Exception("duplicate ad");
         foreach(string name in farAds)if(name!="Final" && System.Array.IndexOf(rearAds,name)>=0)
             throw new System.Exception("shared end ad");
-        Open(Page.Home);SelectItem(0);SelectItem(2);
+        Open(Page.Home);SelectItem(0);SelectItem(1);
         duel.Show=Segment.Live;
         CheckFraming();
         duel.Choose(duel.HomeChooses,duel.HomeChooses?TossChoice.Serve:TossChoice.Receive);
@@ -38,6 +133,11 @@ namespace FeatherLine {
         eye.transform.LookAt(new Vector3(0,.6f,-10));
         eye.fieldOfView=65;
         yield return new WaitForEndOfFrame();SaveOptionsScreen("PairRear");
+        duel.AdvanceClock(21);UpdateBoards();
+        eye.transform.position=new Vector3(2.3f,1.1f,6.5f);
+        eye.transform.LookAt(new Vector3(4.5f,ScreenY,FarZ));
+        eye.fieldOfView=26;
+        yield return new WaitForEndOfFrame();SaveOptionsScreen("ServeCorner");
         overlay.enabled=true;Present(true);
         // Establish the designated server and receiver before simulating the reply.
         duel.StartFlight(true,Flight.Guided(Flight.Origin,Shot.Clear,-1,5.4),duel.Server);
@@ -125,22 +225,19 @@ namespace FeatherLine {
         Open(Page.Settings);SwitchTab(3);selected=9;yield return null;yield return null;Capture("FloorOptions");Open(Page.Home);CheckMenus();
         SelectItem(4);yield return null;Capture("Career110");SelectItem(2);
         if(page!=Page.Home || selected!=4)throw new System.Exception("career return");
-        SelectItem(0);yield return null;Capture("Quick110");SelectItem(5);
+        SelectItem(0);yield return null;Capture("Quick110");SelectItem(2);
         if(page!=Page.Home || selected!=0)throw new System.Exception("quick return");
-        for(int mode=1;mode<=4;mode++){
-            SelectItem(0);
-            selected=Mathf.Min(4,mode+1);playFront=mode==4;
-            if(mode==4){Lobby();Capture("Mixed110");}
-            SelectItem(selected);
-            if(!Pairs || duel.Toss!=TossPhase.Free || (mode==2)!=WomensEvent || (mode>=3)!=Mixed ||
-                duel.FrontPlayer(practice)!=playFront)throw new System.Exception("menu");
-            if(mode==1)CheckFraming();
+        {
+            const int mode=1;
+            SelectItem(0);SelectItem(1);
+            if(!Pairs || duel.Toss!=TossPhase.Free)throw new System.Exception("menu");
+            CheckFraming();
             yield return null;
             Capture("Toss"+mode);
             duel.Choose(duel.HomeChooses,duel.HomeChooses?TossChoice.Serve:TossChoice.Receive);
             duel.Choose(duel.HomeChooses,TossChoice.EndB);
             Present(true);UpdateBoards();yield return null;Capture("Serve"+mode);
-            if(mode==1){
+            {
                 if(clockLast!=25 || !clockAtlas)throw new System.Exception("clock");
                 quiet=false;clockFade=0;UpdateBoards(.16f);
                 if(Mathf.Abs(clockFade-.5f)>.001f)throw new System.Exception("fade in");
@@ -184,7 +281,7 @@ namespace FeatherLine {
                 Rematch(47);Present(true);UpdateBoards();
                 Debug.Log("CLOCK_VIEW_PASS");
             }
-            if(mode<=2)PortraitCheck(mode);
+            PortraitCheck(mode);
             if(!duel.Serving || !HasCaption("偷后场"))throw new System.Exception("strip");
             Hit(Shot.Drop);Present(false);PaintUI();
             if(System.Math.Abs(LiveRate-.85)>.001)throw new System.Exception("pair rate");
@@ -195,7 +292,7 @@ namespace FeatherLine {
             Present(true);PaintUI();
             if(!duel.Serving || duel.Score.ServeRight || !HasCaption("偷后场"))throw new System.Exception("repeat");
             Hit(Shot.Clear);
-            duel.StartFlight(false,Flight.Guided(Flight.Origin,Shot.Clear,-2.38,mode==3?1.4:5.1));
+            duel.StartFlight(false,Flight.Guided(Flight.Origin,Shot.Clear,-2.38,5.1));
             if(duel.Defender!=duel.Partner)throw new System.Exception("cover");
             Present(true);Capture("Cover"+mode);
             if(!HasCaption("搭档接球") || HasCaption("偷后场"))throw new System.Exception("partner HUD");
@@ -206,9 +303,6 @@ namespace FeatherLine {
             Debug.Log("PAIR_VIEW_PASS "+mode);
             yield return null;
         }
-        SelectItem(0);SelectItem(1);
-        if(Pairs || !WomensEvent || FirstRival!="MEI")throw new System.Exception("women");
-        Open(Page.Home);
         SelectItem(0);SelectItem(0);
         if(Pairs || duel.Toss!=TossPhase.Free)throw new System.Exception("singles");
         duel.Choose(duel.HomeChooses,duel.HomeChooses?TossChoice.Serve:TossChoice.Receive);

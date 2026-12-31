@@ -198,8 +198,8 @@ namespace FeatherLine {
                 scrollPosition=scrollRow;scrollVelocity=0;
                 return;
             }
-            if((scrollRow-scrollPosition)*scrollVelocity<0)scrollVelocity=0;
-            scrollPosition=Mathf.SmoothDamp(scrollPosition,scrollRow,ref scrollVelocity,.065f,Mathf.Infinity,dt);
+            scrollPosition=Mathf.Clamp(Mathf.SmoothDamp(scrollPosition,scrollRow,ref scrollVelocity,.072f,Mathf.Infinity,dt),0,ScrollLimit);
+            if(scrollPosition==0 || scrollPosition==ScrollLimit)scrollVelocity=0;
         }
         void ScrollTo(int row){
             int next=Mathf.Clamp(row,0,ScrollLimit);
@@ -212,7 +212,7 @@ namespace FeatherLine {
             float wheel=Input.mouseScrollDelta.y;
             if(wheel!=0){
                 scrollDrag=false;
-                ScrollTo(scrollRow+(wheel>0?-1:1));
+                ScrollTo(scrollRow-(int)Mathf.Sign(wheel)*Mathf.Clamp(Mathf.RoundToInt(Mathf.Abs(wheel)),1,VisibleRows));
                 return true;
             }
             if(click && ScrollTrack.Contains(pos)){

@@ -15,7 +15,7 @@ static class PairRelayChecks {
         for(int i=0;i<count;i++){
             var p=Read(i);
             Assert(p.Length==48 && p[0]==kind && p[3]==count,"roster");
-            if(kind==12)Assert(p[1]==new[]{0,2,1,3}[i] && p[2]==4,"seat");
+            if(kind==12)Assert(p[1]==new[]{0,2,1,3}[i] && p[2]==3,"seat");
         }
     }
     static void Single(){
@@ -50,13 +50,12 @@ static class PairRelayChecks {
                 s.Send(KitPacket.Encode("ABCD".Substring(i,1),0,0,0,0,0,0,0,true));Lobby(i+1);
             }
             for(int i=1;i<3;i++){sockets[i].Send(new byte[]{5});Lobby(4);}
-            sockets[0].Send(new byte[]{7});Lobby(4);
             for(int i=0;i<4;i++){sockets[i].Send(new byte[]{6});Lobby(4,(byte)(i==3?12:11));}
-            var h=new Singles(true,1,Discipline.WomensDoubles);h.FriendMatch(1);
+            var h=new Singles(true,1,Discipline.MensDoubles);h.FriendMatch(1);
             h.Serve(ServeKind.High,h.ServeTarget(ServeKind.High,0,0,false));
             for(int i=1;i<4;i++){
                 int seat=new[]{0,2,1,3}[i];
-                var g=new Singles(true,1,Discipline.WomensDoubles);g.FriendMatch(1);
+                var g=new Singles(true,1,Discipline.MensDoubles);g.FriendMatch(1);
                 var body=h.Snapshot(seat);var msg=new byte[body.Length+1];msg[0]=(byte)seat;
                 Buffer.BlockCopy(body,0,msg,1,body.Length);sockets[0].Send(msg);
                 g.Mirror(Read(i));Assert(g.State==RallyState.Play,"flight");
@@ -70,7 +69,7 @@ static class PairRelayChecks {
             foreach(int id in new[]{0,1,3}){
                 var voice=Read(id);Assert(voice[2]==1 && voice[3]==1 && VoiceFrame.Decode(voice,samples),"room voice isolation");
             }
-            Console.WriteLine("PAIR_RELAY_PASS four clients, swap, mode, votes, snapshots, controls, team and room voice");
+            Console.WriteLine("PAIR_RELAY_PASS four clients, swap, votes, snapshots, controls, team and room voice");
         }finally{foreach(var s in sockets)if(s!=null)s.Dispose();}
     }
 }

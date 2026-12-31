@@ -7,15 +7,29 @@ namespace FeatherLine {
         float cardTime;
         string FriendTag=>touring?tour.names[farId]:campusPlay?CampusSeason.Names[fixtureRival]:remoteCard?.tag??(link!=null?"...":"LIN");
 
+        // Blue and violet are too close under the arena lights. Keep a separate
+        // requested colour so retries always announce the original selection.
+        int requestedKit;
+        static bool Clash(int a,int b)=>a==b || (a==0 && b==3) || (a==3 && b==0);
+        static int ContrastKit(int kit)=>kit^1;
+        void SinglesColours(PlayerCard visitor){
+            int home=requestedKit;
+            if(Clash(home,visitor.kit)){
+                if(link.Host)visitor.kit=ContrastKit(home);
+                else home=ContrastKit(visitor.kit);
+            }
+            displayCard.kit=home;
+            human.Dress(displayCard);
+        }
         bool gotKit,kitConfirmed;
         float retryKitAt;
         int kitAttempts;
         void SendCard(){
             var p=Look;
-            link.Send(KitPacket.Encode(p.tag,p.hand,p.build,p.kit,p.bat,p.line,p.tension,p.style,gotKit));
+            link.Send(KitPacket.Encode(p.tag,p.hand,p.build,requestedKit,p.bat,p.line,p.tension,p.style,gotKit));
             if(kitAttempts++==0){
                 // Earlier releases read only the four-letter card.
-                var old=new byte[]{4,1,0,0,0,0,(byte)(p.hand+2*p.build+8*p.kit),
+                var old=new byte[]{4,1,0,0,0,0,(byte)(p.hand+2*p.build+8*requestedKit),
                     (byte)(p.bat+4*p.line+16*p.tension),(byte)p.style};
                 for(int i=0;i<Mathf.Min(4,p.tag.Length);i++)old[i+2]=(byte)p.tag[i];
                 link.Send(old);
@@ -43,6 +57,7 @@ namespace FeatherLine {
             if(cpuFigure==null)cpuFigure=opponent;
             cpuFigure.root.gameObject.SetActive(false);
             opponent=friendFigure;
+            SinglesColours(p);
             opponent.Dress(p);
             opponent.root.gameObject.SetActive(true);
             duel.Away.LeftHanded=p.hand==1;

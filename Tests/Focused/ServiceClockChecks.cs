@@ -32,7 +32,7 @@ class ServiceClockChecks {
         while(g.State==RallyState.Play)g.Step(0,0,false);
         g.AdvanceClock(1);g.Continue();g.AdvanceClock(24);
         Check(g.CallA==DelayCall.Yellow && g.Points==1,"repeat");
-        var d=new Singles(true,7,Discipline.Mixed);
+        var d=new Singles(true,7,Discipline.MensDoubles);
         for(int i=0;i<14;i++)d.Score.Point(true);
         d.CallB=DelayCall.Yellow;
         for(int i=0;i<15;i++){

@@ -22,15 +22,7 @@ namespace FeatherLine {
             Place(Server,true,sign);Place(Receiver,false,sign);
             Place(Other(Server),false,-sign);Place(Other(Receiver),false,-sign);
             Other(Server).Z=-4.63;Other(Receiver).Z=-4.32;
-            if(Event==Discipline.Mixed){
-                PlaceSupport(Other(Server),sign);
-                PlaceSupport(Other(Receiver),sign);
-            }
             hitter=receiver=null;
-        }
-        void PlaceSupport(Practice p,int sign){
-            p.X=-sign*(FrontPlayer(p)?1.92:1.18);
-            p.Z=FrontPlayer(p)?-2.28:BaseDepth(p);
         }
         void RotatePair(){
             if(Score.AServes!=WonA)return;
@@ -56,7 +48,7 @@ namespace FeatherLine {
         void Split(Practice p,double bias){
             var q=Other(p);
             double side=p.X<q.X?-1:1;
-            double depth=Event==Discipline.WomensDoubles?-3.95:-3.65;
+            double depth=-3.65;
             Goal(p,bias+side*1.43,depth);Goal(q,bias-side*1.43,depth);
         }
         void PlanShape(Practice p,Practice next,Flight path){
@@ -66,7 +58,6 @@ namespace FeatherLine {
             if(path.Peak>3.45 && path.Last.P.Z>4.5)Split(p,bias);
             else{
                 var front=p.Z>mate.Z?p:mate;
-                if(Event==Discipline.Mixed && Math.Abs(p.Z-mate.Z)<1.8)front=FrontPlayer(p)?p:mate;
                 Goal(front,bias,-1.85);Goal(Other(front),-bias*.46,-4.68);
             }
             Support(next);
@@ -95,15 +86,14 @@ namespace FeatherLine {
             double dx=spot.X-p.X,dz=spot.Z-.29-p.Z;
             double distance=Math.Sqrt(dx*dx+dz*dz);
             double closing=(dx*p.VX+dz*p.VZ)/Math.Max(.3,distance);
-            double role=Event==Discipline.Mixed?.24*Math.Abs(spot.Z-BaseDepth(p)):0;
-            return distance-.12*closing+role+(p.AcrossBody(spot.X)?.19:0)+Math.Max(0,.3-p.Swing);
+            return distance-.12*closing+(p.AcrossBody(spot.X)?.19:0)+Math.Max(0,.3-p.Swing);
         }
         Practice PickReceiver(Flight incoming){
             if(Service)return Receiver;
             var first=LastA?Away:Home;
             var second=Other(first);
             var spot=incoming.Last.P;
-            if(Math.Abs(first.Z-second.Z)>.9 || Event==Discipline.Mixed){
+            if(Math.Abs(first.Z-second.Z)>.9){
                 // A low drive can be intercepted before reaching the rear player.
                 var front=first.Z>second.Z?first:second;
                 for(double t=.14;t<incoming.Last.Time;t+=.04){

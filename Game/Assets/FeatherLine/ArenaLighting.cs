@@ -54,7 +54,7 @@ namespace FeatherLine {
                     Plate(bezel,p,new Vector3(.18f,.15f,.24f),Quaternion.identity);
                     Plate(cold,p+Vector3.back*.127f,new Vector3(.124f,.098f,.022f),Quaternion.identity);
                 }
-                Rail(aisle,new Vector3(side*5.03f,.85f,-9.9f),new Vector3(side*5.03f,.85f,9.9f),.019f);
+                Rail(aisle,new Vector3(side*(SideX+.05f),.95f,RearZ),new Vector3(side*(SideX+.05f),.95f,FarZ),.019f);
                 Rail(truss,new Vector3(side*5.42f,.92f,-9.9f),new Vector3(side*5.42f,.92f,9.9f),.045f);
                 for(int j=-5;j<=5;j++){
                     var p=new Vector3(side*5.42f,.92f,j*1.95f);
@@ -62,9 +62,9 @@ namespace FeatherLine {
                     Rail(strip,p+Vector3.back*.12f,p+Vector3.forward*.12f,.018f);
                 }
                 for(int row=0;row<8;row++){
-                    Vector3 a=new Vector3(5.34f*side,1.76f+row*.51f,9.67f+row*.25f);
+                    Vector3 a=new Vector3(5.34f*side,2.08f+row*StandRise,9.70f+row*StandRun);
                     Rail(truss,a,a-Vector3.up*.76f,.031f);
-                    if(row<7)Rail(truss,a,a+new Vector3(0,.51f,.25f),.031f);
+                    if(row<7)Rail(truss,a,a+new Vector3(0,StandRise,StandRun),.031f);
                 }
             }
             // Upper gantries, suspended cross members and exit strips, batched with the banks.

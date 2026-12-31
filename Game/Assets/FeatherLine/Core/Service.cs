@@ -73,10 +73,7 @@ namespace FeatherLine {
             bool forward=Receiver.Z> -2.85;
             ServeKind kind=roll<(forward?.38:.12)?ServeKind.Flick:
                 roll<.48?ServeKind.Drive:roll<(Doubles?.59:.82)?ServeKind.High:ServeKind.Low;
-            if(Event==Discipline.WomensSingles && !forward && roll<.56)kind=ServeKind.High;
             if(Event==Discipline.MensDoubles && roll>.65)kind=ServeKind.Low;
-            if(Event==Discipline.WomensDoubles && roll>.46)kind=ServeKind.Low;
-            if(Event==Discipline.Mixed && FrontPlayer(Server) && roll>.3)kind=ServeKind.Low;
             if(Receiver.Z< -4.4 && roll<.76)kind=ServeKind.Low;
             double lane=rand.Next(3)-1;
             if(Level>=2 && rand.Next(2)==0)

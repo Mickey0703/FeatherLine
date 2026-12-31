@@ -57,11 +57,11 @@ namespace FeatherLine
         int nearLevel=-1,nearStyle;
         bool judged,leave;
 
-        public Singles(bool aServes=true,int seed=47,Discipline discipline=Discipline.Standard,bool playFront=false)
+        public Singles(bool aServes=true,int seed=47,Discipline discipline=Discipline.Standard)
         {
             Film=new RallyFilm();Score=new Match(aServes);
             Away.Guided=false;
-            Event=discipline;PlayFront=playFront;
+            Event=Format((int)discipline);
             Tactical=Event!=Discipline.Standard;
             Tune(Home);Tune(Away);
             if(Event>=Discipline.MensDoubles){
@@ -156,8 +156,9 @@ namespace FeatherLine
             if(self.Phase==Stage.Returning && self.Swing>(style==Speed||style==NetPlay?.17:.28)){
                 wantX=brain.SideBias*(.22+.26*tier);
                 wantZ=brain.ReadDepth(other.Visible,tier);
+                var scout=Report(self);
+                if(scout!=null)wantZ+=(scout.Net-scout.Attack)*.015;
                 if(Event==Discipline.MensSingles)wantZ-=.39;
-                if(Event==Discipline.WomensSingles)wantZ+=.32;
                 if(self.AttackRun>0 && self.Energy>24){
                     wantZ+=style==Attack?.95:.23;
                     if(self.AttackRun>=2)wantZ+=.18;
@@ -216,6 +217,8 @@ namespace FeatherLine
             double direction=Math.Abs(other.X)>.75?Math.Sign(other.X):(rand.Next(2)==0?-1:1);
             double depth=-other.Z;
             double roll=rand.NextDouble();
+            var card=Report(self);
+            if(card!=null && CloseOut(self,card,hit,depth,direction,roll))return;
             // Follow a deep clear with a change of depth, or attack the seam after a wide split.
             var previous=Doubles && Other(self).Swing<self.Swing?Other(self):self;
             if(Rally>=2 && tier>=1 && roll<.22+.06*tier && previous.Stroke==Shot.Clear && previous.AimZ>5.4){
@@ -250,7 +253,7 @@ namespace FeatherLine
                 return;
             }
             // Attack high returns immediately. Vary the line, including attacks at the moving player's body.
-            double aggression=.15+.18*level;
+            double aggression=.15+.18*level+(card==null?0:(card.Attack-78)*.009);
             bool stretched=Math.Abs(other.X)>1.45 || other.Energy<35;
             switch(style){
                 case Attack: aggression+=.29;break;
@@ -325,6 +328,7 @@ namespace FeatherLine
                 self.Request(Shot.Clear,direction*.85,6.1);return;
             }
             double dropChance=(depth>4.3?.38:.12)+.08*level;
+            if(card!=null)dropChance+=(card.Net-78)*.009;
             if(self==Away)dropChance-=Brain.FamiliarDepth*.22;
             if(style==NetPlay || (style==RallyControl && depth>=3.85))dropChance+=.32;
             if((self.Energy>24 || level>=2) && hit.Y>1.1 && rand.NextDouble()<dropChance){

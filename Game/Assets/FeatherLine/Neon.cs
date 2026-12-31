@@ -134,7 +134,7 @@ namespace FeatherLine {
                 var r=OptionBox(i);r.x=0;r.y-=ScrollTrack.y;int id=CurrentRows[i];bool hot=i==selected,locked=Locked(id);
                 Edge(r.x,r.y,r.width,r.height,hot && !locked);
                 if(locked && hot)Fill(r.x,r.y,4,r.height,Frost);
-                Color muted=new Color32(134,143,156,255);
+                Color muted=new Color32(153,163,178,255);
                 Color text=locked?muted:hot?Ivory:Secondary;
                 string label=id>=51?Tracks[id-51]:labels08[id]+(id==FsrRow && fsrGeneration>0?" "+fsrVersion:"");
                 Type(x+26,r.y,306,r.height,label,22,menuFont,locked?muted:hot?Ivory:Secondary);
@@ -168,7 +168,8 @@ namespace FeatherLine {
             if(ScrollLimit>0){
                 var track=ScrollTrack;var thumb=ScrollThumb;
                 Fill(track.center.x-2,track.y,4,track.height,Alpha(Frost,.18f));
-                Fill(thumb.center.x-2,thumb.y,4,thumb.height,Ice);
+                float grip=scrollDrag?9:6;
+                Fill(thumb.center.x-grip*.5f,thumb.y,grip,thumb.height,scrollDrag?Ivory:Ice);
                 int first=Mathf.RoundToInt(scrollPosition);
                 Type(x+1120,y+97,152,30,(first+1)+" – "+(first+VisibleRows)+" / "+CurrentRows.Length,15,latinFont,Frost,TextAnchor.MiddleRight);
             }
@@ -176,6 +177,7 @@ namespace FeatherLine {
             int key=CurrentRows[selected];
             float right=x+886;
             float reveal=quiet||instantKeys?0:12*(1-Response((NowUI-focusStart)/.19f,.19f,.75f,.25f,1));
+            Fill(right-12,y+172,410,ScrollTrack.height,new Color32(12,20,32,174));
             Fill(right,y+172,386,1,Alpha(Frost,.34f));
             Type(right+reveal,y+190,386,54,key>=51?Tracks[key-51]:labels08[key],27,menuFont,Ivory,TextAnchor.MiddleLeft);
             if(key==24 || key==26 || key==32){

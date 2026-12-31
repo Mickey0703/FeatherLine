@@ -7,18 +7,19 @@ namespace FeatherLine {
     void CycleStats(){
         if(chartMatch!=duel || chartRound!=duel.Round){chartMatch=duel;chartRound=duel.Round;chart=0;}
         if(!viewing && duel.State==RallyState.Final && duel.Show==Segment.Live && Input.GetKeyDown(KeyCode.Tab))
-            chart=(chart+1)%3;
+            chart=(chart+1)%(Pairs?4:3);
     }
     void CourtCharts(float x,float y){
-        bool heat=chart==2;
+        bool pair=chart==3,heat=chart>=2;
         const float width=264,height=342;
-        string kind=heat?"跑位热力图":"落点分布";
+        string kind=pair?"双人跑位复盘":heat?"跑位热力图":"落点分布";
         Type(x,y,836,36,kind,20,ui,Ice,TextAnchor.MiddleCenter);
         for(int side=0;side<2;side++){
             float l=x+77+side*418,top=y+53;
             Fill(l,top,width,height,new Color32(9,67,69,255));
             if(heat){
-                var bins=duel.Film.PositionTime;
+                if(pair)Type(l,top-30,width,28,NameOf(side==0?duel.Home:duel.Partner),18,compactNameFont,side==0?Ivory:Ice,TextAnchor.MiddleCenter);
+                var bins=pair?duel.Film.PairTime:duel.Film.PositionTime;
                 double total=0,max=0;
                 for(int k=0;k<20;k++){total+=bins[side,k];max=System.Math.Max(max,bins[side,k]);}
                 for(int k=0;k<20;k++){
@@ -43,7 +44,7 @@ namespace FeatherLine {
                 }
             }
         }
-        Type(x,y+411,836,39,heat?"各区停留时间占比    ·    上方为网前，场外步法计入邻近区域":"黄点为制胜分，红点为出界球    ·    上方为对方底线",17,ui,Frost,TextAnchor.MiddleCenter);
+        Type(x,y+411,836,39,pair?"我方两名球员各自的停留时间占比    ·    上方为网前":heat?"各区停留时间占比    ·    上方为网前，场外步法计入邻近区域":"黄点为制胜分，红点为出界球    ·    上方为对方底线",17,ui,Frost,TextAnchor.MiddleCenter);
     }
  }
 }

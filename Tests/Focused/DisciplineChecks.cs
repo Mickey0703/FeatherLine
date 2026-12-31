@@ -8,7 +8,7 @@ static class DisciplineChecks {
     static void Main(){
         int[] attacks=new int[6],blocks=new int[6];
         double[] speed=new double[6],energy=new double[6],jump=new double[6];
-        for(int i=1;i<=5;i++){
+        foreach(int i in new[]{1,3}){
             Discipline mode=(Discipline)i;
             var match=new Singles(true,135,mode){Difficulty=2};
             var runner=match.Home;
@@ -34,22 +34,28 @@ static class DisciplineChecks {
             Console.WriteLine("{0} replies={1} attack={2} drop={3} speed={4:F1} jump={5:F2} energy={6:F2}",
                 mode,replies,attacks[i],blocks[i],speed[i],jump[i],energy[i]);
             Check(replies>=80,"reach "+mode);
-            if(mode==Discipline.MensDoubles)continue;
-            for(int role=0;role<(mode==Discipline.Mixed?2:1);role++){
-                var g=new Singles(true,19,mode,role==1){Difficulty=2};
+            {
+                var g=new Singles(true,19,mode){Difficulty=2};
                 g.BeginToss();g.ComputerChoice();g.ComputerChoice();
                 for(int t=0;t<380000 && !g.Score.Finished;t++){
                     if(g.BreakSeconds!=0)g.SkipBreak();
                     g.SpectateStep(2,0);
                 }
-                Console.WriteLine("{0} front={1} games={2} longest={3}",mode,role,string.Join(", ",g.Games.ToArray()),g.Longest);
+                Console.WriteLine("{0} games={1} longest={2}",mode,string.Join(", ",g.Games.ToArray()),g.Longest);
                 Check(g.Score.Finished && g.Points==g.Film.Total,"complete "+mode);
                 if(g.Doubles)Check(g.Partner.Hits>0 && g.Home.Hits>0 && g.Away.Hits>0 && g.RivalPartner.Hits>0,"involvement");
-                if(mode==Discipline.Mixed)Check(g.FrontPlayer(g.Home)==(role==1) && g.FrontPlayer(g.Partner)==(role==0),"roles");
             }
         }
-        Check(attacks[1]>attacks[2]+12 && attacks[3]>attacks[4]+12,"tactical variety");
-        Check(speed[1]>speed[2] && jump[1]>jump[2] && energy[4]==100 && energy[3]==100,"physical profiles");
+        foreach(int code in new[]{0,2,4,5}){
+            var player=new Singles(true,19,(Discipline)code).Home;
+            for(int tick=0;tick<30;tick++)player.Move(1,0,true);
+            player.Leap();
+            for(int tick=0;tick<35;tick++)player.Move(0,0,false);
+            Check(player.Height==jump[code<3?1:3],"jump profile");
+        }
+        Check(Singles.Format(2)==Discipline.MensSingles && Singles.Format(4)==Discipline.MensDoubles &&
+              Singles.Format(5)==Discipline.MensDoubles,"legacy formats");
+        Check(speed[1]>0 && speed[3]>0 && jump[1]>0 && jump[3]>0,"physical profiles");
         Console.WriteLine("DISCIPLINE_PASS");
     }
 }

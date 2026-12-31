@@ -42,15 +42,15 @@ namespace FeatherLine {
             for(int i=0;i<itemCount;i++){
                 var t=items[i] as UnityEngine.UI.Text;
                 if(t && t.text=="第 1 局")title=t.font==ui;
-                if(t && t.text=="15")score=t.font==scoreBold;
+                if(t && t.text=="15")score=t.font==boardDigits;
                 if(t && t.text.Trim()=="获胜")won=t.font==menuFont;
                 if(t && t.text==HomeTeam)athlete=t.font==playerNameFont;
-                if(t && !string.IsNullOrEmpty(t.text) && char.IsDigit(t.text[0]) && t.font!=DataFace(Mathf.RoundToInt(t.fontSize/unit)))
+                if(t && !string.IsNullOrEmpty(t.text) && char.IsDigit(t.text[0]) && t.font!=(t.fontSize==Mathf.RoundToInt(28*unit)?boardDigits:latinFont))
                     throw new Exception("stat face "+t.text);
             }
-            if(!title || !score || !won || !athlete || !scoreBold || DataFace(23)!=scoreFont || DataFace(24)!=scoreBold || InterfaceFace("01",ui)!=latinFont || InterfaceFace("WU",playerNameFont)!=playerNameFont)
+            if(!title || !score || !won || !athlete || !latinFont || scoreFont!=latinFont || InterfaceFace("01",ui)!=latinFont || InterfaceFace("WU",playerNameFont)!=playerNameFont)
                 throw new Exception($"font roles title={title} score={score} won={won} athlete={athlete}");
-            Debug.Log("FONT_PASS title="+ui.name+" score="+scoreBold.name+" stats="+scoreFont.name+" label="+latinFont.name);
+            Debug.Log("FONT_PASS title="+ui.name+" score="+boardDigits.name+" stats="+scoreFont.name+" label="+latinFont.name);
             inspectStats=false;
         }
         IEnumerator InspectStudio130(){
@@ -113,10 +113,10 @@ namespace FeatherLine {
         }
         IEnumerator InspectScores(){
             quiet=true;instantKeys=true;speedReadout=true;
-            if(!scoreFont || !scoreFont.HasCharacter('8'))throw new Exception("D-DIN unavailable");
+            if(!scoreFont || !scoreFont.HasCharacter('8'))throw new Exception("Montserrat unavailable");
             for(int i=0;i<8;i++)yield return null;
             foreach(bool four in new[]{false,true}){
-                Open(Page.Home);SelectItem(0);SelectItem(four?2:0);
+                Open(Page.Home);SelectItem(0);SelectItem(four?1:0);
                 duel.Show=Segment.Live;
                 if(duel.Toss==TossPhase.Done)duel.BeginToss(true);
                 duel.Choose(duel.HomeChooses,duel.HomeChooses?TossChoice.Serve:TossChoice.Receive);
@@ -130,13 +130,17 @@ namespace FeatherLine {
                 yield return new WaitForSecondsRealtime(.65f);
                 yield return new WaitForEndOfFrame();
                 SaveOptionsScreen(four?"ScoreDoubles":"ScoreSingles");
+                int scores=0;
+                for(int j=0;j<itemCount;j++)
+                    if(items[j] is UnityEngine.UI.Text t && t.font==boardDigits && (t.text=="10" || t.text=="12"))scores++;
+                if(!boardDigits || boardDigits==latinFont || scores<2)throw new Exception("Main scoreboard font");
                 if(!four){
                     Hit(Shot.Clear);Present(true);
                     lastSpeed=388;speedHome=true;speedName=PlayerTag;speedAt=NowUI;
                     yield return new WaitForEndOfFrame();SaveOptionsScreen("ScoreSpeed");
                 }
             }
-            Debug.Log("SCORE_UI_PASS "+scoreFont.name);
+            Debug.Log("SCORE_UI_PASS board="+boardDigits.name+" data="+scoreFont.name);
         }
         IEnumerator InspectCues(){
             quiet=true;instantKeys=true;assists=true;
@@ -145,7 +149,7 @@ namespace FeatherLine {
             yield return new WaitForSecondsRealtime(.7f);
             yield return new WaitForEndOfFrame();SaveOptionsScreen("CueBody");
             foreach(bool four in new[]{false,true}){
-                Open(Page.Home);SelectItem(0);SelectItem(four?2:0);
+                Open(Page.Home);SelectItem(0);SelectItem(four?1:0);
                 duel.Show=Segment.Live;
                 if(duel.Toss==TossPhase.Done)duel.BeginToss(true);
                 duel.Choose(duel.HomeChooses,duel.HomeChooses?TossChoice.Serve:TossChoice.Receive);
@@ -179,7 +183,7 @@ namespace FeatherLine {
             for(int i=0;i<8;i++)yield return null;
             Open(Page.Home);Lobby();yield return new WaitForSecondsRealtime(1f);
             yield return new WaitForEndOfFrame();SaveOptionsScreen("UIHome");
-            Open(Page.Quick);selected=2;Lobby();yield return new WaitForEndOfFrame();SaveOptionsScreen("UIQuick");
+            Open(Page.Quick);selected=1;Lobby();yield return new WaitForEndOfFrame();SaveOptionsScreen("UIQuick");
             Open(Page.Settings);instantKeys=true;
             foreach(int t in new[]{0,1,2,3,4,5,6}){
                 SwitchTab(t);Lobby();

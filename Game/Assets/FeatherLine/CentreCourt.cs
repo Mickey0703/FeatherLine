@@ -3,10 +3,16 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 namespace FeatherLine {
  public sealed partial class CourtView {
+    // All four rows share the same inner rectangle. Leave half a seam at each end.
+    const float StandRun=.70f,StandRise=.36f;
+    const float SideX=5.05f,FarZ=9.45f,RearZ=-10.51f,Seam=.026f;
+    const float EndPitch=2*SideX/5,SidePitch=(FarZ-RearZ)/9,SideCentre=(FarZ+RearZ)/2;
+    const float ScreenY=.47f,ScreenH=.90f;
     // Physical order, including the corners. Reserve Final for the central end panels.
-    static readonly string[] farAds={"Vector","Club","Final","Vector","Club"};
-    static readonly string[] rearAds={"Orbis","Tempo","Aster","Kivo","Final","Orbis","Tempo","Kivo","Aster"};
-    static readonly string[] sideAds={"Rail","Vector","Club","Rail","Vector","Club","Rail","Club","Rail"};
+    static readonly string[] farAds={"Strata","Vector","Final","Club","Cove"};
+    static readonly string[] rearAds={"Tempo","Kivo","Final","Orbis","Aster"};
+    static readonly string[] sideAds={"Rail","Nami","Club","Sora","Rail","Strata","Vector","Nami","Rail"};
+    static readonly string[] fascia={"RailWide","CoveWide","NamiWide","SoraWide","FinalWide","StrataWide","CoveWide","NamiWide","RailWide"};
     void Board(Transform parent,float x,float y,float z,float w,float h,float yaw,string id,bool serviceDisplay=false){
         var m=new Material(Resources.Load<Shader>("Signage"));
         var print=Resources.Load<Texture2D>(id);
@@ -19,7 +25,7 @@ namespace FeatherLine {
         screen.shadowCastingMode=ShadowCastingMode.Off;
         if(serviceDisplay)serviceScreens.Add(screen);
         if(parent!=transform && Mathf.Abs(x)<3)venueScreens.Add((screen,m,-1));
-        else if(id=="Rail")venueScreens.Add((screen,m,y>5?2:1));
+        else if(id=="Rail" || id=="RailWide")venueScreens.Add((screen,m,y>5?2:1));
     }
     Material rubber,perimeter;
     readonly Vector4[] soles=new Vector4[8], torso=new Vector4[8];
@@ -55,17 +61,18 @@ namespace FeatherLine {
         }
         foreach(int d in new[]{-1,1}){
             for(int j=-4;j<=4;j++)
-                Board(transform,5.05f*d,.39f,j*2.22f,2.19f,.73f,90*d,sideAds[j+4]);
+                Board(transform,SideX*d,ScreenY,SideCentre+j*SidePitch,SidePitch-Seam,ScreenH,90*d,sideAds[j+4]);
             for(int j=0;j<5;j++){
                 float x=d*(3.5f+j*.45f);
                 Box("Light housing",steel,x,6.76f,9.57f,.438f,.49f,.34f);
                 for(int k=0;k<3;k++)
                     Box("LED bank",led,x,6.6f+k*.15f,9.388f,.38f,.093f,.025f);
             }
-            for(int i=0;i<8;i++){
-                float y=1.15f+i*.51f;
-                Box("Step",navy,d*4.95f,y,9.8f+i*.25f,.58f,.4f,.32f);
-                Box("Guide light",Ink(0x6A9DCB),d*4.95f,y+.16f,9.62f+i*.25f,.37f,.022f,.02f);
+            var guide=Ink(0x6A9DCB);
+            for(int i=0;i<16;i++){
+                float top=1.32f+i*StandRise*.5f,z=9.54f+i*StandRun*.5f;
+                Box("Step",navy,d*4.95f,top-.10f,z+StandRun*.25f,.58f,.21f,StandRun*.5f);
+                Box("Guide light",guide,d*4.95f,top-.026f,z-.011f,.37f,.022f,.02f);
             }
             var l=Joint(transform,"Cross light").gameObject.AddComponent<Light>();
             l.type=LightType.Spot;l.range=16;l.spotAngle=80;l.innerSpotAngle=44;
@@ -75,7 +82,7 @@ namespace FeatherLine {
             l.intensity=34;
         }
         for(int j=-4;j<=4;j++)
-            Board(transform,j*2.30f,6.17f,10.15f,2.28f,.46f,0,j%2==0?"Rail":"Final");
+            Board(transform,j*2.30f,6.17f,10.15f,2.28f,.46f,0,fascia[j+4]);
         // Umpire ladder and padded chair outside the doubles sideline.
         for(int i=0;i<2;i++){
             float z=.25f-i*.5f;

@@ -22,7 +22,7 @@ static class InterceptionChecks {
         return h;
     }
     static void Main(){
-        foreach(var mode in new[]{Discipline.MensDoubles,Discipline.WomensDoubles,Discipline.Mixed}){
+        foreach(var mode in new[]{Discipline.MensDoubles}){
             for(int scenario=0;scenario<6;scenario++){
                 var h=Incoming(mode,scenario!=4 && scenario!=5);
                 var winner=scenario==0?(h.Defender==h.Home?h.Partner:h.Home):scenario==2 || scenario==5?h.Partner:h.Home;

@@ -208,7 +208,7 @@ namespace FeatherLine {
             Part(cup,"Handle",gold,sign*(.105f+.075f*Mathf.Sin(a)),.138f+.078f*Mathf.Cos(a),0,.024f,.026f,.024f);
         }
     }
-    string EventName=>discipline!=Discipline.Standard?eventNames[(int)discipline-1]:touring?WorldTour.Stops[dressedStop]+"  /  "+WorldTour.Round(tourRound):campusPlay?"校队联赛":duel.Friends?"好友对战":"单打比赛";
+    string EventName=>discipline!=Discipline.Standard?FormatName(discipline):touring?WorldTour.Stops[dressedStop]+"  /  "+WorldTour.Round(tourRound):campusPlay?"校队联赛":duel.Friends?"好友对战":"单打比赛";
     void ShowHud(){
         float w=canvasW,h=canvasH,t=duel.ShowTime;
         var scene=duel.Show;
@@ -223,7 +223,12 @@ namespace FeatherLine {
         Type(x+20,y+7,600,33,EventName,17,ui,Ice);
         Type(x+556,y+7,256,33,replay?"REPLAY   /   0.55×":award?"VICTORY":"COURT   01",17,latinFont,Frost,TextAnchor.MiddleRight);
         if(scene==Segment.Entrance){
-            if(touring && !watching)Type(x+14,y+111,540,34,"交手记录    "+RivalLine(farId),17,ui,Ivory);
+            if(duel.FarReport!=null && !watching){
+                var card=duel.FarReport;
+                Fill(x,y+106,836,44,new Color32(3,15,42,218));
+                if(touring)Type(x+20,y+110,380,34,"交手记录    "+RivalLine(farId),17,ui,Ivory);
+                Type(x+392,y+110,424,34,"进攻 "+card.Attack+"    网前 "+card.Net+"    预判 "+card.Read+"    关键分 "+card.ClosePlan,17,ui,Ice,TextAnchor.MiddleRight);
+            }
             for(int i=0;i<2;i++){
                 float a=x+20+435*i;
                 Fill(a,y+51,5,38,TeamColor(i));AssociationFlag(a+16,y+57,touring?WorldTour.Association(i==0?nearId:farId):0);

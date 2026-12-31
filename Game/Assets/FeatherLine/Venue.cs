@@ -103,20 +103,19 @@ namespace FeatherLine
                 Add(hair,head,p+new Vector3(0,.563f+offset,0),Size(.201f,.135f,.219f));
             }
             for(int row=0;row<8;row++){
-                float y=1.32f+row*.51f;
+                float y=1.32f+row*StandRise,z=9.94f+row*StandRun;
                 for(int i=-19;i<=19;i++){
                     if(Mathf.Abs(i)%9==0)continue;
                     float x=i*.55f;
-                    Crowd(new Vector3(x,y,9.94f+row*.25f));
+                    Crowd(new Vector3(x,y,z));
                 }
-                Box("Terrace",dark,0,y-.165f,10.13f+row*.25f,22,.32f,.4f);
+                Box("Terrace",dark,0,y-StandRise*.5f,z-.05f,21,StandRise,StandRun);
             }
             foreach(int sign in new[]{-1,1}){
                 for(int j=0;j<6;j++)for(int i=-16;i<=16;i++){
                     if(i%8!=0)Crowd(new Vector3(sign*(5.9f+j*.72f),.55f+j*.24f,i*.54f));
                 }
-                Box("Side fascia",dark,sign*5.13f,.38f,0,.08f,.8f,20);
-                Box("Edge light",blue,sign*5.06f,.751f,0,.02f,.025f,20);
+                Box("Side fascia",dark,sign*(SideX+.05f),ScreenY,SideCentre,.08f,.94f,FarZ-RearZ);
                 for(int n=-4;n<=4;n++){
                     Box("Bay",dark,sign*10.1f,4.92f,n*2.4f,.21f,2.32f,2.17f);
                     Box("Bay light",blue,sign*9.98f,3.84f,n*2.4f,.01f,.048f,2.13f);
@@ -135,14 +134,18 @@ namespace FeatherLine
             // A reverse-angle replay sees the near end, beyond the baseline camera.
             Box("Rear wall",dark,0,5.4f,-15.6f,24,12,.22f);
             for(int row=0;row<6;row++){
-                float y=1.28f+.47f*row,z=-11.9f-.50f*row;
-                Box("Terrace",dark,0,y-.19f,z-.1f,21,.42f,.56f);
+                float y=1.28f+StandRise*row,z=-11.4f-StandRun*row;
+                Box("Terrace",dark,0,y-StandRise*.5f,z+.05f,21,StandRise,StandRun);
                 for(int i=-18;i<=18;i++)if(i%8!=0)Crowd(new Vector3(.55f*i,y,z));
             }
-            Box("Rear fascia",dark,0,.48f,-10.64f,21,.96f,.22f);
-            for(int i=-4;i<=4;i++)
-                Board(transform,i*2.16f,.48f,-10.51f,2.14f,.84f,180,rearAds[i+4],i==-2);
-            Box("Rear guide",blue,0,4.65f,-14.96f,21,.04f,.08f);
+            foreach(float end in new[]{RearZ,FarZ}){
+                Box("End fascia",dark,0,ScreenY,end+Mathf.Sign(end)*.05f,2*SideX+.18f,.94f,.08f);
+                foreach(int side in new[]{-1,1})
+                    Box("Corner seam",dark,side*SideX,ScreenY,end,Seam,.94f,Seam);
+            }
+            for(int i=-2;i<=2;i++)
+                Board(transform,i*EndPitch,ScreenY,RearZ,EndPitch-Seam,ScreenH,180,rearAds[i+2],i==-2);
+            Box("Rear guide",blue,0,4.65f,-15.43f,21,.04f,.08f);
             foreach(var group in seating){
                 var mesh=new Mesh{indexFormat=IndexFormat.UInt32};
                 mesh.CombineMeshes(group.Value.ToArray());

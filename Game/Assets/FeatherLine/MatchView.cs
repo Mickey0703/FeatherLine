@@ -16,7 +16,7 @@ namespace FeatherLine
         {
             Transform root=Joint(rig,"End "+(swapped?"A":"B"));
             for(int i=-2;i<=2;i++)
-                Board(root,i*2.1f,.49f,9.45f,2.075f,.94f,0,farAds[i+2],i==2);
+                Board(root,i*EndPitch,ScreenY,FarZ,EndPitch-Seam,ScreenH,0,farAds[i+2],i==2);
             return root;
         }
         void SetupMatch()
@@ -48,7 +48,11 @@ namespace FeatherLine
             if(umpire)umpire.Stop();announced=DelayCall.None;
             pointDuel=chartMatch=reviewMatch=null;
             reviewed=timedShot=null;lastSpeed=chart=0;
-            duel=new Singles(true,seed,discipline,playFront){AwayStyle=OpponentStyle,Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
+            basePlan=closePlan=0;
+            duel=new Singles(true,seed,discipline){NearReport=watching && touring?Scouting.Tour(nearId):null,
+                FarReport=touring?Scouting.Tour(farId):campusPlay?Scouting.School(fixtureRival):null,
+                AwayStyle=OpponentStyle,Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
+            LiveDifficulty();
         }
         void Rematch(int seed)
         {
@@ -128,6 +132,7 @@ namespace FeatherLine
                 if(Input.GetKeyDown(KeyCode.Return) && duel.BreakSeconds>0)duel.SkipBreak();
                 UpdateRally(Math.Min(.05,Time.unscaledDeltaTime)*watchSpeed,0,0,false);return;
             }
+            if(duel.BreakSeconds>0)ChangePlan();
             if(Input.GetKeyDown(KeyCode.H))assists=!assists;
             if(Input.GetKeyDown(KeyCode.Return)){
                 if(duel.State==RallyState.Serve)Hit(Shot.Clear);
@@ -135,8 +140,7 @@ namespace FeatherLine
                 else if(duel.State!=RallyState.Play){duel.Continue();Present(true);return;}
             }
             if(duel.Serving && Input.GetKeyDown(KeyCode.Space))duel.ConfirmServer(true);
-            ReadCall();
-            ReadStroke();
+            if(duel.BreakSeconds==0){ReadCall();ReadStroke();}
             if(Input.GetKeyDown(KeyCode.Space) && duel.State==RallyState.Play)practice.Leap();
             float h=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
             float f=(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0);
@@ -146,7 +150,7 @@ namespace FeatherLine
         }
         void UpdateRally(double dt,float h,float f,bool sprint)
         {
-            if(!watching && duel.AdvanceClock(Time.unscaledDeltaTime)){
+            if(!watching && !InLesson && duel.AdvanceClock(Time.unscaledDeltaTime)){
                 Scored();lag=0;Present(true);return;
             }
             lag+=dt;
@@ -163,6 +167,7 @@ namespace FeatherLine
                     }
                 }
                 if(state==RallyState.Play && duel.State!=RallyState.Play){
+                    if(InLesson){lag=0;break;}
                     Scored();if(duel.Show!=Segment.Live){lag=0;break;}
                 }
                 if(duel.State==RallyState.Serve && state!=RallyState.Serve)snap=true;

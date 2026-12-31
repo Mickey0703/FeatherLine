@@ -28,7 +28,11 @@ namespace FeatherLine {
         if(visible)shade.sizeDelta=new Vector2(Mathf.Max(860,canvasW*.67f)*unit,0);
     }
     List<Graphic> spareItems=new List<Graphic>();
-    float slideStart;
+    Page outgoingMenu;
+    float menuBlend,menuBlendVelocity,slideTime;
+    int pressedRow=-1;
+    bool pressedInside;
+    void CancelPress(){pressedRow=-1;pressedInside=false;}
     bool sliding;
     int heldRow;
     float repeatAt;
@@ -40,16 +44,21 @@ namespace FeatherLine {
         return go.GetComponent<CanvasGroup>();
     }
     void BeginSlide(Page next){
-        heldRow=0;
+        heldRow=0;CancelPress();
         if(currentPage==null)return;
-        EndSlide();
+        bool reversing=sliding && outgoingMenu==next && !quiet;
+        if(!reversing)EndSlide();
         if(next==page || quiet || verify && !pairsCheck || next==Page.Play || page==Page.Play || itemCount==0)return;
         if(previousPage==null)previousPage=PageLayer();
         var old=previousPage;previousPage=currentPage;currentPage=old;
         currentPage.gameObject.SetActive(true);
         currentPage.transform.SetAsLastSibling();
         var pool=items;items=spareItems;spareItems=pool;
-        slideStart=NowUI;sliding=true;
+        outgoingMenu=page;
+        menuBlend=reversing?1-menuBlend:0;
+        menuBlendVelocity=reversing?-menuBlendVelocity:0;
+        slideTime=NowUI;sliding=true;
+        currentPage.alpha=menuBlend;previousPage.alpha=1-menuBlend;
     }
     void EndSlide(){
         if(!sliding)return;
@@ -60,10 +69,10 @@ namespace FeatherLine {
     }
     void DrawSlide(){
         if(!sliding)return;
-        float t=(NowUI-slideStart)/.27f;
-        if(t>=1 || quiet){EndSlide();return;}
-        float blend=Mathf.SmoothStep(0,1,t);
-        previousPage.alpha=1-blend;currentPage.alpha=blend;
+        float now=NowUI,dt=Mathf.Clamp(now-slideTime,0,.06f);slideTime=now;
+        menuBlend=Mathf.Clamp01(Mathf.SmoothDamp(menuBlend,1,ref menuBlendVelocity,.073f,Mathf.Infinity,dt));
+        if(menuBlend>.995f || quiet){EndSlide();return;}
+        previousPage.alpha=1-menuBlend;currentPage.alpha=menuBlend;
     }
     int MenuStep(){
         int sign=(Input.GetKey(KeyCode.DownArrow)?1:0)-(Input.GetKey(KeyCode.UpArrow)?1:0);

@@ -1,5 +1,21 @@
 # 试玩验收记录
 
+## v1.3 开发版
+
+- Windows 开发版 `--room-ui-check` 检查 16 组单打与 256 组双打球衣，蓝红对绿紫案例检查四个座位与模型着色。使用本地模拟房间。`--pair-view-check` 检查前后看台与倒计时。日志见 Builds/Seats130-room-ui.log 和 Builds/Seats130-pair-view.log。
+
+- 项目精简后，快速比赛仅显示单打与双打。DisciplineChecks 验证两个项目完整比赛和旧活动编号兼容。Windows 开发版检查训练入口与双打教练机位。历史版本的五项目记录仅用于追溯。
+- 比赛主比分牌使用 D-DIN Bold，统计页与其他比赛数据使用 Montserrat 550。Windows 开发版 1600 × 1000 通过 --font-check、--score-ui-check 和 --room-ui-check。检查了两位比分、388 km/h、倒计时、房间码和四人房快捷键。记录见 Builds/Type130-*.log。
+
+- `Tests/Focused/Practice130.cs` 检查来球、站位、体力、发球权、原比赛录像与比分隔离，以及四项训练的双向喂球和结束条件。
+- `--practice-check --local-events` 在 Windows 开发版用本地模拟数据检查新年彩蛋进出、训练中心、双打练习、发球机入口、教练复盘及返回正式回放。记录在 `Builds/Practice130.log`。不操作线上档期或奖励。
+
+- Windows 场馆画面检查通过，记录在 `Builds/Fascia130.log`。查看 `Builds/Dev130/PairServe.png` 可对照上方横屏与场边广告。
+- `Tests/Focused/Sync130.cs` 通过。单进程模拟一名房主和三名客机，使用真实差量编解码与脚本化落点。三个双打项目各跑两场三局比赛，检查比分、发接顺序、触球、接球、复赛投票和过期快照。另检查关键分触发与三种选点策略。
+- `--table-check` 使用本地三条星型链路的帧封装和差量还原，注入乱序和重复帧。验证局间、赛后统计连续 12 帧内各只构建一次，并截图查看双人跑位复盘。Windows 1600 × 1000，`Builds/TableLayout130.log` 记录首次局间 2.55 ms、赛后 3.63 ms，计时范围为 PaintUI 和 Canvas.ForceUpdateCanvases，非整帧时间。此前同机分步优化日志为 Table130.log 和 TableWarm130.log。
+- `Sync130.cs` 增加换拍停步、旧挥拍与喊球隔离、双人跑位时间一致性检查，三个项目通过。
+- 待实测：四台设备跨网完成比赛和复赛，记录每条链路延迟与积压，比较直连、中继及切换期间的操作响应。
+
 ## v1.1 正式版
 
 - 双打取消开发阶段的额外减速。Windows 正式包运行 `--doubles-check`，男双、女双、混双两种位置与单打均采用原来的 0.85 时间系数。单打发球视野为 61°，双打机位保持不变。

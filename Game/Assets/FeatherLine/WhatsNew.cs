@@ -5,10 +5,10 @@ namespace FeatherLine {
     public sealed partial class CourtView {
         // Update these four highlights with the release. Bundled copy also works offline.
         static readonly (string title,string detail,string keys)[] highlights={
-            ("双打抢球","回合中先触球者完成回球。接发球仍须遵守顺序。","F 我来    E 你接"),
-            ("双打视角","放大球场，平滑跟随高远球，改善移动和挥拍的连贯性。","Tab 切换视角"),
-            ("联机语音","房间与场上常驻语音按键提示，房间码分为两组显示。","T 开关麦克风"),
-            ("球场细节","更新发球准备倒计时和场地广告牌，最后五秒以橙色提示。","发球准备")
+            ("四人联机","各条连接独立调整同步频率，减轻高延迟线路的积压。","好友对战"),
+            ("训练中心","练习局点防守、拉吊与双打轮转。回放时可重练来球或整分。","R / Shift + R"),
+            ("战术与复盘","查看对手档案，局间调整选点，赛后分析两人站位与分工。","Q / E    C 教练"),
+            ("限时活动","首页可查看当期活动，完成挑战领取称号，探索节日彩蛋。","活动与彩蛋")
         };
         bool newsOpen;
         float newsAt;

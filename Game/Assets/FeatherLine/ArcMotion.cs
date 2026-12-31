@@ -23,8 +23,10 @@ namespace FeatherLine
             return Cubic((lo+hi)*.5f,b,d);
         }
         float Focus(int i){
+            if(quiet || instantKeys)return focusTo[i];
+            if(i==pressedRow && pressedInside)return 1;
             float dt=NowUI-focusAt[i];
-            float u=focusTo[i]>0?Response(dt/.29f,.32f,.72f,0,1):Response(dt/.16f);
+            float u=focusTo[i]>0?Response(dt/.18f,.24f,.76f,.26f,1):Response(dt/.16f);
             return Mathf.Lerp(focusFrom[i],focusTo[i],u);
         }
         void Retarget(){
@@ -65,10 +67,11 @@ namespace FeatherLine
                 Fill(x,y+6,3,h-12,Alpha(Wire,f*enter));
             }
             int symbol=guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):homeOptions[i].icon;
-            float offset=quiet?0:12*f;
+            if(pressedInside && pressedRow==i)Fill(x+3,y,w-3,h,new Color32(179,214,242,29));
+            float offset=quiet?0:10*f;
             Art(marks[symbol],x+19+offset,y+(h-26)/2,26,26,Alpha(Color.Lerp(Frost,Wire,f),enter));
             string name=guide?"返回":touring && i==4?"返回巡回赛":campusPlay && i==4?"返回周历":page==Page.Home?homeOptions[i].label:pauseOptions[i];
-            Type(x+73+offset,y,285,h,name,24+Mathf.RoundToInt(f*3),menuFont,Alpha(ink,enter),TextAnchor.MiddleLeft);
+            Type(x+73+offset,y,285,h,name,25+Mathf.RoundToInt(f*2),menuFont,Alpha(ink,enter),TextAnchor.MiddleLeft);
             if(f>0)Type(x+w-48,y-2,36,h,"›",30,ui,Alpha(Ivory,f*enter));
         }
         System.Collections.IEnumerator ArcPreview(){

@@ -60,10 +60,10 @@ namespace FeatherLine
             var wall=Surface(0x081518);
             var beam=Surface(0x14292A);
             var strip=Ink(0x64887C);
-            Box("Back wall",wall,0,6.3f,12,32,16,.24f);
-            Box("Roof",wall,0,12,1,30,.1f,30).GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            Box("Back wall",wall,0,6.3f,15.65f,32,16,.24f);
+            Box("Roof",wall,0,12,0,30,.1f,32).GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             foreach(int d in new[]{-1,1}){
-                Box("Side wall",wall,d*11,6,0,.4f,15,25);
+                Box("Side wall",wall,d*11,6,0,.4f,15,32);
                 for(int n=-4;n<=4;n++){
                     Box("Column",beam,d*10.62f,5,n*2.6f,.37f,11,.2f);
                     Box("Light",strip,d*10.4f,4,n*2.6f,.08f,.05f,2.46f);

@@ -11,10 +11,15 @@ namespace FeatherLine
                 Partner!=null && Partner.Phase==Stage.Returning?Partner:RivalPartner??B;}}
             public double Time;
             public int Rally;
+            internal byte hitter,receiver,serviceOrder;
         }
         public sealed class Point {
             internal Frame[] frames;
             public int game,a,b,level,shots;
+            internal int gamesA,gamesB;
+            internal bool swapped;
+            public double overlap,sideBySide,frontBack,observed;
+            public int playerHits,partnerHits;
             public bool won,wrong,highlight;
             public int peak;
             public Finish finish;
@@ -29,10 +34,13 @@ namespace FeatherLine
         int ticks;
         public Point Get(int i){return points[i];}
         public readonly double[,] PositionTime=new double[2,20];
-        void AddTime(int side,Practice p,double seconds){
+        // Local pair, in each player's court coordinates. No additional wire payload.
+        public readonly double[,] PairTime=new double[2,20];
+        void AddTime(int side,Practice p,double seconds,int member=-1){
             int column=Math.Max(0,Math.Min(3,(int)((p.X/(2*p.Width)+.5)*4)));
             int row=Math.Max(0,Math.Min(4,(int)(-p.Z/6.7*5)));
             PositionTime[side,row*4+column]+=seconds;
+            if(member>=0)PairTime[member,row*4+column]+=seconds;
         }
         public int Selected {get;private set;}
         public int Total {get{return points.Count;}}
@@ -81,7 +89,41 @@ namespace FeatherLine
             if(!strike && ++ticks%4!=0)return;
             tape.Add(new Frame{A=game.Home.Snapshot(),B=game.Away.Snapshot(),
                 Partner=game.Doubles?game.Partner.Snapshot():null,RivalPartner=game.Doubles?game.RivalPartner.Snapshot():null,
-                Time=ticks*Practice.Tick,Rally=game.Rally});
+                hitter=(byte)game.Seat(game.Hitter),receiver=(byte)game.Seat(game.Defender),
+                serviceOrder=game.ServiceOrder,Time=ticks*Practice.Tick,Rally=game.Rally});
+        }
+        internal Frame RestartFrame(double seconds,bool whole){
+            if(whole)return last[0];
+            int i=IndexAt(seconds);
+            // Start at the contact that produced the incoming shuttle, even if
+            // playback has already advanced into our reply or the landing tail.
+            while(i>0 && last[i].hitter<2)i--;
+            if(i==0 && last[0].hitter<2){
+                int next=Array.FindIndex(last,f=>f.hitter>=2);
+                if(next>=0)i=next;
+            }
+            while(i>0 && last[i-1].Rally==last[i].Rally)i--;
+            return last[i];
+        }
+        public bool MetObjective(int lesson){
+            if(Total==0)return false;
+            if(lesson<=1)return Current.won;
+            bool deep=false,attack=false,defended=false;
+            int rally=-1;
+            foreach(var frame in last){
+                if(frame.hitter>1 || frame.Rally==rally)continue;
+                rally=frame.Rally;
+                var p=frame.hitter==0?frame.A:frame.Partner;
+                if(p.Path==null || p.Path.Result!=Verdict.In)continue;
+                double z=p.Path.Last.P.Z;
+                if(lesson==2){
+                    if(deep && p.Stroke==Shot.Drop && z<2.4)return true;
+                    deep=p.Stroke==Shot.Clear && z>=5.3;
+                }
+                if(lesson==3 && frame.Rally==3 && Math.Abs(frame.A.X-frame.Partner.X)>1.45)defended=true;
+                if(lesson==4 && p.Stroke==Shot.Smash && p.Z< -3.1 && Math.Abs(frame.A.Z-frame.Partner.Z)>1.45)attack=true;
+            }
+            return Current.won && (lesson==3?defended:attack);
         }
         public Frame At(double seconds){return last[IndexAt(seconds)];}
         int IndexAt(double seconds){
@@ -144,7 +186,7 @@ namespace FeatherLine
             var path=attacker.Path;
             double wide=Math.Abs(path.Last.P.X)-game.Width;
             double deep=path.Last.P.Z-Flight.End;
-            string who=game.LastA?"玩家":"电脑";
+            string who=game.Doubles?(game.LastA?"我方":"对方"):game.LastA?"玩家":"电脑";
             if(reason==Finish.Net) Explanation=who+"下网，触网点低于网带 "+(-path.Clearance*100).ToString("F0")+" 厘米";
             else if(reason==Finish.Out){
                 double mm=Math.Max(wide,deep)*1000;
@@ -173,8 +215,8 @@ namespace FeatherLine
             }
             for(int i=1;i<last.Length;i++){
                 double dt=Math.Max(0,last[i].Time-last[i-1].Time);
-                AddTime(0,last[i-1].A,dt);AddTime(1,last[i-1].B,dt);
-                if(game.Doubles){AddTime(0,last[i-1].Partner,dt);AddTime(1,last[i-1].RivalPartner,dt);}
+                AddTime(0,last[i-1].A,dt,game.Doubles?0:-1);AddTime(1,last[i-1].B,dt);
+                if(game.Doubles){AddTime(0,last[i-1].Partner,dt,1);AddTime(1,last[i-1].RivalPartner,dt);}
             }
             bool missedEasy=defender.HadWindow && !defender.Commanded && defender.Energy>25 &&
                 attacker.Stroke!=Shot.Smash && !wrong;
@@ -183,6 +225,26 @@ namespace FeatherLine
             points.Add(new Point{frames=last,finish=reason,hitterA=game.LastA,landing=path.Last.P,peak=peak,highlight=highlight,game=game.Number,a=game.Score.A,b=game.Score.B,level=level,
                 shots=game.Rally,won=game.WonA,wrong=wrong,reason=Explanation,drill=drill});
             Selected=Total-1;
+            var point=Current;
+            point.gamesA=game.Score.GamesA;point.gamesB=game.Score.GamesB;point.swapped=game.Score.Swapped;
+            if(game.Doubles){
+                int prior=0;
+                for(int i=0;i<last.Length;i++){
+                    var frame=last[i];
+                    if(frame.Rally!=prior){
+                        if(frame.hitter==0)point.playerHits++;
+                        if(frame.hitter==1)point.partnerHits++;
+                        prior=frame.Rally;
+                    }
+                    if(i==0)continue;
+                    double dt=Math.Max(0,frame.Time-last[i-1].Time);
+                    double dx=Math.Abs(frame.A.X-frame.Partner.X),dz=Math.Abs(frame.A.Z-frame.Partner.Z);
+                    point.observed+=dt;
+                    if(dx<1.15 && dz<1.35)point.overlap+=dt;
+                    else if(dz>=1.5)point.frontBack+=dt;
+                    else point.sideBySide+=dt;
+                }
+            }
         }
     }
 }

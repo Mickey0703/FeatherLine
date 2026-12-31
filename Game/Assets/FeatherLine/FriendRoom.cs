@@ -17,6 +17,16 @@ namespace FeatherLine {
         int adapter;
         bool backgroundBefore,holdInput,peerSeen;
         float exitUntil,nextPacket,lastGuestInput;
+        readonly float[] lastSeatInput=new float[4],nextSeatState=new float[4];
+        float ReplaySilence(){
+            if(!Pairs)return NowUI-lastGuestInput;
+            float longest=0;
+            for(int i=1;i<4;i++){
+                float gap=NowUI-lastSeatInput[i];
+                if(gap<6)longest=Mathf.Max(longest,gap);
+            }
+            return longest;
+        }
         Shot? guestShot,pendingStroke;
         Practice predictedHit;
         Flight previewSource;
@@ -41,7 +51,7 @@ namespace FeatherLine {
             predictedHit.X=practice.X;predictedHit.Z=practice.Z;predictedHit.Height=practice.Height;
         }
         int strokeSequence,jumpSequence;
-        double pendingJump,remotePoseAge;
+        double pendingJump,remotePoseAge,lastFlightSample;
         Vector2 pendingAim,lastDirection;
         bool lastSprint,lastHold;
         float nextProbe,nextEdge;
@@ -64,7 +74,7 @@ namespace FeatherLine {
             ClearScene();pendingFilm=0;viewing=highlightOnly=false;
             CloseLink();
             ClearFriend();
-            predictedHit=null;previewSource=null;link=null;discipline=Discipline.Standard;playFront=false;registeredCard=false;pendingCall=0;typingCode=false;guestShot=null;exitUntil=0;paused=false;
+            predictedHit=null;previewSource=null;link=null;discipline=Discipline.Standard;registeredCard=false;pendingCall=0;typingCode=false;guestShot=null;exitUntil=0;paused=false;
             Application.runInBackground=backgroundBefore;
             roomNote=reason;
             DressForPlay();
@@ -78,7 +88,7 @@ namespace FeatherLine {
             try{if(closing is RoomRelay room)room.ReleasePeer();}
             finally{closing?.Dispose();}
         }
-        void OnDestroy(){if(!shuttingDown)CloseLink();if(lineMaterial!=null)Destroy(lineMaterial);}
+        void OnDestroy(){ClearLive(false);if(!shuttingDown)CloseLink();if(lineMaterial!=null)Destroy(lineMaterial);}
         Rect RoomRow(int i){
             if(Squad!=null)return new Rect(canvasW/2-310,canvasH/2+8+i*41,620,37);
             if(link==null && !typingCode && !localRoom)return new Rect(canvasW/2-310,canvasH/2-119+i*53,620,48);
@@ -176,8 +186,9 @@ namespace FeatherLine {
                         if(probeRoom)Debug.Log("ROOM_PATH "+(link is RoomRelay rv && rv.P2P?"P2P":ViaRelay?"relay":"LAN"));
                         if(Squad!=null)LoadTeam();
                         Begin(true);duel.FriendMatch(1);nextPacket=nextProbe=nextEdge=0;peerSeen=false;
+                        for(int i=1;i<4;i++){lastSeatInput[i]=NowUI;nextSeatState[i]=0;}
                         pendingStroke=null;jumpSequence=0;lastDirection=Vector2.zero;lastSprint=lastHold=false;
-                        if(Pairs){DressTeam();ClearTalkers();}else SendCard();
+                        if(Pairs){DressTeam();ClearTalkers();}else{requestedKit=Look.kit;SendCard();}
                         StartRoomVoice();
                         if(link.Host)SendState();
                         return;
@@ -196,7 +207,7 @@ namespace FeatherLine {
                             if(c=='\b' && digits.Length>0)digits=digits.Substring(0,digits.Length-1);
                         }
                     }
-                    int n=link==null?(typingCode?3:localRoom?4:6):Squad!=null?(link.Host?5:4):link.Host?2:1;
+                    int n=link==null?(typingCode?3:localRoom?4:6):Squad!=null?4:link.Host?2:1;
                     selected=(selected+n+MenuStep())%n;
                     Vector3 p=Input.mousePosition;
                     bool click=Input.GetMouseButtonDown(0);
@@ -226,7 +237,8 @@ namespace FeatherLine {
             var previous=practice.Path;
             bool urgent=false;
             byte[] packet;bool received=false;
-            double oldX=practice.X,oldZ=practice.Z;
+            double oldX=practice.X,oldZ=practice.Z,priorFlightTime=practice.Time;
+            bool priorReady=duel.ReadyAway;
             while((packet=link.Receive())!=null){
                 if(ReceiveVoice(packet))continue;
                 if(!Pairs && packet.Length==9 && packet[0]==4){ReceiveCard(packet);continue;}
@@ -238,11 +250,19 @@ namespace FeatherLine {
                         if(packet.Length!=52 || packet[0]<1 || packet[0]>3)continue;
                         var body=new byte[51];Buffer.BlockCopy(packet,1,body,0,51);
                         duel.AcceptControls(body,packet[0]);
+                        lastSeatInput[packet[0]]=NowUI;
                         urgent|=body[22]!=0 || body[24]!=255 || body[50]!=0;
                     }else duel.AcceptControls(packet);
                     lastGuestInput=NowUI;
                 }
-                else duel.Mirror(packet);
+                else {
+                    int previousRound=duel.Round;
+                    duel.Mirror(packet);
+                    if(previousRound!=duel.Round){
+                        basePlan=closePlan=0;pendingStroke=guestShot=null;
+                        jumpSequence=pendingCall=0;remotePoseAge=lag=0;ResetAim();
+                    }
+                }
             }
             if(!Pairs && !kitConfirmed && kitAttempts<8 && NowUI>=retryKitAt)SendCard();
             if(!peerSeen){
@@ -265,7 +285,7 @@ namespace FeatherLine {
                 }
                 // Guest sends inputs every 80 ms even during replay. If its main
                 // thread stalls, hold the wipe while WebRTC attempts relay recovery.
-                float silence=NowUI-lastGuestInput;
+                float silence=ReplaySilence();
                 bool holdReplay=host && duel.Show==Segment.Replay && duel.PointSettled &&
                     silence>.5f && silence<6f && !Input.GetKeyDown(KeyCode.Space) && !Input.GetKeyDown(KeyCode.Return);
                 DirectShow(host && !holdReplay);
@@ -286,6 +306,7 @@ namespace FeatherLine {
                 Present(true);return;
             }
             CycleStats();
+            if(duel.BreakSeconds>0)ChangePlan();
             if(duel.State==RallyState.Final && !duel.ReadyHome && !probeRoom && FilmInput()){
                 if(NowUI>=nextPacket){
                     if(host)SendState();else link.Send(duel.Controls(0,0,false,false,false,null,0,0));
@@ -324,7 +345,11 @@ namespace FeatherLine {
                     sprint=false;aim=new Vector2(1.25f,2.15f);if(NowUI>=nextPacket)guestShot=Shot.Drop;
                 }
             }
-            float cadence=Pairs && (duel.State==RallyState.Play || duel.State==RallyState.Serve)?1f/60:ViaRelay?(duel.State==RallyState.Play || duel.State==RallyState.Serve?1f/30:.12f):1f/60;
+            bool activePoint=duel.State==RallyState.Play || duel.State==RallyState.Serve;
+            // End-of-game tables and heat maps are immutable. Send a heartbeat once
+            // settled, while preserving immediate transitions, votes and replay events.
+            bool table=Pairs && (duel.BreakSeconds>0 || duel.State==RallyState.Final) && duel.PointSettled && duel.Timer>.85;
+            float cadence=table?.15f:Pairs?(activePoint?1f/60:1f/30):ViaRelay?(activePoint?1f/30:.12f):1f/60;
             // Send key edges promptly. Tiny analog changes use the normal cadence.
             var direction=new Vector2(Mathf.Round(h),Mathf.Round(v));
             bool changed=(duel.State==RallyState.Play || duel.State==RallyState.Serve) && NowUI>=nextEdge &&
@@ -334,6 +359,10 @@ namespace FeatherLine {
                 nextEdge=NowUI+1f/60;
             }
             if(host){
+                if(Pairs)for(int i=1;i<4;i++){
+                    float limit=Mathf.Clamp(.24f+.0015f*Squad.RoundTrip(i),.32f,.8f);
+                    if(NowUI-lastSeatInput[i]>limit)duel.StopMovement(i);
+                }
                 if(probeRoom && duel.Points>0)dt=.18;
                 if(jump){if(duel.Serving)duel.ConfirmServer(true);else practice.Leap();}
                 if(duel.ReadyHome && duel.ReadyAway){
@@ -344,9 +373,11 @@ namespace FeatherLine {
                 }
                 if(before==RallyState.Serve && duel.State==RallyState.Play)speaker.PlayOneShot(launch,.72f);
                 UpdateRally(dt,h,v,sprint);
-                if(urgent || previous!=practice.Path || before!=duel.State || changed || jump || NowUI>=nextPacket){
+                bool transition=priorReady!=duel.ReadyAway || before!=duel.State || previous!=practice.Path;
+                if(urgent || enter || transition || changed || jump || NowUI>=nextPacket){
                     duel.SyncChances=Pairs || gotKit;
-                    int bytes=SendState();nextPacket=NowUI+cadence;
+                    bool edge=urgent || transition || changed || jump || enter;
+                    int bytes=SendState(edge);nextPacket=NowUI+cadence;
                     if(probeRoom && previous!=practice.Path && practice.Path!=null && duel.Points==0)
                         Debug.Log("FLIGHT_BYTES "+bytes+" samples="+practice.Path.Path.Count);
                 }
@@ -362,7 +393,7 @@ namespace FeatherLine {
                     if(duel.FastPeer && jump && duel.State==RallyState.Play && practice.Jump>.72){
                         pendingJump=0;jumpSequence=duel.InputSequence;
                     }
-                    guestShot=null;nextPacket=NowUI+(Pairs?.075f:cadence);
+                    guestShot=null;nextPacket=NowUI+(table?cadence:Pairs?(direction!=Vector2.zero || holdInput?.04f:.075f):cadence);
                 }
                 // Preview the local windup until the host acknowledges this input.
                 // Contact, flight, stamina and score are always reconciled to the host.
@@ -376,8 +407,19 @@ namespace FeatherLine {
                     if(before==RallyState.Play && Math.Abs(oldX-practice.X)+Math.Abs(oldZ-practice.Z)<.8){
                         practice.X+=(oldX-practice.X)*.67;practice.Z+=(oldZ-practice.Z)*.67;
                     }
+                    // Move also advances the shuttle clock. Reconcile jitter on the same
+                    // flight only, never carry predicted time through a change of striker.
+                    double hostTime=practice.Time;
                     lag+=dt;
                     while(lag>=Practice.Tick){practice.Move(h,v,sprint);lag-=Practice.Tick;}
+                    if(Pairs){
+                        if(received)lastFlightSample=hostTime;
+                        if(previous==practice.Path && received){
+                            double drift=priorFlightTime-hostTime;
+                            if(Math.Abs(drift)<.075)practice.Time=hostTime+dt+.68*drift;
+                        }
+                        practice.Time=Math.Min(practice.Time,lastFlightSample+.075);
+                    }
                 }
                 else if(!received && duel.State!=RallyState.Serve){
                     // Interpolate visual clocks only. State changes always come from the host.

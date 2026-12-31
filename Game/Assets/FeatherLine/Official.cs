@@ -21,7 +21,7 @@ namespace FeatherLine {
         head.localPosition=new Vector3(0,.623f,.025f);
         head.localRotation=Quaternion.Euler(4,8,0);
         var rig=new HeadRig(head,body,Portrait("Complexion",0));
-        rig.Shape("LIN",false,8);rig.Fit();
+        rig.Shape("LIN",8);rig.Fit();
         void Link(Transform root,string name,Material m,Vector3 a,Vector3 b,float w,float depth){
             var p=Part(root,name,m,0,0,0,w,(b-a).magnitude+w*.61f,depth);
             p.localPosition=(a+b)/2;p.localRotation=Quaternion.FromToRotation(Vector3.up,b-a);

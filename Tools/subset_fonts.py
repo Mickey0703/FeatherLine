@@ -57,9 +57,12 @@ for name,weight in [('CourtSC',450),('CourtMenu',550),('CourtDisplay',780)]:
 # The LED shader samples four columns of 256 x 128 cells, top row first.
 atlas=Image.new('L',(1024,1024))
 draw=ImageDraw.Draw(atlas)
-digits=ImageFont.truetype(str(base/'Resources/Type/D-DIN-Bold.ttf'),72)
+digits=ImageFont.truetype(str(base/'Resources/Type/CourtLatin.ttf'),68)
+caption=ImageFont.truetype(str(base/'Resources/Type/BarlowSemiCondensed-Bold.ttf'),31)
+second=ImageFont.truetype(str(base/'Resources/Type/BarlowSemiCondensed-Bold.ttf'),25)
 for seconds in range(26):
- text=str(seconds)
- l,t,r,b=draw.textbbox((0,0),text,font=digits)
- draw.text((seconds%4*256+128-(l+r)//2,seconds//4*128+64-(t+b)//2),text,font=digits,fill=255)
+ x,y=seconds%4*256,seconds//4*128
+ for label,cx,cy,font in [('READY',70,45,caption),('TO SERVE',70,76,second),(str(seconds),197,60,digits)]:
+  l,t,r,b=draw.textbbox((0,0),label,font=font)
+  draw.text((x+cx-(l+r)//2,y+cy-(t+b)//2),label,font=font,fill=255)
 atlas.save(base/'Resources/ServiceDigits.png')

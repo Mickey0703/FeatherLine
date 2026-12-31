@@ -36,7 +36,8 @@ namespace FeatherLine
         public double ReadyTime=1.4;
         double buffer,prepare,changeAt;
         public double PowerFactor=1,CostFactor=1,MovementFactor=1;
-        double power=1,pace=1,acceleration=1,cost=1,lift=1;
+        // The feeder, career and friend singles share the quick singles base.
+        double power=1.12,pace=1.06,acceleration=.97,cost=1.12,lift=1.09;
         internal void Tune(double power,double pace,double acceleration,double cost,double lift){
             this.power=power;this.pace=pace;this.acceleration=acceleration;this.cost=cost;this.lift=lift;
         }

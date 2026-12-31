@@ -34,7 +34,10 @@ namespace FeatherLine {
             return data.ToArray();
         }
         readonly int[] ack=new int[4];
-        void PairControls(BinaryReader r,int seat){
+        public void StopMovement(int seat){
+            moveX[seat]=moveZ[seat]=0;running[seat]=false;
+        }
+        void PairControls(BinaryReader r,int seat,bool movementOnly){
             var p=Member(seat);
             float x=r.ReadSingle(),z=r.ReadSingle();
             Bound(x,1);Bound(z,1);
@@ -46,6 +49,10 @@ namespace FeatherLine {
             int seq=r.ReadInt32(),call=r.ReadByte();
             if(seq<=ack[seat])return;
             ack[seat]=seq;
+            if(movementOnly){
+                moveX[seat]=x;moveZ[seat]=z;running[seat]=sprint;
+                return;
+            }
             if(Toss!=TossPhase.Done){
                 if(shot>=4 && shot<=7)Choose(seat<2,(TossChoice)(shot-4));
                 return;
@@ -66,8 +73,14 @@ namespace FeatherLine {
         }
         public void AcceptControls(byte[] msg,int seat=2){
             var r=new BinaryReader(new MemoryStream(msg));
-            if(r.ReadInt32()!=Round || r.ReadInt32()!=Points || r.ReadInt32()!=Rally || r.ReadByte()!=(byte)State)return;
-            if(Doubles){PairControls(r,seat);return;}
+            if(r.ReadInt32()!=Round || r.ReadInt32()!=Points)return;
+            int rally=r.ReadInt32();
+            if(r.ReadByte()!=(byte)State)return;
+            // A movement release in transit should survive the other side's hit.
+            // Never transfer a swing, leap, call or vote to the next flight.
+            bool previous=Doubles && State==RallyState.Play && rally==Rally-1;
+            if(rally!=Rally && !previous)return;
+            if(Doubles){PairControls(r,seat,previous);return;}
             RemoteX=Bound(r.ReadSingle(),1);RemoteZ=Bound(r.ReadSingle(),1);RemoteSprint=r.ReadBoolean();
             if(r.ReadBoolean()){if(State==RallyState.Play)Away.Leap();else ConfirmServer(false);}
             if(r.ReadBoolean())Away.Hold();
@@ -195,6 +208,7 @@ namespace FeatherLine {
         public void Mirror(byte[] msg){
             var r=new BinaryReader(new MemoryStream(msg));
             int round=r.ReadInt32();
+            if(round<Round)return;
             int previousPoints=round==Round?Points:0;
             if(round!=Round){Film=new RallyFilm();GameStats=new MatchStats();AllStats=new MatchStats();}
             int header=r.ReadByte();

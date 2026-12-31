@@ -37,6 +37,11 @@ namespace FeatherLine {
         foreach(var item in venueScreens){
             if(item.panel<0){item.screen.enabled=!active;continue;}
             if(item.panel==3||item.panel==0)item.screen.enabled=active;
+            if(item.panel==2){
+                var size=item.screen.transform.localScale;
+                size.y=active?size.x*(panels[2].height-8)/(panels[2].width-8):.46f;
+                item.screen.transform.localScale=size;
+            }
             item.screen.sharedMaterial=active?tourPrint[item.panel]:item.original;
         }
         apron.color=EventColor(active?aprons[stop]:0x102C63);
@@ -56,7 +61,7 @@ namespace FeatherLine {
             screen.shadowCastingMode=ShadowCastingMode.Off;
             venueScreens.Add((screen,tourPrint[panel],panel));
         }
-        Sign(transform,0,.49f,9.45f,6.27f,.94f,0);
+        Sign(transform,0,ScreenY,FarZ,3*EndPitch-Seam,ScreenH,0);
         foreach(int side in new[]{-1,1})
             Sign(transform,side*4.62f,3.11f,9.56f,1.46f,3.37f,3);
     }

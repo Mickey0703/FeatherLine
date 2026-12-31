@@ -14,6 +14,8 @@ namespace FeatherLine {
         readonly string[] stun;
         float retryAt,compareAt;
         int slower;
+        float lastProgress,repairAt;
+        int repairedThrough;
         bool waiting,relayOnly;
         public long RawBytes,WireBytes;
         readonly bool trace;
@@ -21,9 +23,12 @@ namespace FeatherLine {
         float nextProbe,started,nextAck;
         int written,read,acknowledged,lastAck;
         readonly Queue<byte[]> pending=new Queue<byte[]>();
+        readonly Queue<byte[]> relayTail=new Queue<byte[]>();
+        bool onDirect;
         readonly Dictionary<int,byte[]> early=new Dictionary<int,byte[]>();
         public bool Direct=>peer!=null && peer.Active;
         public MatchLink Transport=>Direct?(MatchLink)peer:this;
+        internal int InFlight=>written-acknowledged;
         public int Latency=>Transport.Rtt;
         internal int Attempts {get;private set;}
         public StarLink(bool host,int seat,Action<byte[]> send,Action<byte[]> receive,bool test,bool blocked,string[] stun,bool solo=false,bool mappedOnly=false,bool v6=false,bool prefer=true){
@@ -71,10 +76,17 @@ namespace FeatherLine {
             Buffer.BlockCopy(BitConverter.GetBytes(lastAck=read),0,frame,5,4);
             Buffer.BlockCopy(data,0,frame,9,data.Length);
             if(Direct){
+                if(pending.Count==0)lastProgress=UnityEngine.Time.realtimeSinceStartup;
                 pending.Enqueue(frame);
                 peer.Send(frame);
                 if(peer.Failed || pending.Count>=48)Fallback();
-            }else Send(frame);
+            }else{
+                if(!singles && !relayOnly){
+                    if(relayTail.Count==24)relayTail.Dequeue();
+                    relayTail.Enqueue(frame);
+                }
+                Send(frame);
+            }
         }
         void ReceiveFrame(byte[] frame){
             if(frame.Length==10 && frame[0]==6){Acknowledge(BitConverter.ToInt32(frame,1));return;}
@@ -95,7 +107,9 @@ namespace FeatherLine {
         void Acknowledge(int seq){
             if(seq<=acknowledged || seq>written)return;
             acknowledged=seq;
+            lastProgress=UnityEngine.Time.realtimeSinceStartup;
             while(pending.Count!=0 && BitConverter.ToInt32(pending.Peek(),1)<=seq)pending.Dequeue();
+            while(relayTail.Count!=0 && BitConverter.ToInt32(relayTail.Peek(),1)<=seq)relayTail.Dequeue();
         }
         void Restart(bool retry){
             Attempts++;
@@ -103,6 +117,23 @@ namespace FeatherLine {
             peer=new PeerPath(Host,Send,trace,Blocked,mapped,onlyV6,stun,singles);
             if(retry){waiting=true;Send(PeerPath.Frame(PeerPath.Op.Retry));}
             Send(PeerPath.Frame(PeerPath.Op.Hello));
+        }
+        // Rescue a stalled ordered stream without waiting for the entire ICE leg to fail.
+        // Retransmit original sequence numbers only. The receiver deduplicates BEFORE
+        // delta decoding, so an ACK race cannot double-apply a shot or corrupt a baseline.
+        void Rescue(float now){
+            if(singles || !Direct || pending.Count==0 || now<repairAt)return;
+            float grace=Math.Max(.14f,Math.Min(.55f,.085f+.0016f*Math.Max(0,peer.Rtt)));
+            if(now-lastProgress<grace)return;
+            if(now-lastProgress>Math.Max(.48f,2*grace)){Fallback();return;}
+            int budget=4;
+            foreach(var packet in pending){
+                int seq=BitConverter.ToInt32(packet,1);
+                if(seq<=repairedThrough)continue;
+                Send(packet);repairedThrough=seq;
+                if(--budget==0)break;
+            }
+            repairAt=now+.065f;
         }
         public void Tick(float now){
             if(now>=nextProbe){Probe();nextProbe=now+(Direct?2f:.5f);}
@@ -128,10 +159,19 @@ namespace FeatherLine {
                     }else ReceiveFrame(data);
                 }
                 if(peer.Failed || (!peer.Active && now-started>6)){Fallback();return;}
+                // When a faster path opens, bridge the relay tail before the next
+                // delta. Never replay a partial tail or skip a sequence number.
+                if(Direct && !onDirect){
+                    onDirect=true;
+                    if(relayTail.Count>0 && BitConverter.ToInt32(relayTail.Peek(),1)==acknowledged+1)
+                        foreach(var frame in relayTail)peer.Send(frame);
+                    relayTail.Clear();
+                }
+                Rescue(now);
                 if(Direct && lastAck!=read && now>=nextAck){
                     var ack=new byte[10];ack[0]=6;
                     Buffer.BlockCopy(BitConverter.GetBytes(lastAck=read),0,ack,1,4);
-                    peer.Send(ack);nextAck=now+.12f;
+                    peer.Send(ack);nextAck=now+(singles?.12f:.046f);
                 }
             }catch(Exception){Fallback();}
         }
@@ -140,7 +180,7 @@ namespace FeatherLine {
             if(peer==null)return;
             if(trace)UnityEngine.Debug.Log("STAR_RELAY seat="+remote+" cause="+peer.Failure+" replay="+pending.Count);
             Send(PeerPath.Frame(PeerPath.Op.Fallback));
-            waiting=false;slower=0;
+            waiting=false;slower=0;onDirect=false;
             // A short pause bounds signalling traffic; there is no lifetime attempt limit.
             if(Host)retryAt=UnityEngine.Time.realtimeSinceStartup+2f;
             Dispose();

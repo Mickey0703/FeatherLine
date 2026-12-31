@@ -48,7 +48,7 @@ export class Court extends DurableObject {
     this.ctx.acceptWebSocket(ws,[host?"host":"guest"]);
     const used=peers.map(p=>p.deserializeAttachment().id);
     const id=[0,1,2,3].find(i=>!used.includes(i));
-    ws.serializeAttachment({rank:new URL(request.url).pathname.startsWith("/v4/"),id,team:id<2?0:1,ready:false,phase:"lobby",until:first?.until??Date.now()+600000,mode:3});
+    ws.serializeAttachment({rank:new URL(request.url).pathname.startsWith("/v4/"),id,team:id<2?0:1,ready:false,phase:"lobby",until:first?.until??Date.now()+600000});
     ws.send("PAIR");
     return new Response(null,{status:101,webSocket:pair[0]});
   }
@@ -73,7 +73,7 @@ export class Court extends DurableObject {
     }
     if(survey)order=rows;
     const packet=new Uint8Array(48);
-    packet[0]=survey?13:start?12:11;packet[2]=first.mode;packet[3]=rows.length;
+    packet[0]=survey?13:start?12:11;packet[2]=3;packet[3]=rows.length;
     order.forEach(({s,ws},i)=>{
       const pos=4+i*11;
       packet[pos]=s.id;packet[pos+1]=s.team+(s.ready?2:0);
@@ -120,12 +120,7 @@ export class Court extends DurableObject {
       if(data.length===9 && data[0]===4)state.card=Array.from(data);
       else if(data.length===1 && data[0]===5){state.team^=1;state.ready=false;}
       else if(data.length===1 && data[0]===6)state.ready=!state.ready;
-      else if(data.length===1 && data[0]===7 && !state.id){
-        state.mode=state.mode===5?3:state.mode+1;state.ready=false;
-        for(const p of peers)if(p!==ws){
-          const s=p.deserializeAttachment();s.ready=false;p.serializeAttachment(s);
-        }
-      } else return;
+      else return;
       ws.serializeAttachment(state);
       return this.lineup(peers);
     }

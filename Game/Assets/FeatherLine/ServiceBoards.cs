@@ -12,7 +12,7 @@ namespace FeatherLine {
         UpdateBoards(Time.unscaledDeltaTime);
     }
     void UpdateBoards(float elapsed){
-        bool live=singles && duel!=null && !viewing && !feature && !lab && duel.Show==Segment.Live;
+        bool live=!InLesson && singles && duel!=null && !viewing && !feature && !lab && duel.Show==Segment.Live;
         bool active=live && (duel.WaitingForPlay && !duel.BothReady ||
             duel.State==RallyState.Point && !duel.PenaltyPoint && duel.Tactical);
         int number=active?duel.ClockNumber:-1;

@@ -1,0 +1,13 @@
+name = "featherline-events"
+main = "worker.mjs"
+compatibility_date = "2025-06-01"
+workers_dev = true
+preview_urls = false
+[assets]
+directory = "./public"
+[[durable_objects.bindings]]
+name = "SCHEDULE"
+class_name = "Schedule"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Schedule"]

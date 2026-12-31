@@ -4,21 +4,21 @@ using UnityEngine.UI;
 namespace FeatherLine {
  public sealed partial class CourtView {
     // Pick the role at the call site. Font size never changes the role.
-    Font ui,menuFont,chineseTitle,latinFont,displayFont,playerNameFont,compactNameFont,scoreFont,scoreBold,numberFont;
+    Font ui,menuFont,chineseTitle,latinFont,displayFont,playerNameFont,compactNameFont,numberFont;
     Font rankingFont=>compactNameFont;
     Font roomCodeFont=>latinFont;
     // A single visual gap; keep all six digits intact for paste, copy and transport.
     static string RoomCode(string digits)=>digits!=null && digits.Length==6?digits.Insert(3," "):digits;
-    // Logical pixels, before display scaling and scoreboard animation.
-    Font DataFace(int size)=>size>=24?scoreBold:scoreFont;
+    // Keep the data role explicit, with one Montserrat 550 face at every size.
+    Font scoreFont=>latinFont;
+    Font boardDigits;
     void LoadTypography(){
+        boardDigits=Resources.Load<Font>("Type/D-DIN-Bold");
         ui=Resources.Load<Font>("Type/CourtSC");
         chineseTitle=Resources.Load<Font>("Type/CourtDisplay");
         menuFont=Resources.Load<Font>("Type/CourtMenu");
         latinFont=Resources.Load<Font>("Type/CourtLatin");
         numberFont=Resources.Load<Font>("Type/CourtMono");
-        scoreFont=Resources.Load<Font>("Type/D-DIN");
-        scoreBold=Resources.Load<Font>("Type/D-DIN-Bold");
         displayFont=Resources.Load<Font>("Type/BarlowCondensed-ExtraBoldItalic");
         playerNameFont=Resources.Load<Font>("Type/BarlowSemiCondensed-Bold");
         compactNameFont=Resources.Load<Font>("Type/BarlowSemiCondensed-SemiBold");
@@ -39,7 +39,7 @@ namespace FeatherLine {
     }
     void Type(float x,float y,float width,float height,string value,int px,Font font,Color tint,
               TextAnchor align=TextAnchor.MiddleLeft){
-        font=font==scoreFont?DataFace(px):InterfaceFace(value,font);
+        font=InterfaceFace(value,font);
         var e=Block<Text>(x,y,width,height,tint);
         e.lineSpacing=1;e.font=font;e.fontStyle=FontStyle.Normal;
         e.fontSize=Mathf.RoundToInt(px*unit);e.alignment=align;
@@ -48,7 +48,7 @@ namespace FeatherLine {
     }
     float NameWidth(string text,int size=NameSize,Font font=null){
         if(font==null)font=playerNameFont;
-        font=font==scoreFont?DataFace(size):InterfaceFace(text,font);
+        font=InterfaceFace(text,font);
         int px=Mathf.Max(1,Mathf.RoundToInt(size*unit));
         font.RequestCharactersInTexture(text,px,FontStyle.Normal);
         float width=0;

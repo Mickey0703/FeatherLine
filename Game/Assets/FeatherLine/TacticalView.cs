@@ -57,19 +57,25 @@ namespace FeatherLine
                     QueueHighlights(true);return true;
                 }
                 if(duel.Friends)return false;
-                bool coach=!Pairs && !watching && Input.GetKeyDown(KeyCode.C);
+                bool coach=!watching && Input.GetKeyDown(KeyCode.C);
                 if((!coach && !Input.GetKeyDown(KeyCode.V)) || duel.Film.Count==0)return false;
                 EnterFilm(coach);return true;
             }
             if(Input.GetKeyDown(KeyCode.V)||Input.GetKeyDown(KeyCode.Escape)){if(highlightOnly)QueueHighlights(false);else LeaveFilm();return true;}
             var film=duel.Film;
-            if(!Pairs && !watching && !duel.Friends && Input.GetKeyDown(KeyCode.C)){EnterFilm(!coachReview);return true;}
+            if(!watching && !duel.Friends && Input.GetKeyDown(KeyCode.R)){
+                StartRetry(ShiftHeld);return true;
+            }
+            if(!watching && !duel.Friends && Input.GetKeyDown(KeyCode.C)){EnterFilm(!coachReview);return true;}
             int step=MenuStep();
             if(step!=0){
                 film.Select(highlightOnly?film.Highlight(film.Selected,step):coachReview?film.NextExample(step):(film.Selected+film.Total+step)%film.Total);
                 freezeFilm=false;playhead=0;
             }
-            if(coachReview && duel.State==RallyState.Final && Input.GetKeyDown(KeyCode.T)){CoachTraining();return true;}
+            if(coachReview && duel.State==RallyState.Final && Input.GetKeyDown(KeyCode.T)){
+                if(Pairs)StartRetry(false);else CoachTraining();
+                return true;
+            }
             double end=film.Duration+LandingTail;
             if(Input.GetKeyDown(KeyCode.Space)){
                 if(playhead>=end){playhead=0;freezeFilm=false;}
@@ -110,6 +116,15 @@ namespace FeatherLine
                 eye.transform.position=new Vector3(8.3f,4.65f,-4.15f+focus.z*.34f);
                 eye.transform.LookAt(new Vector3(focus.x*.68f,1.08f+focus.y*.57f,focus.z*.76f));
                 eye.fieldOfView=47;
+            }else if(coachReview){
+                // Keep the rear service court above the coaching strip.
+                eye.transform.position=new Vector3(0,7.4f,Pairs?-14.95f:-15.5f);
+                var shuttlePosition=World(duel.Film.ShuttleAt(playhead).P);
+                float rise=Mathf.Atan2(shuttlePosition.y-7.4f,shuttlePosition.z-eye.transform.position.z)*Mathf.Rad2Deg;
+                float half=Pairs?25.8f:27.5f;
+                float lift=Mathf.Max(0,rise+32.3f-half)*.55f;
+                eye.transform.rotation=Quaternion.Euler(29.8f-lift,0,0);
+                eye.fieldOfView=2*(half+lift);
             }else{
                 eye.transform.position=new Vector3(4.8f,8.3f,-14.5f);
                 eye.transform.LookAt(new Vector3(0,2.55f,0));eye.fieldOfView=64;
@@ -148,10 +163,17 @@ namespace FeatherLine
                     p.drill==Drill.Deep?"回球出了底线。瞄准后场时，给底线留出余量。":
                     "检查发球方向和挥拍时机，提前准备好下一拍。";
                 string sample=p.won?"":"全场 "+f.Total+" 分中，有 "+f.Samples(p.drill)+" 分因同类问题丢失。";
-                Words(0,h-184,w,"教练建议    "+sample+note,19,Wire,TextAnchor.MiddleCenter);
+                if(Pairs){
+                    string shape=p.observed>0?"前后 "+(p.frontBack/p.observed).ToString("0%")+"    左右 "+(p.sideBySide/p.observed).ToString("0%")+"    站位重叠 "+(p.overlap/p.observed).ToString("0%"):"";
+                    Words(0,h-201,w,shape+"     /     我方击球 "+p.playerHits+" 拍    搭档 "+p.partnerHits+" 拍",17,Ice,TextAnchor.MiddleCenter);
+                    note=p.overlap>p.observed*.22?"两人守在同一区域的时间较长。搭档向前抢网时，留在中后场保护空当。":
+                        p.won?"回看得分前的轮转，观察搭档移动后留出的击球空间。":p.finish==Finish.Winner && p.frontBack>p.sideBySide?
+                        "对方起拍进攻时，尽快退到搭档侧面，分守左右两条线路。":note;
+                    Words(0,h-170,w,note,18,Ivory,TextAnchor.MiddleCenter);
+                }else Words(0,h-184,w,"教练建议    "+sample+note,19,Wire,TextAnchor.MiddleCenter);
             }
             string status=playhead>=f.Duration+LandingTail?"空格 重播":freezeFilm?"空格 继续":"空格 暂停";
-            KeyWords(0,h-56,w,status+"     ← → 拖动     ↑ ↓ "+(highlightOnly?"精彩回合":coachReview?"同类回合":"切换回合")+(watching||duel.Friends||Pairs?"":coachReview?"     C 全部回合":"     C 教练建议")+(coachReview && duel.State==RallyState.Final?"     T 练习"+drills[(int)p.drill]:"")+"     V 返回比赛",17,Frost,TextAnchor.MiddleCenter);
+            KeyWords(0,h-56,w,status+"     ← → 拖动     ↑ ↓ "+(highlightOnly?"精彩回合":coachReview?"同类回合":"切换回合")+(watching||duel.Friends?"":coachReview?"     C 全部回合":"     C 教练建议")+(!watching && !duel.Friends?"     R 重练来球     Shift + R 重打整分":"")+(coachReview && !Pairs && duel.State==RallyState.Final?"     T 练习"+drills[(int)p.drill]:"")+"     V 返回比赛",17,Frost,TextAnchor.MiddleCenter);
         }
     }
 }

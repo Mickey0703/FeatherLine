@@ -159,7 +159,7 @@ namespace FeatherLine
             if(Array.IndexOf(args,"--home-exit-check")>=0){
                 Application.runInBackground=true;StartCoroutine(HomeExitProbe());
             }
-            if(Array.IndexOf(args,"--pair-view-check")>=0){
+            if(Array.IndexOf(args,"--practice-check")>=0 || Array.IndexOf(args,"--pair-view-check")>=0 || Array.IndexOf(args,"--table-check")>=0){
                 visualCheck=verify=true;Application.runInBackground=true;StartCoroutine(PairViewProbe());return;
             }
             if(Array.IndexOf(args,"--room-ui-check")>=0){
@@ -239,6 +239,9 @@ namespace FeatherLine
         void Update()
         {
             if(shuttingDown || visualCheck || testingAudio || FeatureInput())return;
+            TickLive();
+            if(YearInput())return;
+            if(InLesson){LessonInput();return;}
             if(page==Page.Room || link!=null){RoomUpdate();return;}
             if(!verify && page==Page.Play && singles && duel.Show!=Segment.Live){
                 DirectShow(true);return;

@@ -13,7 +13,7 @@ namespace FeatherLine {
         // Outside both menu layers, so transitions never duplicate the counter.
         void RefreshFps(){
             if(!overlay)return;
-            if(fpsPosition==0){
+            if(fpsPosition==0||newYear!=null){
                 if(fpsLabel)fpsLabel.enabled=false;
                 sampleStart=0;return;
             }

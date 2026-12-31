@@ -17,6 +17,7 @@ namespace FeatherLine
             if(!bank[i])bank[i]=Sound(file);
             return bank[i];
         }
+        readonly AudioClip[] warmCuts=new AudioClip[7];
         System.Collections.IEnumerator WarmMatchAudio(){
             // Load match-only samples after the first menu frame, with a synchronous
             // fallback for a match started before the background import completes.
@@ -28,6 +29,11 @@ namespace FeatherLine
                 var load=Resources.LoadAsync<AudioClip>("ArcAudio/"+file);
                 yield return load;
                 if(!clips[slot])clips[slot]=load.asset as AudioClip;
+            }
+            for(int i=2;i<warmCuts.Length;i++){
+                var request=Resources.LoadAsync<AudioClip>("ArcAudio/Cut"+i);
+                yield return request;
+                warmCuts[i]=request.asset as AudioClip;
             }
         }
         DelayCall announced;

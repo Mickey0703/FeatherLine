@@ -45,6 +45,14 @@ namespace FeatherLine {
         readonly ConcurrentQueue<byte[]> starQueue=new ConcurrentQueue<byte[]>();
         public bool DirectTo(int seat)=>legs[seat]?.Direct==true;
         public int RoundTrip(int seat)=>legs[seat]?.Latency??-1;
+        internal float StateSpacing(int seat){
+            var leg=legs[seat];
+            int rtt=leg.Latency;
+            // Allow one round trip of frames before treating outstanding ACKs as congestion.
+            if(leg.InFlight>Math.Max(5,rtt*60/1000+4))return 1f/24;
+            if(!leg.Direct && rtt>100)return 1f/30;
+            return 0;
+        }
         public void SendTo(int seat,byte[] state)=>legs[seat].Game(state);
         internal string Traffic(int i)=>legs[i].WireBytes+"/"+legs[i].RawBytes;
         internal StarLink TestLeg(int seat)=>legs[seat];

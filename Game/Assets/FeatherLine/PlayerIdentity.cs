@@ -38,6 +38,7 @@ namespace FeatherLine {
     }
     void DressForPlay(){
         displayCard=campusPlay||touring?activeCard:PlayerLook(link!=null,link==null||link.Host);
+        if(ShowingLive && activity.kit>0 && displayCard!=activeCard)displayCard.kit=activity.kit-1;
         human.Dress(displayCard,touring?WorldTour.Association(nearId):0);
         if(link==null && opponent!=null){
             int id=touring?farId:campusPlay?fixtureRival:1;

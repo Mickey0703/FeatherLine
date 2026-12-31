@@ -3,19 +3,15 @@ using UnityEngine;
 namespace FeatherLine {
  public sealed partial class CourtView {
     bool Pairs=>singles && duel!=null && duel.Doubles;
-    bool WomensEvent=>discipline==Discipline.WomensSingles || discipline==Discipline.WomensDoubles;
-    bool Mixed=>discipline==Discipline.Mixed;
-    string MateName=>Squad?.Ready==true?players[1].tag:WomensEvent || Mixed && !playFront?"YUE":"HAO";
-    string RivalName=>Squad?.Ready==true?players[3].tag:WomensEvent || Mixed?"RUI":"CHEN";
-    string FirstRival=>Squad?.Ready==true?players[2].tag:WomensEvent?"MEI":FriendTag;
+    string MateName=>Squad?.Ready==true?players[1].tag:"HAO";
+    string RivalName=>Squad?.Ready==true?players[3].tag:"CHEN";
+    string FirstRival=>Squad?.Ready==true?players[2].tag:FriendTag;
     string HomeTeam=>Pairs?PlayerTag+" / "+MateName:PlayerTag;
     string AwayTeam=>Pairs?FirstRival+" / "+RivalName:FirstRival;
     string NameOf(Practice p)=>p==duel.Home?PlayerTag:p==duel.Away?FirstRival:p==duel.Partner?MateName:RivalName;
     Figure partnerFigure,rivalFigure;
     void SetLineup(bool active){
         bool four=active && Pairs;
-        human.MatchLook(this,active && (WomensEvent || Mixed && playFront),false);
-        opponent.MatchLook(this,active && WomensEvent,true);
         if(four && partnerFigure==null){
             partnerFigure=new Figure(this,false,2);
             rivalFigure=new Figure(this,true,3);
@@ -26,14 +22,11 @@ namespace FeatherLine {
         }
         if(!active || discipline==Discipline.Standard)return;
         int kit=opponent.KitIndex;
-        opponent.Dress(new PlayerCard{tag=FirstRival,kit=kit,build=WomensEvent?0:2,bat=1});
+        opponent.Dress(new PlayerCard{tag=FirstRival,kit=kit,build=2,bat=1});
         if(!four)return;
-        bool mateWoman=WomensEvent || Mixed && !playFront;
-        partnerFigure.Dress(new PlayerCard{tag=MateName,kit=Look.kit,build=mateWoman?0:2,bat=2,hand=1});
+        partnerFigure.Dress(new PlayerCard{tag=MateName,kit=Look.kit,build=2,bat=2,hand=1});
         rivalFigure.Dress(new PlayerCard{tag=RivalName,kit=kit,build=1,bat=0,hand=1});
         duel.Partner.LeftHanded=duel.RivalPartner.LeftHanded=true;
-        partnerFigure.MatchLook(this,mateWoman,true);
-        rivalFigure.MatchLook(this,WomensEvent || Mixed,false);
     }
     float pairLift,liftRate;
     void PairCamera(Vector3 ball,bool snap,Practice subject=null){

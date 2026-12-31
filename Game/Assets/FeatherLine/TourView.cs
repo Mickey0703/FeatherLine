@@ -304,7 +304,9 @@ namespace FeatherLine {
                 "对手观察到的习惯   /   "+t.meetCount[id]+" 场实战    "+(Math.Abs(t.shortBias[id])<.2?"长短均衡":t.shortBias[id]>0?"多打前场":"多打中后场")+"    "+
                 (Math.Abs(t.lateral[id])<.2?"左右均衡":t.lateral[id]<0?"常压对手左路":"常压对手右路");
             Line(566,225,read,17,Ice);
-            Fill(x+566,y+287,678,1,Hairline);
+            var scout=Scouting.Tour(id);
+            Line(566,257,"进攻 "+scout.Attack+"     网前 "+scout.Net+"     预判 "+scout.Read+"     关键分   "+scout.ClosePlan,17,Ivory);
+            Fill(x+566,y+297,678,1,Hairline);
             int count=0,finals=0,deciders=0;
             foreach(var m in t.meetings)if(m.rival==id){
                 count++;if(m.round==6)finals++;if(m.won+m.lost==3)deciders++;

@@ -38,10 +38,17 @@ namespace FeatherLine
                 Back+(MaxZ-Back)*Math.Min(1,(v-.84)/.16);
             return Anchor(u<.5?-x:x,z,width);
         }
-        public static V3 Smart(Shot kind,double direction)
+        public static V3 Smart(Shot kind,double direction,int plan=0,bool pair=false)
         {
             double x=Math.Max(-1,Math.Min(1,direction))*1.86;
-            return new V3(x,0,kind==Shot.Clear?5.88:kind==Shot.Drop?1.78:4.64);
+            if(pair)x*=1.3;
+            double z=kind==Shot.Clear?5.88:kind==Shot.Drop?1.78:4.64;
+            switch(plan){
+                case 1:z=kind==Shot.Clear?6.31:kind==Shot.Smash?5.22:2.12;break;
+                case 2:x=Math.Sign(x)*((pair?Flight.DoublesWidth:Flight.HalfWidth)-.39);break;
+                case 3:x*=.65;z=kind==Shot.Clear?5.72:kind==Shot.Drop?2.19:4.35;break;
+            }
+            return new V3(x,0,z);
         }
     }
 }

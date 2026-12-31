@@ -72,14 +72,14 @@ namespace FeatherLine {
         float old=paintAlpha;
         y+=BoardShift;
         float h=BoardShift;
-        float cap=Mathf.Max(142,NameWidth(visiblePoint,21,latinFont)+40);
+        float cap=Mathf.Max(142,NameWidth(visiblePoint,21,boardDigits)+40);
         float top=y-h;
         var panel=new Color32(21,29,41,246);
         Fill(x,top,cap,h,panel);Art(headerEnd,x+cap,top,12,h,panel);
         Fill(x,top,TeamStripWidth,h,Ice);
         paintAlpha=old*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.53f,.98f,pointReveal))*
             (opening && pointFrom>.98f?.5f+.5f*pointSlide:1);
-        Type(x+16+(opening?10*(1-pointSlide):0),y-LabelHeight,cap-15,LabelHeight,visiblePoint,21,latinFont,new Color32(94,223,255,255));
+        Type(x+16+(opening?10*(1-pointSlide):0),y-LabelHeight,cap-15,LabelHeight,visiblePoint,21,boardDigits,new Color32(94,223,255,255));
         paintAlpha=old;
     }
     bool pointExhibition;
@@ -113,7 +113,7 @@ namespace FeatherLine {
             var score=duel.Games[game];
             for(int row=0;row<2;row++){
                 int own=row==0?score.A:score.B,opp=row==0?score.B:score.A;
-                Type(column,y+row*RowHeight,54,RowHeight,own.ToString(),27,scoreFont,own>opp?Ivory:new Color32(177,196,226,255),TextAnchor.MiddleCenter);
+                Type(column,y+row*RowHeight,54,RowHeight,own.ToString(),27,boardDigits,own>opp?Ivory:new Color32(177,196,226,255),TextAnchor.MiddleCenter);
             }
             column+=54;
         }
@@ -123,15 +123,15 @@ namespace FeatherLine {
             const int size=36;
             Color ink=navy;
             float top=y+row*RowHeight;
-            if(!exhibition && (row==0)==duel.WonA && pulse<1 && value>0){
+            if(!quiet && !exhibition && (row==0)==duel.WonA && pulse<1 && value>0){
                 float enter=Response(pulse/.94f,.22f,.84f,.24f,1.24f);
                 float fade=Response(pulse/.72f);
                 float flash=Mathf.Sin(Mathf.PI*pulse);
                 Fill(column,top+1,widthLive,RowHeight-2,Alpha(Ice,.5f*flash));
-                Type(column,top-1+12*fade,widthLive,RowHeight,(value-1).ToString(),size,scoreFont,Alpha(ink,1-fade),TextAnchor.MiddleCenter);
-                Type(column,top-1-15*(1-enter),widthLive,RowHeight,value.ToString(),size+Mathf.RoundToInt(3*flash),scoreFont,
+                Type(column,top-1+12*fade,widthLive,RowHeight,(value-1).ToString(),size,boardDigits,Alpha(ink,1-fade),TextAnchor.MiddleCenter);
+                Type(column,top-1-15*(1-enter),widthLive,RowHeight,value.ToString(),size+Mathf.RoundToInt(3*flash),boardDigits,
                     Alpha(ink,fade),TextAnchor.MiddleCenter);
-            }else Type(column,top-1,widthLive,RowHeight,value.ToString(),size,scoreFont,ink,TextAnchor.MiddleCenter);
+            }else Type(column,top-1,widthLive,RowHeight,value.ToString(),size,boardDigits,ink,TextAnchor.MiddleCenter);
         }
         Fill(x+5,y+RowHeight-.5f,column-x-5,1,new Color32(164,217,253,120));
         Fill(column,y+RowHeight-.5f,widthLive,1,new Color32(41,76,118,105));

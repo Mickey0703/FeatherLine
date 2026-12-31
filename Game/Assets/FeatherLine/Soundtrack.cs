@@ -68,7 +68,7 @@ namespace FeatherLine {
         song=next;
         if(next<0){theme.clip=null;return;}
         string file=next>=Logo?"Cut"+(next-Logo):Tracks[next].Replace(" ","");
-        theme.clip=Sound(file);theme.volume=0;
+        theme.clip=next>=Logo && warmCuts[next-Logo]?warmCuts[next-Logo]:Sound(file);theme.volume=0;
         theme.time=offset>=0 && offset<theme.clip.length-3?offset:0;
         theme.loop=next<Logo && sceneSong!=-1 && next!=11;
         if(!suspended)theme.Play();
@@ -84,6 +84,7 @@ namespace FeatherLine {
         if(!singles)return 5;
         if(duel.Show==Segment.Entrance)return WalkOn;
         if(duel.Show==Segment.Replay)return Highlight;
+        if(InLesson)return -2;
         if(duel.State==RallyState.Final){
             if(duel.Score.GamesA!=2)return Loss;
             if(touring && tourRound==6)return 11;
